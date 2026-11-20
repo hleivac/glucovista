@@ -121,17 +121,17 @@ uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
   return cfg.swapRB ? tft.color565(b, g, r) : tft.color565(r, g, b);
 }
 uint16_t C_BG()      { return rgb(7, 10, 18); }
-uint16_t C_GRAY_BG() { return rgb(156, 163, 175); }
-uint16_t C_TEXT()    { return rgb(226, 232, 240); }
-uint16_t C_MUTED()   { return rgb(148, 163, 184); }
+uint16_t C_OLD()     { return rgb(140, 149, 168); }   // sin datos recientes
+uint16_t C_TEXT()    { return rgb(238, 242, 249); }
+uint16_t C_MUTED()   { return rgb(163, 174, 198); }
 
 uint16_t rangeColor(int v, const char** label) {
-  if (v <= cfg.ulow)  { *label = "URGENTE BAJA"; return rgb(239, 68, 68); }
-  if (v <  cfg.low)   { *label = "GLUCOSA BAJA"; return rgb(245, 158, 11); }
-  if (v >= cfg.uhigh) { *label = "URGENTE ALTA"; return rgb(192, 132, 252); }
-  if (v >  cfg.high)  { *label = "GLUCOSA ALTA"; return rgb(251, 146, 60); }
+  if (v <= cfg.ulow)  { *label = "URGENTE BAJA"; return rgb(255, 77, 106); }
+  if (v <  cfg.low)   { *label = "BAJA"; return rgb(255, 159, 69); }
+  if (v >= cfg.uhigh) { *label = "URGENTE ALTA"; return rgb(196, 139, 255); }
+  if (v >  cfg.high)  { *label = "ALTA"; return rgb(255, 216, 77); }
   *label = "EN RANGO";
-  return rgb(16, 185, 129);
+  return rgb(61, 220, 151);
 }
 
 // ---------------------------------------------------------------
@@ -607,7 +607,7 @@ void centerText(const String& raw, int y, int font, uint16_t col, uint16_t bg) {
 
 void drawMessageScreen(const String& title, const String& l1, const String& l2 = "", const String& l3 = "") {
   tft.fillScreen(C_BG());
-  centerText("GlucoVista", 14, 4, rgb(16, 185, 129), C_BG());
+  centerText("GlucoVista", 14, 4, rgb(61, 220, 151), C_BG());
   centerText(title, 64, 4, C_TEXT(), C_BG());
   centerText(l1, 112, 2, C_MUTED(), C_BG());
   if (l2.length()) centerText(l2, 136, 2, C_MUTED(), C_BG());
@@ -628,31 +628,26 @@ String clockText() {
 void drawReadingScreen() {
   long ago = minutesAgo();
   bool fresh = rd.ok && ago >= 0 && ago <= cfg.stale;
+  bool hadValue = rd.ok && rd.mgdl > 0;
 
-  uint16_t bg, fg, muted;
+  // Mismo criterio visual que la app: dato viejo = número gris tachado
+  uint16_t bg = C_BG(), fg, muted = C_MUTED();
   const char* label = "SIN DATOS";
-  if (fresh) {
-    bg = C_BG();
-    fg = rangeColor(rd.mgdl, &label);
-    muted = C_MUTED();
-  } else {
-    bg = C_GRAY_BG();
-    fg = TFT_BLACK;
-    muted = TFT_BLACK;
-  }
+  if (fresh) fg = rangeColor(rd.mgdl, &label);
+  else fg = C_OLD();
   tft.fillScreen(bg);
 
   // Barra superior: paciente y hora
   String who = cfg.name.length() ? cfg.name : rd.patient;
   tft.setTextFont(4);
-  tft.setTextColor(fresh ? C_TEXT() : TFT_BLACK, bg);
+  tft.setTextColor(C_TEXT(), bg);
   tft.setTextDatum(TL_DATUM);
   tft.drawString(ascii(who).substring(0, 15), 8, 6);
   tft.setTextDatum(TR_DATUM);
   tft.drawString(clockText(), tft.width() - 8, 6);
 
   // Valor y flecha
-  String val = fresh ? String(rd.mgdl) : String("-.-");
+  String val = (fresh || hadValue) ? String(rd.mgdl) : String("---");
   int vw = textWidth7(val);
   bool showArrow = fresh && rd.trend != 99;
   int total = vw + (showArrow ? DIG_GAP + ARROW_W : 0);
@@ -660,22 +655,27 @@ void drawReadingScreen() {
   int y = 46;
   draw7(val, x, y, fg);
   if (showArrow) drawTrend(x + vw + DIG_GAP + ARROW_W / 2, y + DIG_H / 2, rd.trend, fg, bg);
+  if (!fresh && hadValue) {
+    // tachado diagonal sobre el valor viejo
+    tft.drawWideLine(x - 6, y + DIG_H + 4, x + vw + 6, y - 4, 8, C_TEXT(), bg);
+  }
 
   // Línea inferior
   String bottom;
   if (fresh) {
     bottom = String(label) + "  -  " + (ago <= 0 ? String("ahora") : "hace " + String(ago) + " min");
-  } else if (rd.error.length()) {
-    bottom = rd.error;
   } else if (!timeValid()) {
     bottom = "Sincronizando hora...";
-  } else if (rd.ok && ago > 0) {
-    bottom = "Sin lectura hace " + String(ago) + " min";
+  } else if (hadValue && ago > 0) {
+    bottom = "Sin datos recientes - hace " + String(ago) + " min";
+  } else if (rd.error.length()) {
+    bottom = rd.error;
   } else {
-    bottom = "Sin Informacion de Sensor";
+    bottom = "Sin datos recientes";
   }
-  centerText(bottom, 192, 4, fresh ? fg : TFT_BLACK, bg);
-  centerText(fresh ? "mg/dL" : "", 222, 1, muted, bg);
+  centerText(bottom, 192, 4, fresh ? fg : C_TEXT(), bg);
+  if (!fresh && rd.error.length() && hadValue) centerText(rd.error, 222, 1, muted, bg);
+  else centerText(fresh ? "mg/dL" : "", 222, 1, muted, bg);
 
   lastDrawnMinute = (int)(time(nullptr) / 60);
 }
@@ -758,7 +758,7 @@ void handleRoot() {
   h += cfg.high;
   h += F("></div><div><label>Urgente alta</label><input name=uhigh type=number value=");
   h += cfg.uhigh;
-  h += F("></div></div><label>Minutos sin datos antes de mostrar -.-</label><input name=stale type=number min=1 max=60 value=");
+  h += F("></div></div><label>Minutos sin datos para marcar la lectura como antigua</label><input name=stale type=number min=1 max=60 value=");
   h += cfg.stale;
   h += F("><div class=chk><input type=checkbox name=flip id=flip");
   h += cfg.flip ? " checked" : "";
