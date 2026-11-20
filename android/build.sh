@@ -41,6 +41,7 @@ trap 'rm -rf "$WORK"' EXIT
 echo "== 1. Interfaz: sincronizar assets/ desde ../web (misma fuente)"
 mkdir -p assets
 for f in index.html app.css temas.css logica.js app.js datos.js icon.svg; do cp "../web/$f" "assets/$f"; done
+cp ../LICENSE assets/LICENSE.txt   # copia de la GPL-3.0 dentro de la APK
 
 echo "== 2. Pruebas del núcleo de datos en el host"
 ./tests/run.sh | tail -1

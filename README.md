@@ -270,6 +270,16 @@ tests/temas/  pruebas de contraste, código de tema, unidades y modo automático
 builds/    GlucoVista-2.3.0.apk
 ```
 
+## Licencia
+
+Copyright © 2026 hleivac.
+
+GlucoVista es software libre: puedes redistribuirlo y modificarlo bajo los términos de la **GNU General Public License**, publicada por la Free Software Foundation, versión 3 o (a tu elección) cualquier versión posterior (`GPL-3.0-or-later`). Se distribuye con la esperanza de que sea útil, pero **sin ninguna garantía**, ni siquiera la garantía implícita de comerciabilidad o idoneidad para un fin determinado. El texto completo está en [`LICENSE`](LICENSE).
+
+Los componentes de terceros (certificados raíz y librerías del firmware ESP32) conservan sus licencias, todas compatibles: ver [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+¿Quieres contribuir? Las contribuciones se aceptan bajo la misma licencia. Para mantener abierta la posibilidad de ofrecer una licencia comercial aparte en el futuro, antes de incluir cambios de terceros se les pedirá aceptar un acuerdo de contribución (CLA).
+
 ---
 
 **Recuerda:** GlucoVista es una herramienta secundaria de visualización, solo informativa. **No es un dispositivo médico**; no tomes decisiones de tratamiento ni de dosis con ella.

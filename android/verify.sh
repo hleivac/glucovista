@@ -101,6 +101,7 @@ pub=$(grep '^.method public' "$S" | grep -vc 'constructor')
 for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount; do
   awk -v m="$m" '$0 ~ "^.method public .*"m"\\(" {f=1} f && /JavascriptInterface/ {print "si"; exit} f && /^.end method/ {exit}' "$S" | grep -q si && ok "  $m" || mal "  $m sin anotación"
 done
+cmp -s "$W/dec/assets/LICENSE.txt" ../LICENSE && ok "LICENSE.txt (GPL-3.0) incluida en la APK" || mal "falta LICENSE.txt en la APK"
 [ -f "$W/dec/assets/certs/isrg-root-x1.pem" ] && ok "raíces ISRG para Android < 7.1" || mal "faltan assets/certs"
 for c in MiniPolicy StartPolicy Tonal GlucoseViewScheme ExtraRoots Apariencia SecretKeyValue KeystoreBox AlertEngine AlertManager AlertSound ToneSynth AlertActionReceiver AlertAlarmReceiver RedSegura; do
   [ -f "$W/dec/smali/com/glucovista/app/$c.smali" ] && ok "clase $c" || mal "falta la clase $c"
