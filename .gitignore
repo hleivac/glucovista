@@ -6,3 +6,8 @@ clave.php
 *.tmp
 .DS_Store
 __pycache__/
+
+# Llaves de firma (privadas, fuera del repositorio)
+*.jks
+*.keystore
+signing.env

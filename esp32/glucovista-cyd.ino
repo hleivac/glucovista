@@ -4,7 +4,8 @@
  * Monitor de glucosa de velador: lee LibreLinkUp o Nightscout por WiFi
  * y muestra el valor gigante, la flecha de tendencia y la antigüedad.
  *
- * - Primera vez: crea la red WiFi "GlucoVista-XXXX" (clave: glucovista).
+ * - Primera vez: crea la red WiFi "GlucoVista-XXXX" con una clave propia de
+ *   cada placa (se genera al primer arranque y se muestra en la pantalla).
  *   Conéctate con el celular y abre http://192.168.4.1 para configurar.
  * - Toque corto en la pantalla (o botón BOOT): modo noche on/off.
  * - Mantener 4 segundos: volver a la configuración.
@@ -21,10 +22,12 @@
 #include <ArduinoJson.h>
 #include <TFT_eSPI.h>
 #include <XPT2046_Touchscreen.h>
+#include <nvs_flash.h>
+#include <math.h>
 #include <time.h>
 #include "cert_bundle.h"
 
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.1.0"
 
 // ---- Pines de la Cheap Yellow Display ----
 #define XPT_IRQ   36
@@ -37,22 +40,263 @@
 #define LED_G     16
 #define LED_B     17
 #define BOOT_BTN  0
+#define BEEP_PIN  26        // conector del parlante (amplificador de la placa)
 
-#define BL_CHANNEL 0
-#define BL_DAY     255
-#define BL_NIGHT   18
+#define BL_CHANNEL   0
+#define BEEP_CHANNEL 2      // canal LEDC distinto del de la luz de fondo
+#define BL_DAY       255
+#define BL_NIGHT     18
 
-#define FETCH_EVERY_MS   60000UL
-#define LONG_PRESS_MS    4000UL
+#define FETCH_EVERY_MS    60000UL
+#define FETCH_BUDGET_MS   25000UL   // plazo total de una consulta (todas sus peticiones)
+#define LONG_PRESS_MS     4000UL
 #define REBOOT_NO_DATA_MS (30UL * 60UL * 1000UL)
-#define AP_PASSWORD      "glucovista"
+#define NODATA_BEEP_MS    (5UL * 60UL * 1000UL)
 
 TFT_eSPI tft;
 SPIClass touchSPI(VSPI);
 XPT2046_Touchscreen ts(XPT_CS, XPT_IRQ);
-Preferences prefs;
+Preferences prefs;           // solo desde la tarea principal
 WebServer server(80);
 DNSServer dns;
+
+// ---------------------------------------------------------------
+// >>> PURAS: funciones sin dependencias de Arduino (solo C estándar).
+// tests/extraer_y_probar.sh copia este bloque tal cual y lo prueba en el host.
+// ---------------------------------------------------------------
+#define FUTURE_TOL_S 600            // una lectura más de 10 min en el futuro no es confiable
+
+// Días desde 1970-01-01 (gregoriano proléptico). 64 bits: sin desborde en 2038.
+int64_t daysFromCivil(int y, int m, int d) {
+  y -= m <= 2;
+  int64_t era = (y >= 0 ? y : y - 399) / 400;
+  int64_t yoe = y - era * 400;
+  int64_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  int64_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + doe - 719468;
+}
+
+int daysInMonth(int y, int m) {
+  static const int dm[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  if (m == 2 && ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0)) return 29;
+  return dm[m - 1];
+}
+
+// "M/d/yyyy h:mm:ss AM/PM". utc=true: FactoryTimestamp; false: Timestamp en hora local.
+// Devuelve 0 si no se puede leer (la lectura NO se toma como actual).
+time_t parseLluTime(const char* s, bool utc) {
+  if (!s || !*s) return 0;
+  int mo = 0, d = 0, y = 0, h = 0, mi = 0, se = 0;
+  char ap[4] = {0};
+  int n = sscanf(s, "%d/%d/%d %d:%d:%d %3s", &mo, &d, &y, &h, &mi, &se, ap);
+  if (n < 6) {
+    se = 0;
+    n = sscanf(s, "%d/%d/%d %d:%d %3s", &mo, &d, &y, &h, &mi, ap);
+    if (n < 5) return 0;
+  }
+  if (mo < 1 || mo > 12 || y < 2000 || y > 2100 || d < 1 || d > daysInMonth(y, mo) || mi < 0 || mi > 59 || se < 0 || se > 59) return 0;
+  char a = toupper((unsigned char)ap[0]);
+  if (a == 'A' || a == 'P') {
+    if (h < 1 || h > 12) return 0;
+    if (h == 12) h = 0;
+    if (a == 'P') h += 12;
+  } else if (h < 0 || h > 23) {
+    return 0;
+  }
+  if (utc) return (time_t)(daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + se);
+  struct tm t = {};
+  t.tm_year = y - 1900; t.tm_mon = mo - 1; t.tm_mday = d;
+  t.tm_hour = h; t.tm_min = mi; t.tm_sec = se; t.tm_isdst = -1;
+  time_t r = mktime(&t);   // usa la zona horaria configurada (configTzTime)
+  return r < 0 ? 0 : r;
+}
+
+// Hora de una medición de LibreLinkUp (0 = no confiable):
+// FactoryTimestamp (UTC) manda; si también viene Timestamp, la diferencia debe ser un desfase
+// horario posible (-12..+14 h, múltiplos de 15 min ± 2 min). Timestamp solo si falta
+// FactoryTimestamp y nunca en el futuro: un error de zona solo puede envejecer la lectura.
+time_t lluTimeOf(const char* fac, const char* loc, time_t now) {
+  if (fac && *fac) {
+    time_t t = parseLluTime(fac, true);
+    if (!t) return 0;
+    time_t l = (loc && *loc) ? parseLluTime(loc, true) : 0;
+    if (l) {
+      long long d = (long long)l - (long long)t;
+      if (d < -12LL * 3600 || d > 14LL * 3600) return 0;
+      long long r = ((d % 900) + 900) % 900;
+      if (r > 120 && r < 780) return 0;
+    }
+    return t;
+  }
+  time_t t = parseLluTime(loc, false);
+  if (!t) return 0;
+  if (now > 1700000000 && t > now) return 0;
+  return t;
+}
+
+// Minutos desde la lectura (piso). -1 si no hay hora o está más de 10 min en el futuro.
+long minutesAgoAt(time_t ts, time_t now) {
+  if (ts <= 0) return -1;
+  long long d = (long long)now - (long long)ts;
+  if (d < -FUTURE_TOL_S) return -1;
+  if (d < 0) d = 0;
+  return (long)(d / 60);
+}
+
+// Vigente: con hora, no más de 10 min en el futuro y no más de staleMin minutos (al segundo, como la app).
+bool freshAt(time_t ts, time_t now, int staleMin) {
+  if (ts <= 0) return false;
+  long long d = (long long)now - (long long)ts;
+  return d >= -FUTURE_TOL_S && d <= (long long)staleMin * 60;
+}
+
+// Valor de glucosa usable (NaN da false: comparación en positivo).
+bool validGlucose(double v) { return v >= 10.0 && v <= 700.0; }
+
+bool inList(const char* v, const char* const* list, int n) {
+  if (!v) return false;
+  for (int i = 0; i < n; i++) if (!strcmp(v, list[i])) return true;
+  return false;
+}
+
+// Región que devuelve LibreLinkUp al redirigir: ^[a-z0-9]{2,5}$ (siempre queda en *.libreview.io).
+bool regionTokenOk(const char* r) {
+  size_t n = r ? strlen(r) : 0;
+  if (n < 2 || n > 5) return false;
+  for (size_t i = 0; i < n; i++) if (!((r[i] >= 'a' && r[i] <= 'z') || (r[i] >= '0' && r[i] <= '9'))) return false;
+  return true;
+}
+
+// minimumVersion: ^[0-9][0-9.]{0,15}$
+bool versionOk(const char* v) {
+  size_t n = v ? strlen(v) : 0;
+  if (n < 1 || n > 16 || !(v[0] >= '0' && v[0] <= '9')) return false;
+  for (size_t i = 1; i < n; i++) if (!((v[i] >= '0' && v[i] <= '9') || v[i] == '.')) return false;
+  return true;
+}
+
+// ¿Host de la red local? (igual que RedSegura.esLocal de la app)
+bool isLocalHost(const char* host) {
+  if (!host || !*host) return false;
+  char h[64];
+  size_t n = strlen(host);
+  if (n >= sizeof(h)) return false;
+  for (size_t i = 0; i <= n; i++) h[i] = (char)tolower((unsigned char)host[i]);
+  if (!strcmp(h, "localhost")) return true;
+  if (n > 6 && !strcmp(h + n - 6, ".local")) return true;
+  if (strchr(h, ':')) {
+    return !strcmp(h, "::1") || !strncmp(h, "fc", 2) || !strncmp(h, "fd", 2) || !strncmp(h, "fe8", 3)
+        || !strncmp(h, "fe9", 3) || !strncmp(h, "fea", 3) || !strncmp(h, "feb", 3);
+  }
+  int a, b, c, d;
+  char extra;
+  if (sscanf(h, "%d.%d.%d.%d%c", &a, &b, &c, &d, &extra) == 4) {
+    for (const char* p = h; *p; p++) if (!(*p == '.' || (*p >= '0' && *p <= '9'))) return false;
+    if (a < 0 || a > 255 || b < 0 || b > 255 || c < 0 || c > 255 || d < 0 || d > 255) return false;
+    return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31) || (a == 169 && b == 254);
+  }
+  return strchr(h, '.') == NULL;   // nombre de la red local sin dominio
+}
+
+// Normaliza la dirección de Nightscout como la app: agrega https:// si falta, quita "/" finales,
+// host en minúsculas con solo [a-z0-9.-[]:] y ruta sin espacios, "?" ni "#". false si no sirve.
+bool nsNormalize(const char* in, char* out, size_t cap) {
+  if (!in || !out || cap < 16) return false;
+  while (*in == ' ' || *in == '\t') in++;
+  size_t n = strlen(in);
+  while (n && (in[n - 1] == ' ' || in[n - 1] == '\t')) n--;
+  if (!n || n > 200) return false;
+  char buf[256];
+  size_t k = 0;
+  bool http = n >= 7 && !strncasecmp(in, "http://", 7);
+  bool https = n >= 8 && !strncasecmp(in, "https://", 8);
+  const char* rest = in;
+  size_t rn = n;
+  if (http) { strcpy(buf, "http://"); k = 7; rest += 7; rn -= 7; }
+  else if (https) { strcpy(buf, "https://"); k = 8; rest += 8; rn -= 8; }
+  else { strcpy(buf, "https://"); k = 8; }
+  size_t hostStart = k;
+  size_t i = 0;
+  for (; i < rn && rest[i] != '/'; i++) {
+    char c = (char)tolower((unsigned char)rest[i]);
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '[' || c == ']' || c == ':')) return false;
+    buf[k++] = c;
+  }
+  if (k == hostStart) return false;
+  for (; i < rn; i++) {
+    char c = rest[i];
+    if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '?' || c == '#' || (unsigned char)c < 0x20) return false;
+    buf[k++] = c;
+  }
+  while (k > hostStart && buf[k - 1] == '/') k--;
+  buf[k] = 0;
+  if (k + 1 > cap) return false;
+  strcpy(out, buf);
+  return true;
+}
+
+// Host (sin puerto ni corchetes) de una URL ya normalizada.
+void nsHost(const char* norm, char* host, size_t cap) {
+  const char* p = strstr(norm, "://");
+  p = p ? p + 3 : norm;
+  size_t n = 0;
+  while (p[n] && p[n] != '/') n++;
+  char h[128];
+  if (n >= sizeof(h)) n = sizeof(h) - 1;
+  memcpy(h, p, n); h[n] = 0;
+  char* s = h;
+  if (s[0] == '[') { s++; char* e = strchr(s, ']'); if (e) *e = 0; }
+  else { char* c = strrchr(s, ':'); if (c) *c = 0; }
+  strncpy(host, s, cap - 1); host[cap - 1] = 0;
+}
+
+// true si la URL normalizada es http:// hacia fuera de la red local.
+bool httpPublic(const char* norm) {
+  if (strncmp(norm, "http://", 7)) return false;
+  char h[128];
+  nsHost(norm, h, sizeof(h));
+  return !isLocalHost(h);
+}
+
+// Rangos coherentes: urgente baja < baja < alta < urgente alta, dentro de lo permitido.
+bool rangesOk(int ul, int l, int h, int uh) {
+  return ul >= 30 && ul <= 150 && l >= 40 && l <= 200 && h >= 100 && h <= 400 && uh >= 120 && uh <= 500
+      && ul < l && l < h && h < uh;
+}
+
+// Campo numérico del portal: true solo si es un entero completo dentro de [mn, mx].
+bool parseIntField(const char* s, int mn, int mx, int* out) {
+  if (!s) return false;
+  while (*s == ' ') s++;
+  if (!*s) return false;
+  char* end;
+  long v = strtol(s, &end, 10);
+  while (*end == ' ') end++;
+  if (*end || v < mn || v > mx) return false;
+  *out = (int)v;
+  return true;
+}
+
+// Nightscout: índice de la entrada más nueva con valor válido y fecha confiable
+// (no más de 10 min en el futuro si el reloj es válido). -1 si ninguna.
+int pickNewestNs(const double* dateMs, const double* sgv, int n, time_t now, bool timeOk) {
+  int best = -1;
+  for (int i = 0; i < n; i++) {
+    if (!validGlucose(sgv[i]) || !(dateMs[i] >= 1e11)) continue;
+    double t = dateMs[i] / 1000.0;
+    if (timeOk && t > (double)now + FUTURE_TOL_S) continue;   // del futuro: no tapa a las reales
+    if (best < 0 || dateMs[i] > dateMs[best]) best = i;
+  }
+  return best;
+}
+
+// Clave del punto de acceso: 10 caracteres sin ambigüedades (sin 0/O, 1/l/I).
+void makeApPassword(uint32_t (*rnd)(void), char* out) {
+  static const char A[] = "abcdefghijkmnpqrstuvwxyz23456789";
+  for (int i = 0; i < 10; i++) out[i] = A[rnd() % 32];
+  out[10] = 0;
+}
+// <<< PURAS
 
 // ---------------------------------------------------------------
 // Configuración guardada
@@ -63,12 +307,27 @@ struct Config {
   String email, lpass, region;
   String nsurl, nstoken;
   String name, tz;
+  String appass;         // clave del punto de acceso del portal (propia de cada placa)
   int ulow, low, high, uhigh, stale;
-  bool invert, swapRB, flip, night;
+  bool invert, swapRB, flip, night, beep;
 } cfg;
 
+// Listas blancas del portal (lo que se guarda solo puede ser uno de estos valores).
+static const char* const REGIONS[] = {"global", "la", "us", "eu", "eu2", "de", "fr", "ca", "au", "ap", "ae", "jp"};
+static const char* const REGION_NAMES[] = {"Automática / Global", "Latinoamérica", "EE.UU.", "Europa", "Europa 2", "Alemania",
+                                           "Francia", "Canadá", "Australia", "Asia-Pacífico", "Emiratos", "Japón"};
+#define N_REGIONS 12
+static const char* const TZS[] = {"<-04>4<-03>,M9.1.6/24,M4.1.6/24", "<-03>3", "<-05>5", "CST6", "<-04>4",
+                                  "CET-1CEST,M3.5.0,M10.5.0/3", "EST5EDT,M3.2.0,M11.1.0", "PST8PDT,M3.2.0,M11.1.0", "UTC0"};
+static const char* const TZ_NAMES[] = {"Chile continental", "Argentina / Uruguay / Chile (Magallanes)", "Colombia / Perú / Ecuador",
+                                       "México (centro)", "Bolivia / Venezuela", "España (península)", "EE.UU. Este",
+                                       "EE.UU. Pacífico", "UTC"};
+#define N_TZS 9
+
+uint32_t hwRandom() { return esp_random(); }
+
 void loadConfig() {
-  prefs.begin("gv", true);
+  prefs.begin("gv", false);
   cfg.ssid    = prefs.getString("ssid", "");
   cfg.wpass   = prefs.getString("wpass", "");
   cfg.src     = prefs.getString("src", "llu");
@@ -78,7 +337,7 @@ void loadConfig() {
   cfg.nsurl   = prefs.getString("nsurl", "");
   cfg.nstoken = prefs.getString("nstoken", "");
   cfg.name    = prefs.getString("name", "GlucoVista");
-  cfg.tz      = prefs.getString("tz", "<-04>4<-03>,M9.1.6/24,M4.1.6/24");
+  cfg.tz      = prefs.getString("tz", TZS[0]);
   cfg.ulow    = prefs.getInt("ulow", 55);
   cfg.low     = prefs.getInt("low", 70);
   cfg.high    = prefs.getInt("high", 180);
@@ -88,7 +347,21 @@ void loadConfig() {
   cfg.swapRB  = prefs.getBool("swaprb", false);
   cfg.flip    = prefs.getBool("flip", false);
   cfg.night   = prefs.getBool("night", false);
+  cfg.beep    = prefs.getBool("beep", false);
+  cfg.appass  = prefs.getString("appass", "");
+  if (cfg.appass.length() < 10) {          // primer arranque: clave aleatoria propia de esta placa
+    char p[11];
+    makeApPassword(hwRandom, p);
+    cfg.appass = p;
+    prefs.putString("appass", cfg.appass);
+  }
   prefs.end();
+  // Valores guardados por versiones anteriores sin validar: se corrigen al cargar.
+  if (!inList(cfg.region.c_str(), REGIONS, N_REGIONS)) cfg.region = "global";
+  if (!inList(cfg.tz.c_str(), TZS, N_TZS)) cfg.tz = TZS[0];
+  if (cfg.src != "ns") cfg.src = "llu";
+  if (!rangesOk(cfg.ulow, cfg.low, cfg.high, cfg.uhigh)) { cfg.ulow = 55; cfg.low = 70; cfg.high = 180; cfg.uhigh = 250; }
+  if (cfg.stale < 1 || cfg.stale > 60) cfg.stale = 5;
 }
 
 void saveNight() {
@@ -108,11 +381,32 @@ struct Reading {
   time_t ts = 0;
   String patient;
   String error;
-} rd;
+};
+Reading rd;                     // lo que se muestra (protegido por rdLock)
+Reading rn;                     // copia de trabajo de la tarea de red
+SemaphoreHandle_t rdLock;
+TaskHandle_t netTask = nullptr;
+volatile bool netBusy = false;
+volatile bool netDone = false;
+volatile unsigned long lastSuccessMs = 0;
 
 unsigned long lastFetchMs = 0;
-unsigned long lastSuccessMs = 0;
 int lastDrawnMinute = -1;
+int lastDrawnFresh = -1;
+unsigned long lastFreshCheck = 0;
+
+Reading snapshot() {
+  xSemaphoreTake(rdLock, portMAX_DELAY);
+  Reading r = rd;
+  xSemaphoreGive(rdLock);
+  return r;
+}
+
+void setError(const String& e) {
+  xSemaphoreTake(rdLock, portMAX_DELAY);
+  rd.error = e;
+  xSemaphoreGive(rdLock);
+}
 
 // ---------------------------------------------------------------
 // Colores (idénticos a la app Android)
@@ -139,10 +433,13 @@ uint16_t rangeColor(int v, const char** label) {
 // ---------------------------------------------------------------
 bool timeValid() { return time(nullptr) > 1700000000; }
 
-long minutesAgo() {
-  if (!rd.ts || !timeValid()) return -1;
-  long m = (long)((time(nullptr) - rd.ts + 30) / 60);
-  return m < 0 ? 0 : m;
+long minutesAgoOf(const Reading& r) {
+  if (!timeValid()) return -1;
+  return minutesAgoAt(r.ts, time(nullptr));
+}
+
+bool isFresh(const Reading& r) {
+  return r.ok && timeValid() && validGlucose(r.mgdl) && freshAt(r.ts, time(nullptr), cfg.stale);
 }
 
 void setBacklight() {
@@ -159,36 +456,39 @@ String htmlEscape(const String& s) {
     else if (c == '<') o += "&lt;";
     else if (c == '>') o += "&gt;";
     else if (c == '"') o += "&quot;";
+    else if (c == '\'') o += "&#39;";
     else o += c;
   }
   return o;
 }
 
 // ---------------------------------------------------------------
-// RED: LibreLinkUp y Nightscout  (IMPLEMENTAR AQUÍ)
+// RED: LibreLinkUp y Nightscout
 // ---------------------------------------------------------------
 // Contrato:
 //   bool fetchLLU();   // LibreLinkUp con cfg.email / cfg.lpass / cfg.region
 //   bool fetchNS();    // Nightscout con cfg.nsurl / cfg.nstoken
-// En éxito: llenar rd.mgdl (mg/dL), rd.trend (-3..3, o 99 si se desconoce),
-//           rd.ts (epoch UTC en segundos de la lectura), rd.patient (opcional),
-//           rd.error = "" y devolver true.
-// En error: rd.error = mensaje corto en español y devolver false SIN tocar
-//           rd.mgdl / rd.trend / rd.ts (se conserva la última lectura válida).
-// Disponibles: cfg, rd, timeValid(), x509_crt_bundle (certificados raíz para
-//   WiFiClientSecure::setCACertBundle), ArduinoJson 7, HTTPClient, mbedtls.
-
-// Implementación de GlucoVista 2.0: HTTPS validado con los certificados raíz de x509_crt_bundle.
+// Se ejecutan en la tarea de red (gv-red) sobre la copia de trabajo `rn`:
+// En éxito: llenar rn.mgdl (mg/dL), rn.trend (-3..3, o 99 si se desconoce),
+//           rn.ts (epoch UTC en segundos de la lectura), rn.patient (opcional),
+//           rn.error = "" y devolver true.
+// En error: rn.error = mensaje corto en español y devolver false SIN tocar
+//           el valor anterior (se conserva la última lectura válida).
+// La pantalla se redibuja en la tarea principal, independiente de la red: aunque una
+// consulta quede colgada, el valor pasa a «sin datos recientes» a tiempo.
 
 #include "mbedtls/md.h"
 
 #define LLU_DEFAULT_VERSION "4.16.0"
 #define LLU_MAX_STEPS 4
-#define HTTP_TIMEOUT_MS 15000
+#define HTTP_TIMEOUT_MS 10000
 
 // Sesión de LibreLinkUp en RAM (se reutiliza hasta que vence o el servidor la rechaza).
 String lluToken, lluAccount, lluServer, lluVersion, lluOwner;
 long long lluExpires = 0;
+unsigned long fetchDeadline = 0;   // millis() en que vence la consulta en curso
+
+bool budgetLeft() { return (long)(fetchDeadline - millis()) > 0; }
 
 String sha256Hex(const String& s) {
   uint8_t out[32];
@@ -211,50 +511,10 @@ String urlEncode(const String& s) {
   return o;
 }
 
-String lluServerFor(String region) {
-  region.trim();
-  region.toLowerCase();
+// region ya validada (lista blanca del portal o ^[a-z0-9]{2,5}$ de la redirección).
+String lluServerFor(const String& region) {
   if (region == "" || region == "global" || region == "auto") return "https://api.libreview.io";
   return "https://api-" + region + ".libreview.io";
-}
-
-// Días desde 1970-01-01 (calendario gregoriano proléptico).
-long daysFromCivil(int y, int m, int d) {
-  y -= m <= 2;
-  long era = (y >= 0 ? y : y - 399) / 400;
-  long yoe = y - era * 400;
-  long doy = (153L * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
-  long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-  return era * 146097L + doe - 719468L;
-}
-
-// "M/d/yyyy h:mm:ss AM/PM". utc=true: FactoryTimestamp; false: Timestamp en hora local.
-// Devuelve 0 si no se puede leer (la lectura NO se toma como actual).
-time_t parseLluTime(const char* s, bool utc) {
-  if (!s || !*s) return 0;
-  int mo = 0, d = 0, y = 0, h = 0, mi = 0, se = 0;
-  char ap[4] = {0};
-  int n = sscanf(s, "%d/%d/%d %d:%d:%d %3s", &mo, &d, &y, &h, &mi, &se, ap);
-  if (n < 6) {
-    se = 0;
-    n = sscanf(s, "%d/%d/%d %d:%d %3s", &mo, &d, &y, &h, &mi, ap);
-    if (n < 5) return 0;
-  }
-  if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > 2100 || mi > 59 || se > 59) return 0;
-  char a = toupper((unsigned char)ap[0]);
-  if (a == 'A' || a == 'P') {
-    if (h < 1 || h > 12) return 0;
-    if (h == 12) h = 0;
-    if (a == 'P') h += 12;
-  } else if (h > 23) {
-    return 0;
-  }
-  if (utc) return (time_t)(daysFromCivil(y, mo, d) * 86400L + h * 3600L + mi * 60L + se);
-  struct tm t = {};
-  t.tm_year = y - 1900; t.tm_mon = mo - 1; t.tm_mday = d;
-  t.tm_hour = h; t.tm_min = mi; t.tm_sec = se; t.tm_isdst = -1;
-  time_t r = mktime(&t);   // usa la zona horaria configurada (configTzTime)
-  return r < 0 ? 0 : r;
 }
 
 // LibreLinkUp TrendArrow 1..5 -> -2..2 (no tiene flechas dobles).
@@ -276,23 +536,45 @@ int nsTrend(const char* d) {
   return 99;
 }
 
+// Flujo con plazo total: si el servidor gotea, la lectura del JSON termina al vencer el plazo.
+class DeadlineStream : public Stream {
+ public:
+  DeadlineStream(WiFiClient& c) : c_(c) { setTimeout(50); }
+  int available() override { return c_.available(); }
+  int read() override {
+    while (true) {
+      if (!budgetLeft()) return -1;
+      if (c_.available() > 0) return c_.read();
+      if (!c_.connected()) return -1;
+      delay(2);
+    }
+  }
+  int peek() override { return c_.peek(); }
+  size_t write(uint8_t) override { return 0; }
+ private:
+  WiFiClient& c_;
+};
+
 // kind: 0 = Nightscout, 1 = LibreLinkUp sin sesión, 2 = LibreLinkUp con sesión.
 // Devuelve el código HTTP (<= 0 si no hubo conexión). doc queda nulo si la respuesta no es JSON.
 int httpJson(const char* method, const String& url, const String& body, int kind,
              JsonDocument& doc, JsonDocument& filter, String& err) {
   doc.clear();
+  if (!budgetLeft()) { err = "El servidor tardo demasiado"; return -1; }
   bool tls = url.startsWith("https://");
   WiFiClientSecure secure;
   WiFiClient plain;
   if (tls) {
     secure.setCACertBundle(x509_crt_bundle);   // certificados raíz: validación real
     secure.setTimeout(HTTP_TIMEOUT_MS / 1000);
+    secure.setHandshakeTimeout(HTTP_TIMEOUT_MS / 1000);   // por defecto serían 120 s
   }
   HTTPClient http;
   http.useHTTP10(true);          // sin "chunked": se puede leer el flujo directo con ArduinoJson
   http.setReuse(false);
   http.setTimeout(HTTP_TIMEOUT_MS);
   http.setConnectTimeout(HTTP_TIMEOUT_MS);
+  http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
   bool ok = tls ? http.begin(secure, url) : http.begin(plain, url);
   if (!ok) { err = "Direccion invalida"; return -1; }
   http.addHeader("Accept", "application/json");
@@ -309,21 +591,36 @@ int httpJson(const char* method, const String& url, const String& body, int kind
   }
   int code = strcmp(method, "POST") == 0 ? http.POST(body) : http.GET();
   if (code <= 0) {
-    err = tls ? "Sin conexion segura al servidor" : "Sin conexion al servidor";
+    err = !budgetLeft() ? "El servidor tardo demasiado" : tls ? "Sin conexion segura al servidor" : "Sin conexion al servidor";
     http.end();
     return code;
   }
-  DeserializationError e = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  WiFiClient* c = http.getStreamPtr();
+  DeserializationError e = DeserializationError::IncompleteInput;
+  if (c) {
+    DeadlineStream ds(*c);
+    e = deserializeJson(doc, ds, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(20));
+  }
   http.end();
   if (e) doc.clear();
+  if (e && !budgetLeft()) { err = "El servidor tardo demasiado"; return -1; }
   return code;
+}
+
+// Número finito de un campo JSON (texto como "NaN" o ausente -> NAN).
+double jsonNum(JsonVariant v) {
+  if (!v.is<double>()) return NAN;
+  double d = v.as<double>();
+  return isfinite(d) ? d : NAN;
 }
 
 bool lluLogin() {
   if (lluVersion == "") {
-    prefs.begin("gv", true);
-    lluVersion = prefs.getString("lluver", LLU_DEFAULT_VERSION);
-    prefs.end();
+    Preferences p;                       // instancia propia: esta tarea no comparte `prefs`
+    p.begin("gv", true);
+    lluVersion = p.getString("lluver", LLU_DEFAULT_VERSION);
+    p.end();
+    if (!versionOk(lluVersion.c_str())) lluVersion = LLU_DEFAULT_VERSION;
   }
   String server = lluServerFor(cfg.region);
   JsonDocument filter;
@@ -344,35 +641,38 @@ bool lluLogin() {
     JsonDocument doc;
     String err;
     int code = httpJson("POST", server + "/llu/auth/login", payload, 1, doc, filter, err);
-    if (code <= 0) { rd.error = err; return false; }
-    if (code == 429) { rd.error = "LibreLinkUp: espera unos minutos"; return false; }
-    if (doc.isNull()) { rd.error = "LibreLinkUp: respuesta HTTP " + String(code); return false; }
+    if (code <= 0) { rn.error = err; return false; }
+    if (code == 429) { rn.error = "LibreLinkUp: espera unos minutos"; return false; }
+    if (doc.isNull()) { rn.error = "LibreLinkUp: respuesta HTTP " + String(code); return false; }
     int status = doc["status"] | -1;
     JsonVariant data = doc["data"];
     String minv = data["minimumVersion"] | "";
     minv.trim();
-    if (minv.length() && minv.length() < 16 && minv != lluVersion) {
+    if (minv.length() && minv != lluVersion) {
+      if (!versionOk(minv.c_str())) { rn.error = "LibreLinkUp: version invalida"; return false; }
       lluVersion = minv;                 // repetir con la versión mínima y recordarla
-      prefs.begin("gv", false);
-      prefs.putString("lluver", lluVersion);
-      prefs.end();
+      Preferences p;
+      p.begin("gv", false);
+      p.putString("lluver", lluVersion);
+      p.end();
       continue;
     }
     if (data["redirect"] | false) {
       String reg = data["region"] | "";
+      reg.trim();
       reg.toLowerCase();
-      if (reg.length() < 2 || reg.length() > 5) { rd.error = "LibreLinkUp: region invalida"; return false; }
-      server = lluServerFor(reg);      // repetir contra el servidor regional
+      if (!regionTokenOk(reg.c_str())) { rn.error = "LibreLinkUp: region invalida"; return false; }
+      server = lluServerFor(reg);      // repetir contra el servidor regional (siempre *.libreview.io)
       continue;
     }
-    if (status == 4) { rd.error = "Acepta terminos en app LibreLinkUp"; return false; }
+    if (status == 4) { rn.error = "Acepta terminos en app LibreLinkUp"; return false; }
     String tok = data["authTicket"]["token"] | "";
     if (tok == "") {
-      rd.error = code >= 500 ? "LibreLinkUp no responde" : "LibreLinkUp: correo o clave mal";
+      rn.error = code >= 500 ? "LibreLinkUp no responde" : "LibreLinkUp: correo o clave mal";
       return false;
     }
     String uid = data["user"]["id"] | "";
-    if (uid == "") { rd.error = "LibreLinkUp: ingreso incompleto"; return false; }
+    if (uid == "") { rn.error = "LibreLinkUp: ingreso incompleto"; return false; }
     lluToken = tok;
     lluExpires = data["authTicket"]["expires"].as<long long>();
     if (lluExpires > 100000000000LL) lluExpires /= 1000;
@@ -380,7 +680,7 @@ bool lluLogin() {
     lluServer = server;
     return true;
   }
-  rd.error = "LibreLinkUp: demasiadas redirecciones";
+  rn.error = "LibreLinkUp: demasiadas redirecciones";
   return false;
 }
 
@@ -390,7 +690,7 @@ bool lluSessionOk() {
   return lluExpires - 300 > (long long)time(nullptr);
 }
 
-// 1 = lectura ok, 0 = error (rd.error), -1 = sesión rechazada (401/403)
+// 1 = lectura ok, 0 = error (rn.error), -1 = sesión rechazada (401/403)
 int lluReadConnections() {
   JsonDocument filter;
   filter["status"] = true;
@@ -406,43 +706,42 @@ int lluReadConnections() {
   JsonDocument doc;
   String err;
   int code = httpJson("GET", lluServer + "/llu/connections", "", 2, doc, filter, err);
-  if (code <= 0) { rd.error = err; return 0; }
+  if (code <= 0) { rn.error = err; return 0; }
   if (code == 401 || code == 403) return -1;
-  if (code == 429) { rd.error = "LibreLinkUp: espera unos minutos"; return 0; }
-  if (doc.isNull()) { rd.error = "LibreLinkUp: respuesta HTTP " + String(code); return 0; }
+  if (code == 429) { rn.error = "LibreLinkUp: espera unos minutos"; return 0; }
+  if (doc.isNull()) { rn.error = "LibreLinkUp: respuesta HTTP " + String(code); return 0; }
   int status = doc["status"] | 0;
-  if (status == 4) { rd.error = "Acepta terminos en app LibreLinkUp"; return 0; }
-  if (status != 0) { rd.error = "LibreLinkUp: error " + String(status); return 0; }
+  if (status == 4) { rn.error = "Acepta terminos en app LibreLinkUp"; return 0; }
+  if (status != 0) { rn.error = "LibreLinkUp: error " + String(status); return 0; }
   JsonArray list = doc["data"].as<JsonArray>();
-  if (list.isNull() || list.size() == 0) { rd.error = "La cuenta no sigue a ningun paciente"; return 0; }
+  if (list.isNull() || list.size() == 0) { rn.error = "La cuenta no sigue a ningun paciente"; return 0; }
   JsonObject chosen;
   for (JsonObject c : list) {
     if (c["glucoseMeasurement"].is<JsonObject>()) { chosen = c; break; }  // primero CON medición
   }
-  if (chosen.isNull()) { rd.error = "Paciente sin mediciones"; return 0; }
+  if (chosen.isNull()) { rn.error = "Paciente sin mediciones"; return 0; }
   JsonObject m = chosen["glucoseMeasurement"];
-  float v = m["ValueInMgPerDl"] | 0.0f;
-  if (v <= 0) {
-    float raw = m["Value"] | 0.0f;
-    v = raw < 35 ? raw * 18.0182f : raw;   // < 35 = mmol/L
+  double v = jsonNum(m["ValueInMgPerDl"]);
+  if (!(v > 0)) {
+    double raw = jsonNum(m["Value"]);
+    v = (raw > 0 && raw < 35) ? raw * 18.0182 : raw;   // < 35 = mmol/L
   }
-  int mg = (int)lroundf(v);
-  if (mg < 10 || mg > 700) { rd.error = "Lectura sin valor valido"; return 0; }
-  time_t ts = parseLluTime(m["FactoryTimestamp"] | "", true);
-  if (!ts) ts = parseLluTime(m["Timestamp"] | "", false);
-  if (!ts) { rd.error = "Hora de lectura ilegible"; return 0; }   // nunca suponer "ahora"
-  rd.mgdl = mg;
-  rd.trend = lluTrend(m["TrendArrow"] | 0);
-  rd.ts = ts;
+  if (!validGlucose(v)) { rn.error = "Lectura sin valor valido"; return 0; }
+  int mg = (int)lround(v);
+  time_t ts = lluTimeOf(m["FactoryTimestamp"] | "", m["Timestamp"] | "", time(nullptr));
+  if (!ts) { rn.error = "Hora de lectura ilegible"; return 0; }   // nunca suponer "ahora"
+  rn.mgdl = mg;
+  rn.trend = lluTrend(m["TrendArrow"] | 0);
+  rn.ts = ts;
   String fn = chosen["firstName"] | "", ln = chosen["lastName"] | "";
-  rd.patient = fn + " " + ln;
-  rd.patient.trim();
-  rd.error = "";
+  rn.patient = fn + " " + ln;
+  rn.patient.trim();
+  rn.error = "";
   return 1;
 }
 
 bool fetchLLU() {
-  if (cfg.email == "" || cfg.lpass == "") { rd.error = "Falta configurar LibreLinkUp"; return false; }
+  if (cfg.email == "" || cfg.lpass == "") { rn.error = "Falta configurar LibreLinkUp"; return false; }
   String owner = cfg.email + "|" + cfg.region;
   if (!lluSessionOk()) {
     lluToken = "";
@@ -455,18 +754,18 @@ bool fetchLLU() {
     if (!lluLogin()) return false;
     lluOwner = owner;
     r = lluReadConnections();
-    if (r == -1) { lluToken = ""; rd.error = "LibreLinkUp rechazo la sesion"; return false; }
+    if (r == -1) { lluToken = ""; rn.error = "LibreLinkUp rechazo la sesion"; return false; }
   }
   return r == 1;
 }
 
+#define NS_COUNT 10
+
 bool fetchNS() {
-  String base = cfg.nsurl;
-  base.trim();
-  if (base == "") { rd.error = "Falta la URL de Nightscout"; return false; }
-  if (!base.startsWith("http://") && !base.startsWith("https://")) base = "https://" + base;
-  while (base.endsWith("/")) base.remove(base.length() - 1);
-  String url = base + "/api/v1/entries/sgv.json?count=1";
+  char base[256];
+  if (!nsNormalize(cfg.nsurl.c_str(), base, sizeof(base))) { rn.error = "URL de Nightscout invalida"; return false; }
+  if (cfg.nstoken.length() && httpPublic(base)) { rn.error = "Token solo por https o red local"; return false; }
+  String url = String(base) + "/api/v1/entries/sgv.json?count=" + String(NS_COUNT);
   if (cfg.nstoken.length()) url += "&token=" + urlEncode(cfg.nstoken);
   JsonDocument filter;
   filter[0]["sgv"] = true;
@@ -475,23 +774,50 @@ bool fetchNS() {
   JsonDocument doc;
   String err;
   int code = httpJson("GET", url, "", 0, doc, filter, err);
-  if (code <= 0) { rd.error = err; return false; }
-  if (code == 401 || code == 403) { rd.error = "Nightscout: token rechazado"; return false; }
-  if (code == 404) { rd.error = "Nightscout: direccion incorrecta"; return false; }
-  if (code != 200) { rd.error = "Nightscout: HTTP " + String(code); return false; }
+  if (code <= 0) { rn.error = err; return false; }
+  if (code == 401 || code == 403) { rn.error = "Nightscout: token rechazado"; return false; }
+  if (code == 404) { rn.error = "Nightscout: direccion incorrecta"; return false; }
+  if (code != 200) { rn.error = "Nightscout: HTTP " + String(code); return false; }
   JsonArray a = doc.as<JsonArray>();
-  if (a.isNull() || a.size() == 0) { rd.error = "Nightscout sin lecturas"; return false; }
-  JsonObject e = a[0];
-  int sgv = (int)lround(e["sgv"] | 0.0);
-  if (sgv < 10 || sgv > 700) { rd.error = "Nightscout: valor invalido"; return false; }
-  double date = e["date"] | 0.0;
-  if (date < 1e11) { rd.error = "Hora de lectura ilegible"; return false; }
-  rd.mgdl = sgv;
-  rd.trend = nsTrend(e["direction"] | "");
-  rd.ts = (time_t)(date / 1000.0);
-  rd.patient = "";
-  rd.error = "";
+  if (a.isNull() || a.size() == 0) { rn.error = "Nightscout sin lecturas"; return false; }
+  double dates[NS_COUNT], sgvs[NS_COUNT];
+  int n = 0;
+  for (JsonObject e : a) {
+    if (n >= NS_COUNT) break;
+    dates[n] = jsonNum(e["date"]);
+    sgvs[n] = jsonNum(e["sgv"]);
+    n++;
+  }
+  int i = pickNewestNs(dates, sgvs, n, time(nullptr), timeValid());
+  if (i < 0) { rn.error = "Nightscout: sin lectura valida"; return false; }
+  rn.mgdl = (int)lround(sgvs[i]);
+  rn.trend = nsTrend(a[i]["direction"] | "");
+  rn.ts = (time_t)(dates[i] / 1000.0);
+  rn.patient = "";
+  rn.error = "";
   return true;
+}
+
+// Tarea de red: espera el aviso de la tarea principal, consulta y publica el resultado.
+void netLoop(void*) {
+  for (;;) {
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    netBusy = true;
+    fetchDeadline = millis() + FETCH_BUDGET_MS;
+    rn = snapshot();
+    bool ok = (cfg.src == "ns") ? fetchNS() : fetchLLU();
+    xSemaphoreTake(rdLock, portMAX_DELAY);
+    if (ok) {
+      rd = rn;
+      rd.ok = true;
+      lastSuccessMs = millis();
+    } else {
+      rd.error = rn.error;            // se conserva la última lectura válida hasta que quede antigua
+    }
+    xSemaphoreGive(rdLock);
+    netBusy = false;
+    netDone = true;
+  }
 }
 
 // ---------------------------------------------------------------
@@ -626,19 +952,20 @@ String clockText() {
 }
 
 void drawReadingScreen() {
-  long ago = minutesAgo();
-  bool fresh = rd.ok && ago >= 0 && ago <= cfg.stale;
-  bool hadValue = rd.ok && rd.mgdl > 0;
+  Reading r = snapshot();
+  long ago = minutesAgoOf(r);
+  bool fresh = isFresh(r);
+  bool hadValue = r.ok && validGlucose(r.mgdl);
 
   // Mismo criterio visual que la app: dato viejo = número gris tachado
   uint16_t bg = C_BG(), fg, muted = C_MUTED();
   const char* label = "SIN DATOS";
-  if (fresh) fg = rangeColor(rd.mgdl, &label);
+  if (fresh) fg = rangeColor(r.mgdl, &label);
   else fg = C_OLD();
   tft.fillScreen(bg);
 
   // Barra superior: paciente y hora
-  String who = cfg.name.length() ? cfg.name : rd.patient;
+  String who = cfg.name.length() ? cfg.name : r.patient;
   tft.setTextFont(4);
   tft.setTextColor(C_TEXT(), bg);
   tft.setTextDatum(TL_DATUM);
@@ -647,14 +974,14 @@ void drawReadingScreen() {
   tft.drawString(clockText(), tft.width() - 8, 6);
 
   // Valor y flecha
-  String val = (fresh || hadValue) ? String(rd.mgdl) : String("---");
+  String val = hadValue ? String(r.mgdl) : String("---");
   int vw = textWidth7(val);
-  bool showArrow = fresh && rd.trend != 99;
+  bool showArrow = fresh && r.trend != 99;
   int total = vw + (showArrow ? DIG_GAP + ARROW_W : 0);
   int x = (tft.width() - total) / 2;
   int y = 46;
   draw7(val, x, y, fg);
-  if (showArrow) drawTrend(x + vw + DIG_GAP + ARROW_W / 2, y + DIG_H / 2, rd.trend, fg, bg);
+  if (showArrow) drawTrend(x + vw + DIG_GAP + ARROW_W / 2, y + DIG_H / 2, r.trend, fg, bg);
   if (!fresh && hadValue) {
     // tachado diagonal sobre el valor viejo
     tft.drawWideLine(x - 6, y + DIG_H + 4, x + vw + 6, y - 4, 8, C_TEXT(), bg);
@@ -668,16 +995,52 @@ void drawReadingScreen() {
     bottom = "Sincronizando hora...";
   } else if (hadValue && ago > 0) {
     bottom = "Sin datos recientes - hace " + String(ago) + " min";
-  } else if (rd.error.length()) {
-    bottom = rd.error;
+  } else if (hadValue && ago < 0) {
+    bottom = "Sin datos recientes - hora no valida";
+  } else if (r.error.length()) {
+    bottom = r.error;
   } else {
     bottom = "Sin datos recientes";
   }
   centerText(bottom, 192, 4, fresh ? fg : C_TEXT(), bg);
-  if (!fresh && rd.error.length() && hadValue) centerText(rd.error, 222, 1, muted, bg);
+  if (!fresh && r.error.length() && hadValue) centerText(r.error, 222, 1, muted, bg);
   else centerText(fresh ? "mg/dL" : "", 222, 1, muted, bg);
 
   lastDrawnMinute = (int)(time(nullptr) / 60);
+  lastDrawnFresh = fresh ? 1 : 0;
+}
+
+// ---------------------------------------------------------------
+// Pitidos opcionales (GPIO 26, apagados por defecto)
+// ---------------------------------------------------------------
+// Herramienta secundaria: complementan, no reemplazan, las alarmas del sensor o de la app oficial.
+unsigned long lastNoDataBeep = 0;
+
+void tone2(int hz, int ms) {
+  ledcWriteTone(BEEP_CHANNEL, hz);
+  delay(ms);
+  ledcWriteTone(BEEP_CHANNEL, 0);
+}
+
+void beepUrgentLow() { for (int i = 0; i < 3; i++) { tone2(2200, 150); delay(120); } }
+void beepNoData() { tone2(880, 500); }
+
+// Se llama tras cada consulta: urgente baja solo con un valor VIGENTE y válido;
+// «sin datos» como máximo cada 5 min.
+void beepAfterFetch() {
+  if (!cfg.beep) return;
+  Reading r = snapshot();
+  if (isFresh(r)) {
+    lastNoDataBeep = 0;
+    if (r.mgdl <= cfg.ulow) beepUrgentLow();
+    return;
+  }
+  if (!timeValid()) return;
+  if (millis() - lastSuccessMs < (unsigned long)cfg.stale * 60000UL) return;   // aún no es «sin datos»
+  if (lastNoDataBeep == 0 || millis() - lastNoDataBeep >= NODATA_BEEP_MS) {
+    lastNoDataBeep = millis();
+    beepNoData();
+  }
 }
 
 // ---------------------------------------------------------------
@@ -693,72 +1056,78 @@ String apName() {
 String scannedOptions;
 
 String opt(const String& v, const String& label, const String& cur) {
-  return "<option value=\"" + v + "\"" + (v == cur ? " selected" : "") + ">" + label + "</option>";
+  return "<option value=\"" + htmlEscape(v) + "\"" + (v == cur ? " selected" : "") + ">" + label + "</option>";
+}
+
+#define PORTAL_CSS "body{font-family:system-ui,sans-serif;background:#070a12;color:#e2e8f0;margin:0;padding:16px}" \
+  "h1,h2{color:#10b981;font-size:22px}fieldset{border:1px solid #334155;border-radius:12px;margin:0 0 14px;padding:10px 12px}" \
+  "legend{color:#34d399;font-weight:700}label{display:block;margin:8px 0 3px;font-size:14px}" \
+  "input,select{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #475569;background:#111827;color:#f8fafc;font-size:16px}" \
+  ".row{display:flex;gap:8px}.row>div{flex:1}.chk{display:flex;gap:8px;align-items:center;margin-top:8px}.chk input{width:auto}" \
+  "button{width:100%;padding:14px;border:0;border-radius:10px;background:#10b981;color:#04130d;font-size:17px;font-weight:800}" \
+  ".peligro{background:#7f1d1d;color:#fee2e2}.err{background:#7f1d1d;color:#fee2e2;padding:12px;border-radius:10px}small{color:#94a3b8}a{color:#34d399}"
+
+void sendPage(int code, const String& title, const String& bodyHtml) {
+  String h = F("<!doctype html><html lang=es><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>GlucoVista</title><style>" PORTAL_CSS "</style></head><body><h2>");
+  h += title;
+  h += F("</h2>");
+  h += bodyHtml;
+  h += F("</body></html>");
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(code, "text/html; charset=utf-8", h);
+}
+
+void sendError(const String& msg) {
+  sendPage(400, "No se guardó", "<p class=err>" + htmlEscape(msg) + "</p><p><a href=/>Volver al formulario</a> (no se cambió nada).</p>");
 }
 
 void handleRoot() {
   String h;
-  h.reserve(7000);
+  h.reserve(8000);
   h += F("<!doctype html><html lang=es><head><meta charset=utf-8>"
          "<meta name=viewport content='width=device-width,initial-scale=1'>"
-         "<title>GlucoVista</title><style>"
-         "body{font-family:system-ui,sans-serif;background:#070a12;color:#e2e8f0;margin:0;padding:16px}"
-         "h1{color:#10b981;font-size:22px}fieldset{border:1px solid #334155;border-radius:12px;margin:0 0 14px;padding:10px 12px}"
-         "legend{color:#34d399;font-weight:700}label{display:block;margin:8px 0 3px;font-size:14px}"
-         "input,select{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #475569;background:#111827;color:#f8fafc;font-size:16px}"
-         ".row{display:flex;gap:8px}.row>div{flex:1}.chk{display:flex;gap:8px;align-items:center;margin-top:8px}.chk input{width:auto}"
-         "button{width:100%;padding:14px;border:0;border-radius:10px;background:#10b981;color:#04130d;font-size:17px;font-weight:800}"
-         "small{color:#94a3b8}</style></head><body><h1>GlucoVista</h1>"
+         "<title>GlucoVista</title><style>" PORTAL_CSS "</style></head><body><h1>GlucoVista</h1>"
          "<form method=post action=/save>");
 
-  h += F("<fieldset><legend>WiFi de tu casa</legend><label>Red</label><input name=ssid list=nets required value=\"");
+  h += F("<fieldset><legend>WiFi de tu casa</legend><label>Red</label><input name=ssid list=nets required maxlength=32 value=\"");
   h += htmlEscape(cfg.ssid);
   h += F("\"><datalist id=nets>");
   h += scannedOptions;
-  h += F("</datalist><label>Clave WiFi</label><input name=wpass type=password placeholder='");
+  h += F("</datalist><label>Clave WiFi</label><input name=wpass type=password maxlength=63 autocomplete=off placeholder='");
   h += cfg.wpass.length() ? F("(sin cambios)") : F("");
-  h += F("'><small>Solo redes de 2,4 GHz.</small></fieldset>");
+  h += F("'><small>Solo redes de 2,4 GHz. Si cambias de red, escribe su clave.</small></fieldset>");
 
   h += F("<fieldset><legend>Origen de datos</legend><select name=src id=src onchange=sw()>");
   h += opt("llu", "LibreLinkUp (FreeStyle Libre)", cfg.src);
   h += opt("ns", "Nightscout", cfg.src);
-  h += F("</select><div id=llu><label>Correo LibreLinkUp (cuenta seguidor)</label><input name=email type=email value=\"");
+  h += F("</select><div id=llu><label>Correo LibreLinkUp (cuenta seguidor)</label><input name=email type=email maxlength=120 value=\"");
   h += htmlEscape(cfg.email);
-  h += F("\"><label>Clave LibreLinkUp</label><input name=lpass type=password placeholder='");
+  h += F("\"><label>Clave LibreLinkUp</label><input name=lpass type=password maxlength=120 autocomplete=off placeholder='");
   h += cfg.lpass.length() ? F("(sin cambios)") : F("");
   h += F("'><label>Región</label><select name=region>");
-  const char* regs[][2] = {{"global", "Automática / Global"}, {"la", "Latinoamérica"}, {"us", "EE.UU."}, {"eu", "Europa"},
-                           {"eu2", "Europa 2"}, {"de", "Alemania"}, {"fr", "Francia"}, {"ca", "Canadá"},
-                           {"au", "Australia"}, {"ap", "Asia-Pacífico"}, {"ae", "Emiratos"}, {"jp", "Japón"}};
-  for (auto& r : regs) h += opt(r[0], r[1], cfg.region);
-  h += F("</select></div><div id=ns><label>URL de Nightscout</label><input name=nsurl placeholder='https://mi-sitio.ejemplo.com' value=\"");
+  for (int i = 0; i < N_REGIONS; i++) h += opt(REGIONS[i], REGION_NAMES[i], cfg.region);
+  h += F("</select><small>Si cambias el correo o la región, escribe la clave de nuevo.</small></div>"
+         "<div id=ns><label>URL de Nightscout</label><input name=nsurl maxlength=200 placeholder='https://mi-sitio.ejemplo.com' value=\"");
   h += htmlEscape(cfg.nsurl);
-  h += F("\"><label>Token (opcional)</label><input name=nstoken value=\"");
-  h += htmlEscape(cfg.nstoken);
-  h += F("\"></div></fieldset>");
+  h += F("\"><label>Token (opcional)</label><input name=nstoken type=password maxlength=120 autocomplete=off placeholder='");
+  h += cfg.nstoken.length() ? F("(sin cambios)") : F("");
+  h += F("'>");
+  if (cfg.nstoken.length()) h += F("<div class=chk><input type=checkbox name=clrtok id=clrtok><label for=clrtok>Borrar el token guardado</label></div>");
+  h += F("<small>Si cambias la URL, escribe el token de nuevo. Con http:// el token solo se envía dentro de tu red local.</small></div></fieldset>");
 
   h += F("<fieldset><legend>Pantalla</legend><label>Nombre a mostrar</label><input name=name maxlength=16 value=\"");
   h += htmlEscape(cfg.name);
   h += F("\"><label>Zona horaria</label><select name=tz>");
-  const char* tzs[][2] = {{"<-04>4<-03>,M9.1.6/24,M4.1.6/24", "Chile continental"},
-                          {"<-03>3", "Argentina / Uruguay / Chile (Magallanes)"},
-                          {"<-05>5", "Colombia / Perú / Ecuador"},
-                          {"CST6", "México (centro)"},
-                          {"<-04>4", "Bolivia / Venezuela"},
-                          {"CET-1CEST,M3.5.0,M10.5.0/3", "España (península)"},
-                          {"EST5EDT,M3.2.0,M11.1.0", "EE.UU. Este"},
-                          {"PST8PDT,M3.2.0,M11.1.0", "EE.UU. Pacífico"},
-                          {"UTC0", "UTC"}};
-  for (auto& z : tzs) h += opt(z[0], z[1], cfg.tz);
-  h += F("</select><div class=row><div><label>Urgente baja</label><input name=ulow type=number value=");
+  for (int i = 0; i < N_TZS; i++) h += opt(TZS[i], TZ_NAMES[i], cfg.tz);
+  h += F("</select><div class=row><div><label>Urgente baja</label><input name=ulow type=number min=30 max=150 required value=");
   h += cfg.ulow;
-  h += F("></div><div><label>Baja</label><input name=low type=number value=");
+  h += F("></div><div><label>Baja</label><input name=low type=number min=40 max=200 required value=");
   h += cfg.low;
-  h += F("></div></div><div class=row><div><label>Alta</label><input name=high type=number value=");
+  h += F("></div></div><div class=row><div><label>Alta</label><input name=high type=number min=100 max=400 required value=");
   h += cfg.high;
-  h += F("></div><div><label>Urgente alta</label><input name=uhigh type=number value=");
+  h += F("></div><div><label>Urgente alta</label><input name=uhigh type=number min=120 max=500 required value=");
   h += cfg.uhigh;
-  h += F("></div></div><label>Minutos sin datos para marcar la lectura como antigua</label><input name=stale type=number min=1 max=60 value=");
+  h += F("></div></div><label>Minutos sin datos para marcar la lectura como antigua</label><input name=stale type=number min=1 max=60 required value=");
   h += cfg.stale;
   h += F("><div class=chk><input type=checkbox name=flip id=flip");
   h += cfg.flip ? " checked" : "";
@@ -766,58 +1135,147 @@ void handleRoot() {
   h += cfg.invert ? " checked" : "";
   h += F("><label for=invert>Invertir colores (si se ve en negativo)</label></div><div class=chk><input type=checkbox name=swaprb id=swaprb");
   h += cfg.swapRB ? " checked" : "";
-  h += F("><label for=swaprb>Intercambiar rojo/azul (si el verde se ve bien pero el rojo sale azul)</label></div></fieldset>"
+  h += F("><label for=swaprb>Intercambiar rojo/azul (si el verde se ve bien pero el rojo sale azul)</label></div>"
+         "<div class=chk><input type=checkbox name=beep id=beep");
+  h += cfg.beep ? " checked" : "";
+  h += F("><label for=beep>Pitidos (parlante en el conector SPEAK / GPIO 26): urgente baja y sin datos</label></div>"
+         "<small>Los pitidos son un complemento: no reemplazan las alarmas del sensor ni de la app oficial.</small></fieldset>"
          "<button>Guardar y reiniciar</button></form>"
+         "<form method=post action=/erase style='margin-top:18px'><fieldset><legend>Borrar todo</legend>"
+         "<small>Borra de la placa la red WiFi, las cuentas, las claves y los ajustes, y vuelve a la configuración inicial con una clave de portal nueva.</small>"
+         "<div class=chk><input type=checkbox name=ok id=okb required><label for=okb>Sí, quiero borrar todo</label></div>"
+         "<button class=peligro>Borrar todo y reiniciar</button></fieldset></form>"
          "<p><small>Herramienta secundaria de visualización. No es un dispositivo médico; no tomes decisiones de dosis con ella.</small></p>"
          "<script>function sw(){var l=document.getElementById('src').value=='llu';"
          "document.getElementById('llu').style.display=l?'':'none';document.getElementById('ns').style.display=l?'none':''}sw()</script>"
          "</body></html>");
+  server.sendHeader("Cache-Control", "no-store");
   server.send(200, "text/html; charset=utf-8", h);
 }
 
+String argTrim(const char* k, size_t maxLen) {
+  String v = server.arg(k);
+  v.trim();
+  if (v.length() > maxLen) v = v.substring(0, maxLen);
+  return v;
+}
+
 void handleSave() {
+  // 1) Leer y validar TODO antes de guardar nada.
+  String ssid = argTrim("ssid", 32);
+  String wpass = server.arg("wpass");
+  String src = server.arg("src");
+  String email = argTrim("email", 120);
+  String lpass = server.arg("lpass");
+  String region = server.arg("region");
+  String nsurlIn = argTrim("nsurl", 200);
+  String nstoken = argTrim("nstoken", 120);
+  String name = argTrim("name", 16);
+  String tz = server.arg("tz");
+  if (ssid == "") return sendError("Escribe el nombre de la red WiFi.");
+  if (wpass.length() > 63 || lpass.length() > 120) return sendError("Clave demasiado larga.");
+  if (src != "llu" && src != "ns") return sendError("Origen de datos desconocido.");
+  if (!inList(region.c_str(), REGIONS, N_REGIONS)) return sendError("Región de LibreLinkUp desconocida.");
+  if (!inList(tz.c_str(), TZS, N_TZS)) return sendError("Zona horaria desconocida.");
+
+  int ulow = cfg.ulow, low = cfg.low, high = cfg.high, uhigh = cfg.uhigh, stale = cfg.stale;
+  // Vacío o no numérico: error (nunca se toma el mínimo por accidente).
+  if (!parseIntField(server.arg("ulow").c_str(), 30, 150, &ulow) || !parseIntField(server.arg("low").c_str(), 40, 200, &low) ||
+      !parseIntField(server.arg("high").c_str(), 100, 400, &high) || !parseIntField(server.arg("uhigh").c_str(), 120, 500, &uhigh)) {
+    return sendError("Revisa los rangos: deben ser números enteros (urgente baja 30-150, baja 40-200, alta 100-400, urgente alta 120-500).");
+  }
+  if (!rangesOk(ulow, low, high, uhigh)) return sendError("Los rangos deben cumplir: urgente baja < baja < alta < urgente alta.");
+  if (!parseIntField(server.arg("stale").c_str(), 1, 60, &stale)) return sendError("Los minutos para dato antiguo deben ser un número de 1 a 60.");
+
+  // Secretos: nunca se reutilizan para un destino distinto.
+  String newWpass = wpass.length() ? wpass : (ssid == cfg.ssid ? cfg.wpass : String(""));   // red nueva sin clave = red abierta
+  String newLpass = cfg.lpass;
+  bool lluDest = !email.equalsIgnoreCase(cfg.email) || region != cfg.region;
+  if (lpass.length()) newLpass = lpass;
+  else if (lluDest) newLpass = "";
+  if (src == "llu") {
+    if (email.indexOf('@') < 1) return sendError("Escribe el correo de la cuenta seguidora de LibreLinkUp.");
+    if (newLpass == "") return sendError(lluDest && cfg.lpass.length() ? "Cambiaste el correo o la región: escribe la clave de LibreLinkUp de nuevo."
+                                                                        : "Escribe la clave de LibreLinkUp.");
+  }
+  char norm[256] = "";
+  char oldNorm[256] = "";
+  bool hayUrl = nsurlIn.length() > 0;
+  if (hayUrl && !nsNormalize(nsurlIn.c_str(), norm, sizeof(norm))) return sendError("La URL de Nightscout no es válida.");
+  if (src == "ns" && !hayUrl) return sendError("Escribe la URL de tu Nightscout.");
+  bool oldOk = nsNormalize(cfg.nsurl.c_str(), oldNorm, sizeof(oldNorm));
+  bool nsDest = !(hayUrl && oldOk && !strcmp(norm, oldNorm));
+  String newTok = cfg.nstoken;
+  if (server.hasArg("clrtok")) newTok = "";
+  if (nstoken.length()) newTok = nstoken;
+  else if (nsDest && cfg.nstoken.length() && !server.hasArg("clrtok")) {
+    if (src == "ns") return sendError("Cambiaste la URL de Nightscout: escribe el token de nuevo (o marca «Borrar el token guardado» si tu sitio no lo usa).");
+    newTok = "";
+  }
+  if (src == "ns" && newTok.length() && httpPublic(norm)) {
+    return sendError("Por seguridad, el token solo se envía por https:// o por http:// dentro de tu red local (192.168.x.x, 10.x.x.x, .local).");
+  }
+
+  // 2) Guardar.
   prefs.begin("gv", false);
-  auto putS = [](const char* key, const String& v) { prefs.putString(key, v); };
-  putS("ssid", server.arg("ssid"));
-  if (server.arg("wpass").length()) putS("wpass", server.arg("wpass"));
-  putS("src", server.arg("src") == "ns" ? "ns" : "llu");
-  putS("email", server.arg("email"));
-  if (server.arg("lpass").length()) putS("lpass", server.arg("lpass"));
-  putS("region", server.arg("region"));
-  putS("nsurl", server.arg("nsurl"));
-  putS("nstoken", server.arg("nstoken"));
-  putS("name", server.arg("name"));
-  putS("tz", server.arg("tz"));
-  prefs.putInt("ulow", constrain(server.arg("ulow").toInt(), 30, 150));
-  prefs.putInt("low", constrain(server.arg("low").toInt(), 40, 200));
-  prefs.putInt("high", constrain(server.arg("high").toInt(), 100, 400));
-  prefs.putInt("uhigh", constrain(server.arg("uhigh").toInt(), 120, 500));
-  prefs.putInt("stale", constrain(server.arg("stale").toInt(), 1, 60));
+  prefs.putString("ssid", ssid);
+  prefs.putString("wpass", newWpass);
+  prefs.putString("src", src);
+  prefs.putString("email", email);
+  prefs.putString("lpass", newLpass);
+  prefs.putString("region", region);
+  prefs.putString("nsurl", hayUrl ? String(norm) : String(""));
+  prefs.putString("nstoken", newTok);
+  prefs.putString("name", name);
+  prefs.putString("tz", tz);
+  prefs.putInt("ulow", ulow);
+  prefs.putInt("low", low);
+  prefs.putInt("high", high);
+  prefs.putInt("uhigh", uhigh);
+  prefs.putInt("stale", stale);
   prefs.putBool("flip", server.hasArg("flip"));
   prefs.putBool("invert", server.hasArg("invert"));
   prefs.putBool("swaprb", server.hasArg("swaprb"));
+  prefs.putBool("beep", server.hasArg("beep"));
   prefs.end();
-  server.send(200, "text/html; charset=utf-8",
-              F("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-                "<body style='font-family:system-ui;background:#070a12;color:#e2e8f0;padding:24px'>"
-                "<h2 style='color:#10b981'>Guardado</h2><p>GlucoVista se reinicia y se conecta a tu WiFi.</p></body>"));
+  sendPage(200, "Guardado", "<p>GlucoVista se reinicia y se conecta a tu WiFi.</p>");
   delay(1500);
   ESP.restart();
 }
 
+// «Borrar todo»: borra la NVS completa (incluida la WiFi guardada por el sistema) y reinicia.
+void handleErase() {
+  if (!server.hasArg("ok")) return sendError("Marca la casilla para confirmar.");
+  sendPage(200, "Borrado", "<p>Se borró todo. GlucoVista se reinicia con la configuración inicial.</p>");
+  delay(1000);
+  WiFi.disconnect(true, true);
+  nvs_flash_erase();
+  nvs_flash_init();
+  ESP.restart();
+}
+
 void runPortal() {
-  drawMessageScreen("Configuración", "1) Conéctate a la red WiFi:", apName() + "  (clave: " AP_PASSWORD ")",
-                    "2) Abre http://192.168.4.1");
+  if (netTask) vTaskSuspend(netTask);   // sin consultas mientras se configura
+  // Pantalla del portal: red y clave propias de esta placa (solo quien ve la pantalla puede entrar).
+  tft.fillScreen(C_BG());
+  centerText("Configuración", 10, 4, rgb(61, 220, 151), C_BG());
+  centerText("1) Conéctate a la red WiFi:", 52, 2, C_MUTED(), C_BG());
+  centerText(apName(), 72, 4, C_TEXT(), C_BG());
+  centerText("Clave:", 110, 2, C_MUTED(), C_BG());
+  centerText(cfg.appass, 130, 4, C_TEXT(), C_BG());
+  centerText("2) Abre http://192.168.4.1", 172, 2, C_MUTED(), C_BG());
+  centerText("v" FW_VERSION, 218, 1, C_MUTED(), C_BG());
   WiFi.disconnect(true);
   WiFi.mode(WIFI_AP_STA);
   int n = WiFi.scanNetworks();
   scannedOptions = "";
   for (int i = 0; i < n && i < 20; i++) scannedOptions += "<option value=\"" + htmlEscape(WiFi.SSID(i)) + "\">";
-  WiFi.softAP(apName().c_str(), AP_PASSWORD);
+  WiFi.softAP(apName().c_str(), cfg.appass.c_str());
   delay(200);
   dns.start(53, "*", WiFi.softAPIP());
   server.on("/", HTTP_GET, handleRoot);
   server.on("/save", HTTP_POST, handleSave);
+  server.on("/erase", HTTP_POST, handleErase);
   server.onNotFound([]() {
     server.sendHeader("Location", "http://192.168.4.1/", true);
     server.send(302, "text/plain", "");
@@ -879,11 +1337,13 @@ bool connectWiFi(unsigned long timeoutMs) {
   return WiFi.status() == WL_CONNECTED;
 }
 
-void doFetch() {
-  bool ok = (cfg.src == "ns") ? fetchNS() : fetchLLU();
-  if (ok) rd.ok = true;   // si falla, se conserva la última lectura válida hasta que quede antigua
-  if (ok) lastSuccessMs = millis();
+// Pide una consulta a la tarea de red (no bloquea). false si ya hay una en curso.
+bool requestFetch() {
   lastFetchMs = millis();
+  if (netBusy || !netTask) return false;
+  netBusy = true;
+  xTaskNotifyGive(netTask);
+  return true;
 }
 
 // ---------------------------------------------------------------
@@ -894,6 +1354,7 @@ void setup() {
   pinMode(BOOT_BTN, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT); pinMode(LED_G, OUTPUT); pinMode(LED_B, OUTPUT);
   digitalWrite(LED_R, HIGH); digitalWrite(LED_G, HIGH); digitalWrite(LED_B, HIGH);  // LED RGB apagado
+  rdLock = xSemaphoreCreateMutex();
 
   loadConfig();
 
@@ -905,6 +1366,11 @@ void setup() {
   ledcSetup(BL_CHANNEL, 5000, 8);
   ledcAttachPin(BL_PIN, BL_CHANNEL);
   setBacklightFull();
+  if (cfg.beep) {
+    ledcSetup(BEEP_CHANNEL, 2000, 8);
+    ledcAttachPin(BEEP_PIN, BEEP_CHANNEL);
+    ledcWriteTone(BEEP_CHANNEL, 0);
+  }
 
   touchSPI.begin(XPT_CLK, XPT_MISO, XPT_MOSI, XPT_CS);
   ts.begin(touchSPI);
@@ -928,9 +1394,18 @@ void setup() {
 
   drawMessageScreen("Leyendo glucosa", cfg.src == "ns" ? "Nightscout" : "LibreLinkUp");
   lastSuccessMs = millis();
-  doFetch();
+  xTaskCreatePinnedToCore(netLoop, "gv-red", 16384, nullptr, 1, &netTask, 0);
+  requestFetch();
+  // Espera la primera lectura (como mucho el plazo de una consulta), atendiendo la pantalla.
+  unsigned long t0 = millis();
+  while (netBusy && millis() - t0 < FETCH_BUDGET_MS + 5000UL) {
+    if (checkPress() == 2) runPortal();
+    delay(50);
+  }
+  netDone = false;
   setBacklight();
   drawReadingScreen();
+  beepAfterFetch();
 }
 
 void loop() {
@@ -945,13 +1420,19 @@ void loop() {
   }
 
   if (millis() - lastFetchMs >= FETCH_EVERY_MS) {
-    if (WiFi.status() == WL_CONNECTED) doFetch();
-    else { rd.error = "Sin WiFi"; lastFetchMs = millis(); }
+    if (WiFi.status() == WL_CONNECTED) requestFetch();
+    else { setError("Sin WiFi"); lastFetchMs = millis(); drawReadingScreen(); beepAfterFetch(); }
+  }
+  if (netDone) {
+    netDone = false;
     drawReadingScreen();
-  } else if ((int)(time(nullptr) / 60) != lastDrawnMinute) {
-    drawReadingScreen();  // actualizar reloj y "hace X min"
+    beepAfterFetch();
+  } else if (millis() - lastFreshCheck >= 1000) {
+    lastFreshCheck = millis();
+    // reloj, "hace X min" y paso a «sin datos» al segundo, aunque la consulta esté colgada
+    if ((int)(time(nullptr) / 60) != lastDrawnMinute || (isFresh(snapshot()) ? 1 : 0) != lastDrawnFresh) drawReadingScreen();
   }
 
-  if (millis() - lastSuccessMs > REBOOT_NO_DATA_MS) ESP.restart();
+  if (millis() - lastSuccessMs > REBOOT_NO_DATA_MS) ESP.restart();   // 30 min sin datos: reinicio (lado seguro)
   delay(30);
 }

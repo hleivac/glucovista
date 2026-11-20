@@ -107,12 +107,23 @@
     '#56B4E9', '#0072B2', '#C48BFF', '#CC79A7'];
 
   /** Semillas y croma de una apariencia (paleta predefinida o personalizada). */
+  /** "#RRGGBB,..." (5 colores, se toleran espacios) -> lista canónica en mayúsculas, o null (igual que Java). */
+  function normalizarColores(txt) {
+    var lista = String(txt == null ? '' : txt).split(',');
+    if (lista.length !== 5) return null;
+    var out = [];
+    for (var i = 0; i < 5; i++) {
+      var x = lista[i].replace(/^\s+|\s+$/g, '');
+      if (!/^#[0-9a-fA-F]{6}$/.test(x)) return null;
+      out.push(rgbAHex(hexARgb(x)));     // reconstruido desde el número: nunca texto arbitrario
+    }
+    return out;
+  }
+
   function semillasDe(ap) {
     if (ap.palette === 'personalizada') {
-      var lista = (ap.customColors || '').split(',');
-      var ok = lista.length === 5;
-      for (var i = 0; ok && i < 5; i++) ok = hexARgb(lista[i]) !== null;
-      if (ok) return { semillas: lista.map(function (x) { return x.toUpperCase(); }), croma: CROMA_PERSONALIZADA };
+      var lista = normalizarColores(ap.customColors);
+      if (lista) return { semillas: lista, croma: CROMA_PERSONALIZADA };
     }
     var p = PALETAS[ap.palette] || PALETAS.estandar;
     return { semillas: p.semillas, croma: p.croma };
@@ -209,6 +220,9 @@
       ['chip de rango', a.onPrimary, a.primary], ['letrero', n.inverseOn, n.inverse],
       ['botón de texto', a.primary, n.dialog], ['error', n.errFg, n.errBg], ['éxito', n.okFg, n.okBg], ['info', n.infoFg, n.infoBg]
     ];
+    // Aviso de alerta: fondo = color fijo del rango; texto negro (blanco solo en alto contraste claro)
+    var oscuro = luminancia(n.bg) < 0.2, acClaro = n.bg === '#FFFFFF' && n.onSurface === '#000000';
+    p.push(['texto de la alerta', acClaro ? '#FFFFFF' : '#000000', a.fijo]);
     if (estilo !== 'ios') p.push(['chip tonal', a.onSc, a.sc]);
     else p.push(['chip neutro', n.onSurface, n.chip]);
     return p;
@@ -243,7 +257,8 @@
     ['.resultado.error', 'background-color', 'errBg'], ['.resultado.error', 'color', 'errFg'],
     ['.resultado.ok', 'background-color', 'okBg'], ['.resultado.ok', 'color', 'okFg'],
     ['.resultado.info', 'background-color', 'infoBg'], ['.resultado.info', 'color', 'infoFg'],
-    ['.muestra.on', 'border-color', 'onSurface'], ['.preset', 'border-color', 'outlineVariant']
+    ['.muestra.on', 'border-color', 'onSurface'], ['.preset', 'border-color', 'outlineVariant'],
+    ['.alerta-neutra', 'background-color', 'inverse'], ['.alerta-neutra', 'color', 'inverseOn']
   ];
   // Solo estilo iPhone (con .e-ios para ganar especificidad)
   var REGLAS_IOS = [
@@ -464,7 +479,7 @@
   var GVL = {
     hexARgb: hexARgb, rgbAHex: rgbAHex, lch: lch, tono: tono, contraste: contraste, luminancia: luminancia, deltaE: deltaE,
     ESTADOS: ESTADOS, NEUTRA: NEUTRA, PALETAS: PALETAS, MUESTRAS: MUESTRAS, CROMA_PERSONALIZADA: CROMA_PERSONALIZADA,
-    semillasDe: semillasDe, esquemaAcento: esquemaAcento, esquemaNeutro: esquemaNeutro, paresContraste: paresContraste,
+    semillasDe: semillasDe, normalizarColores: normalizarColores, esquemaAcento: esquemaAcento, esquemaNeutro: esquemaNeutro, paresContraste: paresContraste,
     cssNeutro: cssNeutro, cssPaleta: cssPaleta, cssViejo: cssViejo, claseNeutra: claseNeutra, claseAcento: claseAcento, claseFijos: claseFijos,
     aMmol: aMmol, deMmol: deMmol, textoValor: textoValor, nombreUnidad: nombreUnidad, rangoAMgdl: rangoAMgdl,
     esOscuro: esOscuro, minutosDe: minutosDe, exportarTema: exportarTema, importarTema: importarTema, PRESETS: PRESETS

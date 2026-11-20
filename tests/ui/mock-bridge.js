@@ -5,14 +5,17 @@
  */
 (function () {
   var M = window.__GV_MOCK || {};
-  var plat = Object.assign({ platform: 'android', version: '2.2.0', sdk: 30, pipFeature: false, systemDark: null, isTv: true, pip: false,
+  var plat = Object.assign({ platform: 'android', version: '2.3.0', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
     overlayPermission: false, miniMode: 'overlay-permiso', notifSupported: false, notifEnabled: false,
     canExit: true, inPip: false }, M.plat || {});
   var cfg = Object.assign({ source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '',
     patientName: '', urgLow: 55, low: 70, high: 180, urgHigh: 250, staleMin: 5, nightMode: 'off',
     nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '', burnIn: true, openOnBoot: false,
     appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
-    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl' }, M.config || {});
+    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl',
+    alerts: { ub: { on: true, sound: 'insistente', repeat: 5 }, b: { on: false, sound: 'suave', repeat: 30 }, a: { on: false, sound: 'suave', repeat: 30 },
+      ua: { on: false, sound: 'insistente', repeat: 30 }, sindatos: { on: false, sound: 'campana', repeat: 30 }, caida: { on: false, sound: 'caida', repeat: 30 } },
+    alertNoDataMin: 20, alertVolume: 80, alertQuiet: false, alertQuietFrom: '23:00', alertQuietTo: '07:00', alertScreenOff: false, hasSystemSound: false, secretLost: false }, M.config || {});
   var ui = Object.assign({}, M.ui || {});
   var FLECHAS = { '-3': '⇊', '-2': '↓', '-1': '↘', '0': '→', '1': '↗', '2': '↑', '3': '⇈' };
   var TEXTOS = { '-3': 'bajando muy rápido', '-2': 'bajando', '-1': 'bajando lento', '0': 'estable', '1': 'subiendo lento', '2': 'subiendo', '3': 'subiendo muy rápido' };
@@ -45,6 +48,7 @@
 
   function lectura() {
     var now = Math.floor(Date.now() / 1000);
+    if (M.lecturaFija) { var f = Object.assign({ source: cfg.source, history: [] }, M.lecturaFija); f.time = now + (f.dt || 0); return f; }
     if (M.lectura === 'error-sin-datos') return { ok: false, error: 'Sin conexión: no se encontró el servidor. Se reintentará.', source: cfg.source, history: [] };
     var r = demo(cfg.source === 'demo' ? cfg.demoScenario : (M.escenario || 'rango'), now);
     if (cfg.source !== 'demo') { r.source = cfg.source; r.sourceName = cfg.source === 'llu' ? 'LibreLinkUp' : 'Nightscout'; r.demo = false; r.patient = 'Ana Rojas'; }
@@ -56,12 +60,14 @@
   function responder(id, obj) { setTimeout(function () { window.GVNativo && GVNativo.resolver(id, obj); }, 60); }
 
   window.__mockLlamadas = [];
+  var alerta = M.alerta ? Object.assign({ silenciada: false, silenciadoHasta: 0, repiteMin: 5 }, M.alerta) : {};
   window.GlucoVistaAndroid = {
     getConfig: function () { return JSON.stringify(publico()); },
     saveConfig: function (j) {
       var c = JSON.parse(j);
       ['lluPassword', 'nsToken'].forEach(function (k) { if (c[k] === '' || c[k] === '********') delete c[k]; });
       if (c.customColors != null && !/^(#[0-9A-Fa-f]{6},){4}#[0-9A-Fa-f]{6}$/.test(c.customColors)) return JSON.stringify({ ok: false, error: 'Colores inválidos' });
+      if (c.alerts) { Object.keys(c.alerts).forEach(function (k) { cfg.alerts[k] = Object.assign({}, cfg.alerts[k], c.alerts[k]); }); delete c.alerts; }
       Object.assign(cfg, c);
       window.__mockLlamadas.push('saveConfig');
       return JSON.stringify({ ok: true, config: publico() });
@@ -73,6 +79,11 @@
       var r = lectura(); r.patient = 'Ana Rojas'; responder(id, r);
     },
     getPlatform: function () { return JSON.stringify(plat); },
+    forgetAccount: function () {
+      window.__mockLlamadas.push('forgetAccount');
+      Object.assign(cfg, { source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '', patientName: '' });
+      return JSON.stringify({ ok: true, config: publico() });
+    },
     enterMiniMode: function () {
       window.__mockLlamadas.push('enterMiniMode');
       if (plat.miniMode === 'overlay-permiso') setTimeout(function () { GV.nativeEvent('overlay-permiso'); }, 10);
@@ -81,6 +92,15 @@
     setNotification: function (on) { plat.notifEnabled = !!on; return !!on; },
     exitApp: function () { window.__mockLlamadas.push('exitApp'); },
     uiGet: function (k) { return ui[k] == null ? null : ui[k]; },
+    getAlertState: function () { return JSON.stringify(alerta); },
+    snoozeAlerts: function (min) {
+      window.__mockLlamadas.push('snooze:' + min);
+      if (alerta.activa) { alerta.silenciada = true; alerta.silenciadoHasta = Math.floor(Date.now() / 1000) + min * 60; }
+    },
+    resumeAlerts: function () { window.__mockLlamadas.push('resume'); alerta.silenciada = false; alerta.silenciadoHasta = 0; },
+    testAlertSound: function (son, vol) { window.__mockLlamadas.push('probar:' + son + ':' + vol); },
+    stopAlertSound: function () { window.__mockLlamadas.push('parar'); },
+    pickSystemSound: function () { setTimeout(function () { GV.nativeEvent('sonido-sistema', 'Radar'); }, 30); },
     uiSet: function (k, v) { ui[k] = v; }
   };
 })();

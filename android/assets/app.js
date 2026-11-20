@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.2.0';
+  var VERSION = '2.3.0';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -43,8 +43,20 @@
     apExtra: null,       // extras de un tema predefinido (p. ej. Velador atenúa la pantalla)
     estadoPrev: null,    // rango que se está previsualizando
     sistemaOscuro: null, // modo oscuro del sistema (Android 10+), lo informa el código nativo
-    cssPersClave: ''
+    cssPersClave: '',
+    alertaPrev: null     // última alerta mostrada (para enfocar «Silenciar» cuando aparece una nueva)
   };
+  var TIPOS_ALERTA = [
+    ['ub', 'Urgente baja', 'Glucosa en o bajo el límite de urgente baja. Activada por defecto.'],
+    ['b', 'Baja', 'Glucosa bajo el límite de baja.'],
+    ['a', 'Alta', 'Glucosa sobre el límite de alta.'],
+    ['ua', 'Urgente alta', 'Glucosa en o sobre el límite de urgente alta.'],
+    ['sindatos', 'Sin datos', 'No llegan lecturas durante un rato.'],
+    ['caida', 'Caída rápida', 'La tendencia es «bajando» o «bajando muy rápido».']
+  ];
+  var SONIDOS = [['insistente', 'Insistente'], ['suave', 'Suave'], ['campana', 'Campana'], ['caida', 'Descendente'], ['aviso', 'Aviso corto'], ['sistema', 'Sonido del sistema']];
+  var REPETIR = [[5, 'Cada 5 min'], [10, 'Cada 10 min'], [15, 'Cada 15 min'], [30, 'Cada 30 min'], [45, 'Cada 45 min'], [60, 'Cada 60 min'], [120, 'Cada 2 h']];
+  var PLAZOS = [[10, 'Tras 10 min'], [15, 'Tras 15 min'], [20, 'Tras 20 min'], [30, 'Tras 30 min'], [45, 'Tras 45 min'], [60, 'Tras 60 min']];
   var CAMPOS_AP = ['appearanceMode', 'lightFrom', 'lightTo', 'style', 'palette', 'customColors', 'highContrast', 'numberSize', 'units'];
   var AP_DEFECTO = { appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
     customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl' };
@@ -110,9 +122,34 @@
     return Math.max(0, Math.floor(d / 60));
   }
 
-  /** Reglas 1 y 2: vigente solo con valor, hora legible y no más de N minutos. */
+  /** Valor de glucosa usable: número finito dentro del rango físico (10–700 mg/dL), como en el nativo. */
+  function valorValido(v) {
+    return typeof v === 'number' && isFinite(v) && v >= 10 && v <= 700;
+  }
+
+  /** Normaliza una lectura recibida: un valor inválido (NaN, 0, texto…) se trata como «sin valor». */
+  function sanear(r) {
+    if (!r) return r;
+    if (r.mgdl != null && !valorValido(r.mgdl)) {
+      r.mgdl = null;
+      r.ok = false;
+      if (!r.error) r.error = 'La lectura recibida no es válida.';
+    }
+    if (r.time != null && (typeof r.time !== 'number' || !isFinite(r.time))) r.time = null;
+    if (r.history && r.history.length) {
+      var h = [];
+      for (var i = 0; i < r.history.length; i++) {
+        var p = r.history[i];
+        if (p && typeof p.t === 'number' && isFinite(p.t) && valorValido(p.v)) h.push(p);
+      }
+      r.history = h;
+    }
+    return r;
+  }
+
+  /** Reglas 1 y 2: vigente solo con valor válido, hora legible y no más de N minutos. */
   function vigente(r, c, t) {
-    if (!r || r.mgdl == null || r.time == null) return false;
+    if (!r || !valorValido(r.mgdl) || r.time == null) return false;
     var d = t - r.time;
     return d >= -600 && d <= num(c.staleMin, 5) * 60;
   }
@@ -421,13 +458,52 @@
       E.pidiendo = false;
       E.consultado = true;
       if (!r) r = { ok: false, error: 'Sin respuesta.' };
+      sanear(r);
       if (r.mgdl != null) {
         // Regla 3: si falla, el nativo devuelve la última válida; igual se guarda aquí.
         if (!E.lectura || r.ok || r.time == null || E.lectura.time == null || r.time >= E.lectura.time || r.source !== E.lectura.source) E.lectura = r;
       }
       E.error = r.ok ? null : (r.error || 'No se pudo leer la glucosa.');
       render();
+      actualizarAlerta();
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Alerta activa (la decide y la hace sonar el código nativo; aquí solo se muestra)
+  // ---------------------------------------------------------------------------
+  function actualizarAlerta() {
+    var st = datos.estadoAlertas() || {}, caja = $('alerta');
+    if (!st.activa) {
+      caja.hidden = true;
+      E.alertaPrev = null;
+      return;
+    }
+    var silenciada = !!st.silenciada && st.silenciadoHasta > ahora();
+    caja.className = 'alerta ' + (st.color === 'viejo' || !st.color ? 'alerta-neutra' : 'fondo-' + st.color);
+    texto('alertaTit', st.nombre || 'Alerta');
+    var detalle = st.mensaje || '';
+    if (st.nombre && detalle.indexOf(st.nombre + ': ') === 0) detalle = detalle.substring(st.nombre.length + 2);   // el título ya lo dice
+    if (silenciada) detalle += ' · silenciada hasta ' + horaTxt(new Date(st.silenciadoHasta * 1000));
+    else if (st.repiteMin) detalle += ' · se repite cada ' + st.repiteMin + ' min';
+    texto('alertaMsg', detalle);
+    $('alertaIco').setAttributeNS('http://www.w3.org/1999/xlink', 'href', silenciada ? '#i-silencio' : '#i-campana');
+    $('btnSil30').hidden = silenciada;
+    $('btnSil15').hidden = silenciada;
+    $('btnSil60').hidden = silenciada;
+    $('btnReanudar').hidden = !silenciada;
+    var nueva = caja.hidden || E.alertaPrev !== st.activa;
+    caja.hidden = false;
+    if (nueva && !silenciada && !arriba()) enfocar($('btnSil30'));   // OK del control remoto = silenciar
+    E.alertaPrev = st.activa;
+    ajustarValor();
+  }
+
+  function silenciar(min) {
+    datos.silenciarAlertas(min);
+    actualizarAlerta();
+    toast('Alertas silenciadas ' + min + ' min', 2500);
+    if ($('alerta').hidden || $('btnReanudar').hidden) enfocar($('btnMenu')); else enfocar($('btnReanudar'));
   }
 
   function programarSondeo() {
@@ -468,6 +544,7 @@
   function cerrar() {
     var id = E.pila.pop();
     if (id) $(id).hidden = true;
+    if (id === 'dlgAlertas') datos.pararSonido();
     if (id === 'dlgApariencia' && E.apPrev) {   // cancelar: volver a la apariencia guardada
       E.apPrev = null;
       E.apExtra = null;
@@ -594,14 +671,17 @@
     if (fuente === 'llu') {
       h += campo('Correo de la cuenta seguidora', '<input data-k="lluEmail" type="email" autocomplete="username" spellcheck="false" value="' + esc(c.lluEmail || '') + '" placeholder="seguidor@correo.cl">');
       h += campo('Contraseña', '<input data-k="lluPassword" type="password" autocomplete="current-password" value="" placeholder="' +
-        (c.hasLluPassword ? '•••••••• guardada (déjala vacía para no cambiarla)' : 'Contraseña de LibreLinkUp') + '">');
+        (c.hasLluPassword ? '(sin cambios)' : 'Contraseña de LibreLinkUp') + '">');
       h += campo('Región', '<select data-k="lluRegion">' + opciones(REGIONES, c.lluRegion || 'auto') + '</select>');
-      h += '<p class="ayuda tenue">Usa una cuenta de <b>seguidor</b> de LibreLinkUp (la que recibe la invitación del paciente), no la cuenta principal del paciente.</p>';
+      h += '<p class="ayuda tenue">Usa una cuenta de <b>seguidor</b> de LibreLinkUp (la que recibe la invitación del paciente), no la cuenta principal del paciente.' +
+        (c.hasLluPassword ? ' Si cambias el correo o la región, escribe la contraseña de nuevo.' : '') + '</p>';
     } else if (fuente === 'ns') {
       h += campo('Dirección de Nightscout', '<input data-k="nsUrl" type="url" spellcheck="false" autocomplete="off" value="' + esc(c.nsUrl || '') + '" placeholder="https://mi-nightscout.ejemplo.cl">');
-      h += campo('Token de lectura (opcional)', '<input data-k="nsToken" type="text" spellcheck="false" autocomplete="off" value="" placeholder="' +
-        (c.hasNsToken ? '•••••••• guardado (déjalo vacío para no cambiarlo)' : 'lector-abc123…') + '">');
-      h += '<p class="ayuda tenue">Con o sin https:// y con o sin «/» al final.</p>';
+      h += campo('Token de lectura (opcional)', '<input data-k="nsToken" type="password" spellcheck="false" autocomplete="off" value="" placeholder="' +
+        (c.hasNsToken ? '(sin cambios)' : 'lector-abc123…') + '">');
+      h += '<p class="ayuda aviso-http" hidden>Con http:// los datos viajan sin cifrar. Por seguridad, el token solo se envía por http:// dentro de tu red local (192.168.x.x, 10.x.x.x o nombres .local); para lo demás usa https://.</p>';
+      h += '<p class="ayuda tenue">Con o sin https:// y con o sin «/» al final.' +
+        (c.hasNsToken ? ' Si cambias la dirección, escribe el token de nuevo: nunca se envía a una dirección distinta.' : '') + '</p>';
     } else if (fuente === 'demo') {
       h += campo('Escenario', '<select data-k="demoScenario">' + opciones(ESCENARIOS, c.demoScenario || 'rango') + '</select>');
       h += '<p class="ayuda tenue">Datos simulados. La pantalla muestra «DEMO» todo el tiempo.</p>';
@@ -610,6 +690,14 @@
       h += campo('Nombre a mostrar (opcional)', '<input data-k="patientName" type="text" maxlength="30" autocomplete="off" value="' + esc(c.patientName || '') + '" placeholder="Por ejemplo: Abuela Rosa">');
     }
     cont.innerHTML = h;
+    var u = cont.querySelector('[data-k="nsUrl"]');
+    if (u) revisarHttp(u);
+  }
+
+  /** Aviso bajo la dirección de Nightscout cuando se escribe http://. */
+  function revisarHttp(inp) {
+    var av = inp.parentNode && inp.parentNode.parentNode ? inp.parentNode.parentNode.querySelector('.aviso-http') : null;
+    if (av) av.hidden = !/^\s*http:\/\//i.test(inp.value || '');
   }
 
   function leerCampos(cont) {
@@ -695,6 +783,7 @@
     texto('btnConectar', 'Probando…');
     mostrarResultado(el, 'info', 'Conectando con ' + esc(FUENTES[E.asisFuente]) + '…');
     datos.probarConfig(cambios, function (r) {
+      sanear(r);
       if (!r || !r.ok) {
         btn.disabled = false;
         texto('btnConectar', 'Probar y conectar');
@@ -704,7 +793,7 @@
       }
       clase($('paso3'), 'on', true);
       mostrarResultado(el, 'ok', '✓ Conectado' + (r.patient ? ' a <b>' + esc(r.patient) + '</b>' : '') +
-        (r.mgdl != null ? '. Última lectura: <b>' + r.mgdl + ' mg/dL</b> (' + textoEdad(edadMin(r, ahora())) + ').' : '.'));
+        (r.mgdl != null ? '. Última lectura: <b>' + esc(txtValor(r.mgdl) + ' ' + GVL.nombreUnidad(unidad())) + '</b> (' + esc(textoEdad(edadMin(r, ahora()))) + ').' : '.'));
       texto('btnConectar', 'Guardando…');
       setTimeout(function () {
         if (!guardarYEmpezar(cambios, el)) { btn.disabled = false; texto('btnConectar', 'Probar y conectar'); }
@@ -746,6 +835,7 @@
     if (a === 'grafico') { abrir('dlgGrafico', document.querySelector('#segHoras [data-horas="' + E.horas + '"]')); dibujarGrafico(); }
     else if (a === 'ajustes') abrirAjustes();
     else if (a === 'apariencia') abrirApariencia();
+    else if (a === 'alertas') abrirAlertas();
     else if (a === 'mini') { cerrarTodo(); datos.modoMiniatura(); }
     else if (a === 'notif') {
       var nuevo = !E.plat.notifEnabled;
@@ -827,7 +917,32 @@
     llenarHoras($('ajHasta'), c.nightTo || '07:00');
     $('ajResultado').hidden = true;
     $('btnGuardar').disabled = false;
+    E.olvidarPend = false;
+    texto('btnOlvidar', 'Olvidar cuenta');
+    $('ajOlvidar').hidden = !c.configured || (!c.lluEmail && !c.hasLluPassword && !c.nsUrl && !c.hasNsToken);
     abrir('dlgAjustes', document.querySelector('#segFuente .seg.on'));
+  }
+
+  /** «Olvidar cuenta»: dos pulsaciones (la primera pide confirmar), luego vuelve al asistente. */
+  function olvidarCuenta() {
+    if (!E.olvidarPend) {
+      E.olvidarPend = true;
+      texto('btnOlvidar', 'Pulsa otra vez para borrar');
+      clearTimeout(E.tOlvidar);
+      E.tOlvidar = setTimeout(function () { E.olvidarPend = false; texto('btnOlvidar', 'Olvidar cuenta'); }, 6000);
+      return;
+    }
+    clearTimeout(E.tOlvidar);
+    E.olvidarPend = false;
+    var res = datos.olvidarCuenta();
+    if (!res || !res.ok) { mostrarResultado($('ajResultado'), 'error', esc((res && res.error) || 'No se pudo borrar la cuenta.')); return; }
+    E.config = res.config;
+    E.lectura = null; E.error = null; E.consultado = false;
+    cerrarTodo();
+    render();
+    actualizarAlerta();
+    toast('Cuenta olvidada: se borraron la contraseña, el token y la sesión');
+    abrirAsistente();
   }
 
   function guardarAjustes() {
@@ -875,6 +990,7 @@
     if (!probar) { seguir(); return; }
     mostrarResultado(el, 'info', 'Probando la conexión con ' + esc(FUENTES[f]) + '…');
     datos.probarConfig(cambios, function (r) {
+      sanear(r);
       if (!r || !r.ok) {
         btn.disabled = false;
         mostrarResultado(el, 'error', 'No se guardó: ' + esc((r && r.error) || 'no se pudo conectar.'));
@@ -953,6 +1069,73 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Alertas (ajustes)
+  // ---------------------------------------------------------------------------
+  function abrirAlertas() {
+    var c = cfg(), al = c.alerts || {}, h = '';
+    E.plat = datos.plataforma() || {};
+    var sonidos = E.plat.ringtonePicker ? SONIDOS : SONIDOS.slice(0, 5);
+    for (var i = 0; i < TIPOS_ALERTA.length; i++) {
+      var t = TIPOS_ALERTA[i], a = al[t[0]] || {};
+      h += '<div class="al-tipo">' +
+        '<button class="item item-sw" type="button" data-al="' + t[0] + '" role="switch" aria-checked="' + (a.on ? 'true' : 'false') + '">' +
+        '<svg class="item-ico"><use xlink:href="#i-' + (t[0] === 'sindatos' ? 'reloj' : t[0] === 'caida' ? 'r-ub' : 'campana') + '"/></svg>' +
+        '<span class="item-txt"><span class="item-tit">' + t[1] + '</span><span class="supporting">' + t[2] + '</span></span>' +
+        '<span class="sw' + (a.on ? ' on' : '') + '"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>' +
+        '<div class="al-opciones" id="alOp-' + t[0] + '"' + (a.on ? '' : ' hidden') + '><div class="fila-2">' +
+        campo('Sonido', '<select data-al-son="' + t[0] + '">' + opciones(sonidos, a.sound || 'insistente') + '</select>') +
+        campo(t[0] === 'ub' ? 'Repetir mientras siga' : 'Volver a avisar', '<select data-al-rep="' + t[0] + '">' + opcionesNum(REPETIR, a['repeat'] || 30) + '</select>') +
+        (t[0] === 'sindatos' ? campo('Avisar', '<select id="alPlazo">' + opcionesNum(PLAZOS, c.alertNoDataMin || 20) + '</select>') : '') +
+        '</div><button class="btn btn-tonal" type="button" data-al-probar="' + t[0] + '">Probar</button></div></div>';
+    }
+    $('alTipos').innerHTML = h;
+    ponerDeslizador('alVol', c.alertVolume == null ? 80 : c.alertVolume);
+    $('alSistema').hidden = !E.plat.ringtonePicker;
+    texto('alSistemaSub', c.hasSystemSound ? 'Ya elegiste uno (toca para cambiarlo)' : 'Elegir uno para usar con «Sonido del sistema»');
+    ponerSwitch($('alQuiet'), !!c.alertQuiet);
+    llenarHoras($('alDesde'), c.alertQuietFrom || '23:00');
+    llenarHoras($('alHasta'), c.alertQuietTo || '07:00');
+    $('alQuietHoras').hidden = !c.alertQuiet;
+    $('alPantallaSec').hidden = !E.plat.screenOffAlerts;
+    ponerSwitch($('alPantalla'), !!c.alertScreenOff);
+    $('alResultado').hidden = true;
+    abrir('dlgAlertas', document.querySelector('#alTipos [data-al="ub"]'));
+  }
+
+  function opcionesNum(lista, actual) {
+    var h = '', hay = false;
+    for (var i = 0; i < lista.length; i++) {
+      var sel = lista[i][0] === +actual;
+      hay = hay || sel;
+      h += '<option value="' + lista[i][0] + '"' + (sel ? ' selected' : '') + '>' + esc(lista[i][1]) + '</option>';
+    }
+    if (!hay) h += '<option value="' + (+actual) + '" selected>Cada ' + (+actual) + ' min</option>';
+    return h;
+  }
+
+  function guardarAlertas() {
+    var alerts = {};
+    for (var i = 0; i < TIPOS_ALERTA.length; i++) {
+      var k = TIPOS_ALERTA[i][0];
+      alerts[k] = {
+        on: leerSwitch(document.querySelector('#alTipos [data-al="' + k + '"]')),
+        sound: document.querySelector('[data-al-son="' + k + '"]').value,
+        repeat: parseInt(document.querySelector('[data-al-rep="' + k + '"]').value, 10)
+      };
+    }
+    var cambios = {
+      alerts: alerts, alertVolume: num($('alVol').value, 80), alertNoDataMin: num($('alPlazo').value, 20),
+      alertQuiet: leerSwitch($('alQuiet')), alertQuietFrom: $('alDesde').value, alertQuietTo: $('alHasta').value,
+      alertScreenOff: leerSwitch($('alPantalla'))
+    };
+    var res = datos.guardarConfig(cambios);
+    if (!res || !res.ok) { mostrarResultado($('alResultado'), 'error', esc((res && res.error) || 'No se pudo guardar.')); return; }
+    E.config = res.config;
+    cerrar();
+    toast(cambios.alertScreenOff && !E.plat.notifEnabled ? 'Alertas guardadas. Activa «Glucosa en la barra» para las alertas con la pantalla apagada.' : 'Alertas guardadas', 4000);
+  }
+
+  // ---------------------------------------------------------------------------
   // Apariencia (vista previa en vivo)
   // ---------------------------------------------------------------------------
   function abrirApariencia() {
@@ -1005,13 +1188,10 @@
     render();
   }
 
+  /** Los 5 colores propios ya validados y normalizados uno por uno (nunca texto arbitrario). */
   function coloresPropios() {
-    var p = E.apPrev;
-    var lista = (p.customColors || '').split(',');
-    if (lista.length !== 5 || GVL.semillasDe({ palette: 'personalizada', customColors: p.customColors }).semillas[0] !== lista[0].toUpperCase()) {
-      lista = GVL.semillasDe({ palette: 'estandar' }).semillas.slice(0);
-    }
-    return lista;
+    var lista = GVL.normalizarColores(E.apPrev.customColors);
+    return lista || GVL.semillasDe({ palette: 'estandar' }).semillas.slice(0);
   }
 
   function avisoColor(cols, i) {
@@ -1029,8 +1209,8 @@
   function pintarEditorPaleta() {
     var cols = coloresPropios(), claves = ['ub', 'b', 'ok', 'a', 'ua'], h = '';
     for (var i = 0; i < 5; i++) {
-      h += '<div class="pers-fila"><div class="pers-cab"><span class="pers-nombre"><i class="pt" id="ptPers' + i + '" style="background-color:' + cols[i] + '"></i>' +
-        NOMBRES_CORTOS[claves[i]] + '</span>' + campo('Código', '<input class="pers-hex" data-i="' + i + '" type="text" maxlength="7" spellcheck="false" value="' + cols[i] + '">') +
+      h += '<div class="pers-fila"><div class="pers-cab"><span class="pers-nombre"><i class="pt" id="ptPers' + i + '" style="background-color:' + esc(cols[i]) + '"></i>' +
+        NOMBRES_CORTOS[claves[i]] + '</span>' + campo('Código', '<input class="pers-hex" data-i="' + i + '" type="text" maxlength="7" spellcheck="false" value="' + esc(cols[i]) + '">') +
         '</div><div class="muestras">';
       for (var k = 0; k < GVL.MUESTRAS.length; k++) {
         var m = GVL.MUESTRAS[k];
@@ -1130,6 +1310,11 @@
       if (E.polling && !antes) { pedir(false); programarSondeo(); }
     },
     nativeEvent: function (n) {
+      if (n === 'sonido-sistema') {
+        var nombre = arguments.length > 1 ? arguments[1] : null;
+        if (nombre) { E.config.hasSystemSound = true; texto('alSistemaSub', 'Elegido: ' + nombre); toast('Sonido del sistema: ' + nombre); }
+        return;
+      }
       if (n === 'modo-sistema') { E.sistemaOscuro = arguments.length > 1 ? arguments[1] : null; aplicarClasesCuerpo(); return; }
       if (n === 'overlay-permiso') { cerrarTodo(); abrir('dlgPermiso', $('btnAbrirPermiso')); }
       else if (n === 'notif-denegada') toast('Sin permiso de notificaciones: actívalo en los ajustes del sistema para ver la glucosa en la barra.', 6000);
@@ -1192,6 +1377,37 @@
       on(desl[i], 'change', function () { actualizarDeslizador(this); });
     }
     on($('btnGuardar'), 'click', guardarAjustes);
+    on($('btnOlvidar'), 'click', olvidarCuenta);
+    var camposUrl = [$('ajCampos'), $('asisCampos')];
+    for (var cu = 0; cu < camposUrl.length; cu++) {
+      on(camposUrl[cu], 'input', function (e) {
+        var t = e.target || e.srcElement;
+        if (t && t.getAttribute && t.getAttribute('data-k') === 'nsUrl') revisarHttp(t);
+      });
+    }
+    on($('ajAlertas'), 'click', abrirAlertas);
+    on($('btnSil30'), 'click', function (e) { e.stopPropagation(); silenciar(30); });
+    on($('btnSil15'), 'click', function (e) { e.stopPropagation(); silenciar(15); });
+    on($('btnSil60'), 'click', function (e) { e.stopPropagation(); silenciar(60); });
+    on($('btnReanudar'), 'click', function (e) { e.stopPropagation(); datos.reanudarAlertas(); actualizarAlerta(); toast('Alertas reanudadas', 2000); });
+    on($('alTipos'), 'click', function (e) {
+      var sw = ancestro(e.target, 'data-al');
+      if (sw) {
+        ponerSwitch(sw, !leerSwitch(sw));
+        $('alOp-' + sw.getAttribute('data-al')).hidden = !leerSwitch(sw);
+        return;
+      }
+      var pr = ancestro(e.target, 'data-al-probar');
+      if (pr) {
+        var k = pr.getAttribute('data-al-probar');
+        datos.probarSonido(document.querySelector('[data-al-son="' + k + '"]').value, num($('alVol').value, 80));
+      }
+    });
+    on($('alQuiet'), 'click', function () { ponerSwitch(this, !leerSwitch(this)); $('alQuietHoras').hidden = !leerSwitch(this); });
+    on($('alPantalla'), 'click', function () { ponerSwitch(this, !leerSwitch(this)); });
+    on($('alElegir'), 'click', function () { datos.elegirSonidoSistema(); });
+    on($('btnGuardarAl'), 'click', guardarAlertas);
+    on($('btnIrAjustes'), 'click', function () { cerrar(); abrirAjustes(); });
     on($('ajApariencia'), 'click', abrirApariencia);
     function segmento(id, attr, fn) {
       on($(id), 'click', function (e) { var b = ancestro(e.target, attr); if (b) fn(b.getAttribute(attr)); });
@@ -1313,7 +1529,11 @@
     render();
     if (!datos.prefLocal('avisoAceptado')) abrirAviso();
     else if (!cfg().configured) abrirAsistente();
-    else empezar();
+    else {
+      empezar();
+      actualizarAlerta();
+      if (E.plat.secretsLost || cfg().secretLost) abrir('dlgClave', $('btnIrAjustes'));
+    }
   }
 
   iniciar();

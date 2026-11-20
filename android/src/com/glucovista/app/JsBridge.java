@@ -44,7 +44,17 @@ public final class JsBridge {
             Settings next = cur.merged(Json.obj(Json.tryParse(json)));
             String miss = next.missingForSource();
             if (miss != null) return err(miss);
+            boolean otraCuenta = !cur.source.equals(next.source) || !cur.lluEmail.equalsIgnoreCase(next.lluEmail)
+                    || !cur.lluRegion.equals(next.lluRegion) || !cur.lluPassword.equals(next.lluPassword)
+                    || !cur.nsUrl.equals(next.nsUrl) || !cur.nsToken.equals(next.nsToken);
             next.save(Gluco.configStore(app));
+            if (otraCuenta) Gluco.borrarSesion(app);       // otra cuenta o fuente: fuera token y sesión
+            boolean algunaAlerta = false;
+            for (boolean b : next.alertOn) algunaAlerta |= b;
+            if (algunaAlerta && !java.util.Arrays.equals(next.alertOn, cur.alertOn)) {
+                act.runOnUiThread(new Runnable() { @Override public void run() { act.requestNotificationPermission(); } });
+            }
+            if (!next.alertScreenOff) AlertAlarmReceiver.cancelar(app);
             act.runOnUiThread(new Runnable() { @Override public void run() { act.updatePipParams(); } });
             GlucoseNotificationService.refresh(app);
             Map<String, Object> m = Json.map();
@@ -56,14 +66,36 @@ public final class JsBridge {
         }
     }
 
+    /** Pedidos de lectura en espera: si ya hay una consulta en curso no se crea otro hilo. */
+    private final java.util.List<String> pendientes = new java.util.ArrayList<String>();
+    private boolean leyendo;
+
     @JavascriptInterface
     public void requestReading(final boolean force, final String id) {
+        synchronized (pendientes) {
+            pendientes.add(id);
+            if (leyendo) return;              // se responde con el resultado de la consulta en curso
+            leyendo = true;
+        }
         new Thread(new Runnable() {
             @Override public void run() {
-                Settings s = Gluco.settings(app);
-                DataClient dc = Gluco.client(app);
-                Reading r = dc.read(s, force);
-                resolve(id, r.toJson(dc.now(), s.staleMin));
+                String json;
+                try {
+                    Settings s = Gluco.settings(app);
+                    DataClient dc = Gluco.client(app);
+                    Reading r = dc.read(s, force);
+                    AlertManager.check(app, r);          // las alertas se deciden en el código nativo
+                    json = r.toJson(dc.now(), s.staleMin);
+                } catch (Throwable t) {
+                    json = err("Error inesperado al leer los datos.");
+                }
+                java.util.List<String> ids;
+                synchronized (pendientes) {
+                    ids = new java.util.ArrayList<String>(pendientes);
+                    pendientes.clear();
+                    leyendo = false;
+                }
+                for (String i : ids) resolve(i, json);
             }
         }, "gv-lectura").start();
     }
@@ -73,6 +105,7 @@ public final class JsBridge {
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
+                    // merged() borra el secreto guardado si cambió el destino: nunca se envía a otro host.
                     Settings s = Gluco.settings(app).merged(Json.obj(Json.tryParse(json)));
                     String miss = s.missingForSource();
                     if (miss != null) { resolve(id, err(miss)); return; }
@@ -81,9 +114,22 @@ public final class JsBridge {
                     resolve(id, r.toJson(dc.now(), s.staleMin));
                 } catch (GlucoException e) {
                     resolve(id, err(e.getMessage()));
+                } catch (Throwable t) {
+                    resolve(id, err("Error inesperado al probar la conexión."));
                 }
             }
         }, "gv-prueba").start();
+    }
+
+    /** "Olvidar cuenta": borra credenciales y sesión; la interfaz vuelve al asistente. */
+    @JavascriptInterface
+    public String forgetAccount() {
+        Settings s = Gluco.olvidarCuenta(app);
+        GlucoseNotificationService.refresh(app);
+        Map<String, Object> m = Json.map();
+        m.put("ok", true);
+        m.put("config", s.toPublicMap());
+        return Json.write(m);
     }
 
     @JavascriptInterface
@@ -104,6 +150,9 @@ public final class JsBridge {
         m.put("canExit", true);
         m.put("inPip", act.inPip);
         m.put("systemDark", Gluco.sistemaOscuro(app));
+        m.put("secretsLost", Gluco.configStore(app).secretosPerdidos());
+        m.put("ringtonePicker", act.hayselectorDeSonido());
+        m.put("screenOffAlerts", !tv);
         return Json.write(m);
     }
 
@@ -137,6 +186,38 @@ public final class JsBridge {
     @JavascriptInterface
     public void exitApp() {
         act.runOnUiThread(new Runnable() { @Override public void run() { act.exitApp(); } });
+    }
+
+    // ------------------------------------------------------------------ alertas
+    @JavascriptInterface
+    public String getAlertState() {
+        return AlertManager.estadoJson(app);
+    }
+
+    @JavascriptInterface
+    public void snoozeAlerts(int minutos) {
+        AlertManager.silenciar(app, minutos);
+    }
+
+    @JavascriptInterface
+    public void resumeAlerts() {
+        AlertManager.reanudar(app);
+    }
+
+    @JavascriptInterface
+    public void testAlertSound(String sonido, int volumen) {
+        String son = sonido != null && Settings.SOUNDS.contains(sonido) ? sonido : "insistente";
+        AlertSound.play(app, son, Math.max(0, Math.min(100, volumen)), Gluco.settings(app).alertSystemUri);
+    }
+
+    @JavascriptInterface
+    public void stopAlertSound() {
+        AlertSound.stop();
+    }
+
+    @JavascriptInterface
+    public void pickSystemSound() {
+        act.runOnUiThread(new Runnable() { @Override public void run() { act.elegirSonidoSistema(); } });
     }
 
     @JavascriptInterface

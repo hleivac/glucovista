@@ -29,6 +29,7 @@ import android.webkit.WebViewClient;
 public final class MainActivity extends Activity {
     static final String START_URL = "file:///android_asset/index.html";
     static final int REQ_NOTIF = 7;
+    static final int REQ_SONIDO = 8;
 
     WebView web;
     private JsBridge bridge;
@@ -39,6 +40,10 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         Gluco.ensureChannels(this);
+        final android.content.Context app = getApplicationContext();
+        new Thread(new Runnable() {          // cifra credenciales en texto plano de versiones anteriores
+            @Override public void run() { try { Gluco.migrarSecretos(app); } catch (Throwable ignored) {} }
+        }, "gv-migracion").start();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setBackgroundColor(0xFF070A12);
 
@@ -285,6 +290,45 @@ public final class MainActivity extends Activity {
         boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
         if (!granted) js("window.GV&&GV.nativeEvent('notif-denegada')");
         GlucoseNotificationService.start(this);
+    }
+
+    // ------------------------------------------------------------------
+    // Sonido del sistema para las alertas (si el equipo tiene el selector)
+    // ------------------------------------------------------------------
+    Intent intentSelector() {
+        Intent i = new Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER);
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALARM | android.media.RingtoneManager.TYPE_NOTIFICATION);
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, "Sonido de las alertas");
+        return i;
+    }
+
+    boolean hayselectorDeSonido() {
+        return intentSelector().resolveActivity(getPackageManager()) != null;
+    }
+
+    void elegirSonidoSistema() {
+        try {
+            startActivityForResult(intentSelector(), REQ_SONIDO);
+        } catch (RuntimeException e) {
+            js("window.GV&&GV.nativeEvent('sonido-sistema',null)");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != REQ_SONIDO) return;
+        String nombre = null;
+        if (result == RESULT_OK && data != null) {
+            Uri u = data.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            if (u != null) {
+                Gluco.configStore(this).put("alertSystemUri", u.toString());
+                android.media.Ringtone r = android.media.RingtoneManager.getRingtone(this, u);
+                nombre = r == null ? "Sonido del sistema" : r.getTitle(this);
+            }
+        }
+        js("window.GV&&GV.nativeEvent('sonido-sistema'," + (nombre == null ? "null" : Json.write(nombre)) + ")");
     }
 
     // ------------------------------------------------------------------

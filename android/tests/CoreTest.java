@@ -71,7 +71,11 @@ public class CoreTest {
         String[] names = {"json", "trends", "times", "values", "lluRedirect", "lluMinVersion", "lluStatus4", "lluBadLogin",
                 "lluNoPatients", "lluSessionReuse", "lluReauth", "lluLoop", "lluBadTime", "nightscout", "nsNoDate",
                 "staleRules", "cache", "concurrent", "transientError", "settingsMask", "ranges", "demo", "contract",
-                "miniPolicy", "startPolicy", "tonal", "apariencia", "settingsNew"};
+                "miniPolicy", "startPolicy", "tonal", "apariencia", "settingsNew",
+                "secretos", "secretosClavePerdida", "alertasEpisodios", "alertasRepeticion", "alertasSilencio", "alertasSinDatos", "alertasCaida", "alertasAjustes", "sonidos",
+                // Regresión de la revisión de seguridad (casos tomados de las pruebas de concepto)
+                "regH04NaN", "regH05Anidado", "regH10Futuro", "regI05Numeros", "regH18Colores", "regH12Destino",
+                "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas"};
         for (String n : names) {
             int before = failed;
             try {
@@ -601,5 +605,575 @@ public class CoreTest {
         Settings l = Settings.load(kv);
         check(!l.burnIn && l.openOnBoot, "guardar/cargar opciones nuevas");
         eq(Boolean.FALSE, l.toPublicMap().get("burnIn"), "contrato expone burnIn");
+    }
+
+    // ------------------------------------------------------------------ secretos
+    /** Cifrado simulado: XOR + Base64 con una "clave" que se puede perder. */
+    static final class FakeBox implements SecretBox {
+        int version = 1; boolean disponible = true; int cifrados = 0, descifrados = 0;
+        public String encrypt(String plain) throws Unavailable {
+            if (!disponible) throw new Unavailable("sin almacén");
+            cifrados++;
+            StringBuilder b = new StringBuilder("v" + version + ":");
+            for (char c : plain.toCharArray()) b.append(String.format("%04x", (int) (c ^ (0x5A + version))));
+            return b.toString();
+        }
+        public String decrypt(String blob) throws KeyLost {
+            descifrados++;
+            if (!blob.startsWith("v" + version + ":")) throw new KeyLost("clave distinta");
+            StringBuilder b = new StringBuilder();
+            String h = blob.substring(blob.indexOf(':') + 1);
+            for (int i = 0; i < h.length(); i += 4) b.append((char) (Integer.parseInt(h.substring(i, i + 4), 16) ^ (0x5A + version)));
+            return b.toString();
+        }
+        public void reset() { version++; }
+    }
+
+    static void secretos() throws Exception {
+        SecretKeyValue.limpiarMemoria();
+        KeyValue base = new KeyValue.Memory();
+        FakeBox box = new FakeBox();
+        SecretKeyValue kv = new SecretKeyValue(base, box, "lluPassword", "nsToken", "llu.token");
+        kv.put("lluPassword", "clave-secreta");
+        kv.put("lluEmail", "a@b.cl");
+        check(base.get("lluPassword", "").startsWith(SecretKeyValue.PREFIJO), "se guarda cifrada");
+        check(!base.get("lluPassword", "").contains("clave-secreta"), "no queda en texto plano");
+        eq("a@b.cl", base.get("lluEmail", ""), "lo no secreto queda igual");
+        eq("clave-secreta", kv.get("lluPassword", ""), "ida y vuelta");
+        int antes = box.descifrados;
+        kv.get("lluPassword", ""); kv.get("lluPassword", "");
+        eq(antes, box.descifrados, "caché: no descifra a cada lectura");
+        // Settings sobre el almacén cifrado
+        Settings s = llu();
+        s.nsToken = "tok-ns";
+        s.save(kv);
+        check(!base.get("nsToken", "").contains("tok-ns"), "token de Nightscout cifrado");
+        Settings l = Settings.load(kv);
+        eq("secreta", l.lluPassword, "Settings lee la contraseña descifrada");
+        eq("tok-ns", l.nsToken, "Settings lee el token descifrado");
+        // Migración desde una versión anterior (texto plano)
+        KeyValue viejo = new KeyValue.Memory();
+        viejo.put("lluPassword", "plana-2.2");
+        viejo.put("nsToken", "token-plano");
+        viejo.put("llu.token", "jwt-plano");
+        SecretKeyValue mig = new SecretKeyValue(viejo, new FakeBox(), "lluPassword", "nsToken", "llu.token");
+        eq(3, mig.migrar(), "migra los 3 secretos en texto plano");
+        check(viejo.get("lluPassword", "").startsWith(SecretKeyValue.PREFIJO) && viejo.get("llu.token", "").startsWith(SecretKeyValue.PREFIJO), "texto plano reemplazado");
+        eq("plana-2.2", mig.get("lluPassword", ""), "valor migrado intacto");
+        eq(0, mig.migrar(), "la migración no se repite");
+        // Lectura perezosa también migra
+        KeyValue v2 = new KeyValue.Memory();
+        v2.put("nsToken", "solo-plano");
+        SecretKeyValue mig2 = new SecretKeyValue(v2, new FakeBox(), "nsToken");
+        eq("solo-plano", mig2.get("nsToken", ""), "lee texto plano antiguo");
+        check(v2.get("nsToken", "").startsWith(SecretKeyValue.PREFIJO), "y lo cifra al leerlo");
+        // Borrar
+        kv.put("lluPassword", "");
+        eq("", base.get("lluPassword", ""), "vacío borra");
+        // Cifrado no disponible: nunca en texto plano, queda en memoria
+        SecretKeyValue.limpiarMemoria();
+        KeyValue b3 = new KeyValue.Memory();
+        FakeBox roto = new FakeBox(); roto.disponible = false;
+        SecretKeyValue sin = new SecretKeyValue(b3, roto, "lluPassword");
+        sin.put("lluPassword", "en-memoria");
+        eq("", b3.get("lluPassword", ""), "sin almacén: no se escribe");
+        eq("en-memoria", sin.get("lluPassword", ""), "sin almacén: disponible en memoria");
+        eq("1", b3.get(SecretKeyValue.SIN_CIFRADO, ""), "marca de cifrado no disponible");
+        SecretKeyValue.limpiarMemoria();
+    }
+
+    static void secretosClavePerdida() throws Exception {
+        SecretKeyValue.limpiarMemoria();
+        KeyValue base = new KeyValue.Memory();
+        FakeBox box = new FakeBox();
+        SecretKeyValue kv = new SecretKeyValue(base, box, "lluPassword", "llu.token");
+        kv.put("lluPassword", "clave");
+        kv.put("llu.token", "jwt");
+        kv.put("lluEmail", "a@b.cl");
+        // Se pierde la clave (p. ej. cambio de bloqueo de pantalla): otro proceso, sin caché
+        box.version = 7;
+        SecretKeyValue kv2 = new SecretKeyValue(base, box, "lluPassword", "llu.token");
+        eq("", kv2.get("lluPassword", ""), "clave perdida: no falla, devuelve vacío");
+        check(kv2.secretosPerdidos(), "marca secretos perdidos");
+        eq("", base.get("llu.token", ""), "borra también los demás datos cifrados");
+        eq("a@b.cl", base.get("lluEmail", ""), "el correo se conserva");
+        Settings s = Settings.load(kv2);
+        s.secretLost = kv2.secretosPerdidos();
+        s.source = "llu";
+        check(s.missingForSource() != null && s.missingForSource().contains("Escríbela de nuevo"), "mensaje claro para volver a escribirla: " + s.missingForSource());
+        kv2.put("lluPassword", "nueva");
+        check(!kv2.secretosPerdidos(), "al guardar una nueva se quita el aviso");
+        eq("nueva", kv2.get("lluPassword", ""), "la nueva se lee bien");
+        SecretKeyValue.limpiarMemoria();
+    }
+
+    // ------------------------------------------------------------------ alertas
+    static Settings alertas() {
+        Settings s = new Settings();
+        for (int i = 0; i < 6; i++) s.alertOn[i] = true;
+        return s;
+    }
+    static Reading lect(int mg, Integer trend, long t) {
+        Reading r = new Reading(); r.ok = true; r.mgdl = mg; r.trend = trend; r.time = t; r.source = "ns"; return r;
+    }
+
+    static void alertasEpisodios() {
+        Settings s = alertas();
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        long t = NOW;
+        AlertEngine.Decision d = AlertEngine.evaluar(s, lect(120, 0, t), t, 720, e);
+        eq(-1, d.sonar, "en rango: nada suena");
+        eq(-1, d.principal, "en rango: sin alerta");
+        d = AlertEngine.evaluar(s, lect(68, 0, t + 60), t + 60, 721, e);
+        eq(AlertEngine.B, d.sonar, "68: entra en baja y suena");
+        d = AlertEngine.evaluar(s, lect(71, 0, t + 120), t + 120, 722, e);
+        eq(AlertEngine.B, d.principal, "71: sigue baja por histéresis (< 75)");
+        eq(-1, d.sonar, "y no repite enseguida");
+        d = AlertEngine.evaluar(s, lect(69, 0, t + 180), t + 180, 723, e);
+        eq(-1, d.sonar, "vuelve a 69 en el mismo episodio: no suena de nuevo");
+        d = AlertEngine.evaluar(s, lect(76, 0, t + 240), t + 240, 724, e);
+        eq(-1, d.principal, "76: sale del episodio");
+        d = AlertEngine.evaluar(s, lect(69, 0, t + 300), t + 300, 725, e);
+        eq(AlertEngine.B, d.sonar, "episodio nuevo: suena otra vez");
+        d = AlertEngine.evaluar(s, lect(54, -1, t + 360), t + 360, 726, e);
+        eq(AlertEngine.UB, d.sonar, "54: urgente baja suena");
+        check(!d.activas[AlertEngine.B], "urgente baja reemplaza a baja");
+        d = AlertEngine.evaluar(s, lect(58, 0, t + 420), t + 420, 727, e);
+        eq(AlertEngine.UB, d.principal, "58: sigue urgente baja (histéresis hasta 60)");
+        // altas
+        AlertEngine.Estado e2 = new AlertEngine.Estado();
+        d = AlertEngine.evaluar(s, lect(185, 0, t), t, 720, e2);
+        eq(AlertEngine.A, d.sonar, "185: alta");
+        d = AlertEngine.evaluar(s, lect(178, 0, t + 60), t + 60, 721, e2);
+        eq(AlertEngine.A, d.principal, "178: alta por histéresis (> 175)");
+        d = AlertEngine.evaluar(s, lect(255, 1, t + 120), t + 120, 722, e2);
+        eq(AlertEngine.UA, d.sonar, "255: urgente alta");
+        eq(AlertEngine.UA, d.principal, "urgente alta tiene prioridad");
+        // desactivada
+        Settings s2 = new Settings();   // solo urgente baja activada por defecto
+        AlertEngine.Estado e3 = new AlertEngine.Estado();
+        d = AlertEngine.evaluar(s2, lect(65, 0, t), t, 720, e3);
+        eq(-1, d.principal, "baja desactivada por defecto");
+        d = AlertEngine.evaluar(s2, lect(50, 0, t + 60), t + 60, 721, e3);
+        eq(AlertEngine.UB, d.sonar, "urgente baja activada por defecto");
+        check(d.mensaje.startsWith("Urgente baja: 50 mg/dL"), "mensaje: " + d.mensaje);
+        s2.units = "mmol";
+        AlertEngine.Estado e4 = new AlertEngine.Estado();
+        d = AlertEngine.evaluar(s2, lect(50, -2, t), t, 720, e4);
+        check(d.mensaje.startsWith("Urgente baja: 2,8 mmol/L"), "mensaje en mmol/L: " + d.mensaje);
+    }
+
+    static void alertasRepeticion() {
+        Settings s = alertas();
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        long t = NOW;
+        eq(AlertEngine.UB, AlertEngine.evaluar(s, lect(50, 0, t), t, 0, e).sonar, "urgente baja suena");
+        for (int m = 1; m < 5; m++) eq(-1, AlertEngine.evaluar(s, lect(50, 0, t + m * 60), t + m * 60, m, e).sonar, "minuto " + m + ": no repite");
+        eq(AlertEngine.UB, AlertEngine.evaluar(s, lect(50, 0, t + 300), t + 300, 5, e).sonar, "repite a los 5 min");
+        eq(AlertEngine.UB, AlertEngine.evaluar(s, lect(50, 0, t + 600), t + 600, 10, e).sonar, "y otra vez a los 10");
+        AlertEngine.Estado e2 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(200, 0, t), t, 0, e2);
+        eq(-1, AlertEngine.evaluar(s, lect(200, 0, t + 1740), t + 1740, 29, e2).sonar, "alta: no repite antes de 30 min");
+        eq(AlertEngine.A, AlertEngine.evaluar(s, lect(200, 0, t + 1800), t + 1800, 30, e2).sonar, "alta: vuelve a avisar a los 30 min");
+        s.alertRepeat[AlertEngine.A] = 60;
+        eq(-1, AlertEngine.evaluar(s, lect(200, 0, t + 3500), t + 3500, 58, e2).sonar, "repetición configurable (60)");
+        // un solo sonido cuando entran dos alertas a la vez
+        AlertEngine.Estado e3 = new AlertEngine.Estado();
+        AlertEngine.Decision d = AlertEngine.evaluar(s, lect(50, -2, t), t, 0, e3);
+        eq(AlertEngine.UB, d.sonar, "urgente baja + caída: suena la urgente");
+        check(d.activas[AlertEngine.CAIDA], "la caída queda activa");
+        eq(-1, AlertEngine.evaluar(s, lect(50, -2, t + 60), t + 60, 1, e3).sonar, "al minuto siguiente no suena la caída aparte");
+    }
+
+    static void alertasSilencio() {
+        Settings s = alertas();
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        long t = NOW;
+        AlertEngine.evaluar(s, lect(50, 0, t), t, 0, e);
+        AlertEngine.silenciar(e, t + 30, 30);
+        AlertEngine.Decision d = AlertEngine.evaluar(s, lect(50, 0, t + 300), t + 300, 5, e);
+        eq(-1, d.sonar, "silenciada: no repite");
+        check(d.silenciada && d.principal == AlertEngine.UB, "sigue visible como silenciada");
+        eq(-1, AlertEngine.evaluar(s, lect(50, 0, t + 1800), t + 1800, 30, e).sonar, "aún silenciada a los 29,5 min");
+        eq(AlertEngine.UB, AlertEngine.evaluar(s, lect(50, 0, t + 1860), t + 1860, 31, e).sonar, "termina la posposición: vuelve a sonar");
+        // horario de silencio: nunca calla urgente baja
+        s.alertQuiet = true; s.alertQuietFrom = "23:00"; s.alertQuietTo = "07:00";
+        AlertEngine.Estado e2 = new AlertEngine.Estado();
+        eq(-1, AlertEngine.evaluar(s, lect(200, 0, t), t, 23 * 60 + 30, e2).sonar, "23:30 alta: callada por el horario");
+        eq(AlertEngine.UB, AlertEngine.evaluar(s, lect(50, 0, t + 60), t + 60, 2 * 60, e2).sonar, "02:00 urgente baja: suena igual");
+        AlertEngine.Estado e3 = new AlertEngine.Estado();
+        eq(AlertEngine.A, AlertEngine.evaluar(s, lect(200, 0, t), t, 8 * 60, e3).sonar, "08:00 fuera del horario: suena");
+        check(AlertEngine.enHorario(6 * 60 + 59, "23:00", "07:00") && !AlertEngine.enHorario(7 * 60, "23:00", "07:00"), "límites del horario");
+        check(AlertEngine.enHorario(13 * 60, "12:00", "14:00") && !AlertEngine.enHorario(14 * 60, "12:00", "14:00"), "horario de día");
+        AlertEngine.reanudar(e);
+        eq(0L, e.silenciadoHasta, "reanudar");
+    }
+
+    static void alertasSinDatos() {
+        Settings s = alertas();
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        long t = NOW;
+        AlertEngine.evaluar(s, lect(120, 0, t), t, 0, e);
+        Reading vieja = lect(120, 0, t);
+        eq(-1, AlertEngine.evaluar(s, vieja, t + 19 * 60, 19, e).principal, "19 min: todavía no");
+        AlertEngine.Decision d = AlertEngine.evaluar(s, vieja, t + 20 * 60, 20, e);
+        eq(AlertEngine.SIN, d.sonar, "20 min sin datos: suena");
+        check(d.mensaje.contains("20 min"), "mensaje sin datos: " + d.mensaje);
+        AlertEngine.Decision d2 = AlertEngine.evaluar(s, lect(50, 0, t), t + 21 * 60, 21, e);
+        check(!d2.activas[AlertEngine.UB], "no alerta urgente baja con un valor viejo");
+        eq(-1, AlertEngine.evaluar(s, lect(118, 0, t + 22 * 60), t + 22 * 60, 22, e).principal, "llega un dato: termina");
+        // sin ninguna lectura desde el inicio
+        AlertEngine.Estado e2 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, null, t, 0, e2);
+        eq(AlertEngine.SIN, AlertEngine.evaluar(s, null, t + 25 * 60, 25, e2).sonar, "sin ninguna lectura: suena tras el plazo");
+        s.alertNoDataMin = 40;
+        AlertEngine.Estado e3 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(120, 0, t), t, 0, e3);
+        eq(-1, AlertEngine.evaluar(s, lect(120, 0, t), t + 30 * 60, 30, e3).principal, "plazo configurable (40)");
+    }
+
+    static void alertasCaida() {
+        Settings s = alertas();
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        long t = NOW;
+        eq(-1, AlertEngine.evaluar(s, lect(130, -1, t), t, 0, e).sonar, "bajando lento: no es caída rápida");
+        eq(AlertEngine.CAIDA, AlertEngine.evaluar(s, lect(125, -2, t + 60), t + 60, 1, e).sonar, "bajando: caída rápida");
+        eq(AlertEngine.CAIDA, AlertEngine.evaluar(s, lect(118, -1, t + 120), t + 120, 2, e).principal, "sigue mientras baje");
+        eq(-1, AlertEngine.evaluar(s, lect(116, 0, t + 180), t + 180, 3, e).principal, "estable: termina");
+        AlertEngine.Estado e2 = new AlertEngine.Estado();
+        eq(AlertEngine.CAIDA, AlertEngine.evaluar(s, lect(140, -3, t), t, 0, e2).sonar, "doble bajando (Nightscout)");
+        AlertEngine.Estado e3 = new AlertEngine.Estado();
+        eq(-1, AlertEngine.evaluar(s, lect(140, null, t), t, 0, e3).sonar, "tendencia desconocida: no");
+    }
+
+    static void alertasAjustes() throws Exception {
+        Settings s = new Settings();
+        check(s.alertOn[AlertEngine.UB] && !s.alertOn[AlertEngine.B], "por defecto solo urgente baja");
+        eq(20, s.alertNoDataMin, "sin datos 20 min por defecto");
+        eq(5, s.alertRepeat[AlertEngine.UB], "urgente baja repite cada 5 min");
+        check(!s.alertScreenOff, "pantalla apagada desactivado por defecto");
+        Settings m = s.merged(Json.obj(Json.parse("{\"alerts\":{\"b\":{\"on\":true,\"sound\":\"campana\",\"repeat\":45},\"ua\":{\"sound\":\"xx\"}},\"alertVolume\":150,\"alertQuiet\":true,\"alertQuietFrom\":\"22:30\",\"alertScreenOff\":true,\"alertNoDataMin\":3}")));
+        check(m.alertOn[AlertEngine.B] && "campana".equals(m.alertSound[AlertEngine.B]) && m.alertRepeat[AlertEngine.B] == 45, "ajustes de una alerta");
+        eq("insistente", m.alertSound[AlertEngine.UA], "sonido desconocido se ignora");
+        eq(100, m.alertVolume, "volumen acotado");
+        eq(10, m.alertNoDataMin, "sin datos mínimo 10 min");
+        check(m.alertQuiet && "22:30".equals(m.alertQuietFrom) && m.alertScreenOff, "horario y pantalla apagada");
+        KeyValue kv = new KeyValue.Memory();
+        m.save(kv);
+        Settings l = Settings.load(kv);
+        check(l.alertOn[AlertEngine.B] && l.alertRepeat[AlertEngine.B] == 45 && l.alertScreenOff, "guardar/cargar alertas");
+        Map<String, Object> pub = l.toPublicMap();
+        check(Json.obj(Json.obj(pub, "alerts"), "b") != null, "contrato expone las alertas");
+        // persistencia del estado
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        AlertEngine.evaluar(alertas(), lect(50, 0, NOW), NOW, 0, e);
+        AlertEngine.silenciar(e, NOW, 15);
+        KeyValue ekv = new KeyValue.Memory();
+        e.guardar(ekv);
+        AlertEngine.Estado e2 = AlertEngine.Estado.cargar(ekv);
+        check(e2.activa[AlertEngine.UB] && e2.silenciadoHasta == NOW + 900 && e2.ultimo[AlertEngine.UB] == NOW, "estado de alertas persistente");
+    }
+
+    static void sonidos() {
+        String[] nombres = {"insistente", "suave", "campana", "caida", "aviso"};
+        java.util.Set<Integer> largos = new java.util.HashSet<Integer>();
+        for (String n : nombres) {
+            short[] pcm = ToneSynth.generar(n, 80);
+            int max = 0;
+            for (short x : pcm) max = Math.max(max, Math.abs(x));
+            check(pcm.length == ToneSynth.duracionMs(n) * ToneSynth.TASA / 1000 || Math.abs(pcm.length - ToneSynth.duracionMs(n) * ToneSynth.TASA / 1000) < 20, "duración de " + n);
+            check(max > 15000 && max <= (int) (32767 * 0.85 * 0.8) + 2, n + ": amplitud según volumen (" + max + ")");
+            check(Math.abs(pcm[0]) < 200 && Math.abs(pcm[pcm.length - 1]) < 1000, n + ": empieza y termina sin chasquido");
+            largos.add(pcm.length);
+        }
+        check(largos.size() >= 4, "patrones distintos por tipo");
+        short[] medio = ToneSynth.generar("insistente", 40);
+        int mm = 0;
+        for (short x : medio) mm = Math.max(mm, Math.abs(x));
+        check(mm > 7000 && mm < 10500, "volumen 40 = mitad de amplitud (" + mm + ")");
+        short[] mudo = ToneSynth.generar("insistente", 0);
+        int m = 0;
+        for (short x : mudo) m = Math.max(m, Math.abs(x));
+        eq(0, m, "volumen 0 = silencio");
+        check(ToneSynth.duracionMs("insistente") >= 2000, "urgente: insistente (≥ 2 s)");
+    }
+
+    // ------------------------------------------------------------------
+    // Regresión de la revisión de seguridad
+    // ------------------------------------------------------------------
+    static Transport fijo(final int code, final String body) {
+        return new Transport() {
+            public Response send(String m, String u, Map<String, String> h, String b) { return new Response(code, body); }
+        };
+    }
+
+    static Settings nsCfg(String url, String token) {
+        Settings s = new Settings();
+        s.source = "ns"; s.nsUrl = url; s.nsToken = token;
+        return s;
+    }
+
+    /** H-04: sgv "NaN" (texto) ya no se muestra como 0 mg/dL vigente. */
+    static void regH04NaN() throws Exception {
+        String body = "[{\"sgv\":\"NaN\",\"date\":" + (NOW * 1000) + ",\"direction\":\"Flat\"}]";
+        Reading r = new DataClient(fijo(200, body), new KeyValue.Memory(), new FakeClock()).read(nsCfg("https://ns.ejemplo.cl", ""), true);
+        check(!r.ok, "NaN: no es una lectura válida");
+        eq(null, r.mgdl, "NaN: sin valor");
+        check(!r.isFresh(NOW, 5), "NaN: nunca vigente");
+        Map<String, Object> m = r.toMap(NOW, 5);
+        eq(null, m.get("mgdl"), "NaN: el contrato no lleva 0");
+        eq(Boolean.TRUE, m.get("stale"), "NaN: viejo");
+        for (String v : new String[]{"\"Infinity\"", "\"1e999\"", "\"0x1p6\"", "-5", "0", "701"}) {
+            String b = "[{\"sgv\":" + v + ",\"date\":" + (NOW * 1000) + "}]";
+            Reading x = new DataClient(fijo(200, b), new KeyValue.Memory(), new FakeClock()).read(nsCfg("https://ns.ejemplo.cl", ""), true);
+            check(!x.ok && x.mgdl == null, "sgv " + v + " rechazado");
+        }
+        Reading z = new Reading();                         // aunque algo dejara un 0, toMap no lo publica como vigente
+        z.ok = true; z.mgdl = 0; z.time = NOW;
+        check(!z.isFresh(NOW, 5), "0 mg/dL nunca vigente");
+        eq(null, z.toMap(NOW, 5).get("mgdl"), "0 mg/dL no llega a la interfaz");
+        eq(Boolean.FALSE, z.toMap(NOW, 5).get("ok"), "0 mg/dL: ok=false");
+        eq(null, Reading.mgdlFrom(Json.obj(Json.parse("{\"ValueInMgPerDl\":\"NaN\",\"Value\":\"NaN\"}"))), "LLU NaN");
+    }
+
+    /** H-05: JSON anidado hostil no lanza StackOverflowError (prueba con pila de 1 MiB como Android). */
+    static void regH05Anidado() throws Exception {
+        StringBuilder deep = new StringBuilder();
+        for (int i = 0; i < 200000; i++) deep.append('[');
+        final String d = deep.toString();
+        final Object[] res = new Object[1];
+        Thread t = new Thread(null, new Runnable() {
+            public void run() {
+                try { res[0] = new DataClient(fijo(200, d), new KeyValue.Memory(), new FakeClock()).read(nsCfg("https://ns.ejemplo.cl", ""), true); }
+                catch (Throwable e) { res[0] = e; }
+            }
+        }, "gv-lectura", 1024 * 1024);
+        t.start(); t.join();
+        check(res[0] instanceof Reading, "200 000 '[' -> lectura fallida, no excepción (" + res[0] + ")");
+        check(res[0] instanceof Reading && !((Reading) res[0]).ok, "respuesta anidada = error controlado");
+        StringBuilder ok = new StringBuilder(), mal = new StringBuilder();
+        for (int i = 0; i < Json.MAX_DEPTH; i++) ok.append('[');
+        for (int i = 0; i < Json.MAX_DEPTH; i++) ok.append(']');
+        for (int i = 0; i <= Json.MAX_DEPTH; i++) mal.append('{').append("\"a\":");
+        mal.append('1');
+        for (int i = 0; i <= Json.MAX_DEPTH; i++) mal.append('}');
+        check(Json.tryParse(ok.toString()) != null, "64 niveles: válido");
+        check(Json.tryParse(mal.toString()) == null, "65 niveles: rechazado");
+        check(Json.tryParse(d) == null, "tryParse nunca lanza");
+    }
+
+    /** H-10: una entrada futura o sin fecha no tapa la lectura real más nueva. */
+    static void regH10Futuro() throws Exception {
+        String body = "[{\"sgv\":110,\"date\":" + ((NOW + 86400) * 1000) + "},{\"sgv\":123,\"date\":" + ((NOW - 60) * 1000) + "}]";
+        Reading r = new DataClient(fijo(200, body), new KeyValue.Memory(), new FakeClock()).read(nsCfg("https://ns.ejemplo.cl", ""), true);
+        eq(123, r.mgdl, "gana la lectura real de hace 1 min");
+        check(r.isFresh(NOW, 5), "y está vigente");
+        for (long[] p : r.history) check(p[0] <= NOW + Reading.FUTURO_MAX_S, "sin puntos del futuro en el historial");
+        String b2 = "[{\"sgv\":120},{\"sgv\":130,\"date\":" + (NOW * 1000) + "}]";
+        Reading r2 = new DataClient(fijo(200, b2), new KeyValue.Memory(), new FakeClock()).read(nsCfg("https://ns.ejemplo.cl", ""), true);
+        eq(130, r2.mgdl, "primera sin fecha no bloquea");
+        eq(NOW, r2.time, "hora de la lectura real");
+        String b3 = "[{\"sgv\":140,\"date\":" + ((NOW + 3600) * 1000) + "}]";
+        Reading r3 = new DataClient(fijo(200, b3), new KeyValue.Memory(), new FakeClock()).read(nsCfg("https://ns.ejemplo.cl", ""), true);
+        check(!r3.isFresh(NOW, 5), "solo futura: se muestra como vieja");
+    }
+
+    /** I-05: Json.num y el parser siguen la gramática numérica de JSON. */
+    static void regI05Numeros() {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("x", "0x1p6"); m.put("y", "Infinity"); m.put("z", "NaN"); m.put("w", " 12 "); m.put("v", "5.4"); m.put("u", "1e999");
+        eq(null, Json.num(m, "x"), "hexadecimal");
+        eq(null, Json.num(m, "y"), "Infinity");
+        eq(null, Json.num(m, "z"), "NaN");
+        eq(12.0, Json.num(m, "w"), "entero en texto");
+        eq(5.4, Json.num(m, "v"), "decimal en texto");
+        eq(null, Json.num(m, "u"), "desborde");
+        for (String bad : new String[]{"+1", "01", "1.", ".5", "1e", "--1", "1e999", "NaN", "Infinity"}) {
+            check(Json.tryParse(bad) == null, "JSON inválido: " + bad);
+        }
+        eq(-0.5, Json.parse("-0.5"), "negativo decimal");
+        eq(1200.0, Json.parse("1.2E3"), "exponente");
+    }
+
+    /** H-18: los colores personalizados se guardan en forma canónica (Java y JS leen lo mismo). */
+    static void regH18Colores() throws Exception {
+        Settings s = new Settings();
+        Settings m = s.merged(Json.obj(Json.parse("{\"customColors\":\" #ff4d6a, #FF9F45,#3ddc97 ,#FFD84D,#C48BFF \"}")));
+        eq("#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF", m.customColors, "forma canónica");
+        KeyValue kv = new KeyValue.Memory();
+        kv.put("customColors", "#ff4d6a, #FF9F45,#3DDC97,#FFD84D,#C48BFF");
+        eq("#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF", Settings.load(kv).customColors, "normaliza al cargar");
+        kv.put("customColors", "#FF4D6A,\"><img>,#3DDC97,#FFD84D,#C48BFF");
+        eq(Settings.DEFAULT_CUSTOM, Settings.load(kv).customColors, "valor dañado: vuelve al predeterminado");
+        boolean err = false;
+        try { s.merged(Json.obj(Json.parse("{\"customColors\":\"#FF4D6A,#FF9F45,red,#FFD84D,#C48BFF\"}"))); } catch (GlucoException e) { err = true; }
+        check(err, "color no hexadecimal rechazado");
+    }
+
+    /** H-12 (+H-11): un secreto guardado no viaja a un destino nuevo; cambiar de fuente lo borra. */
+    static void regH12Destino() throws Exception {
+        Settings s = nsCfg("https://ns.ejemplo.cl", "tok-secreto");
+        Settings m = s.merged(Json.obj(Json.parse("{\"source\":\"ns\",\"nsUrl\":\"https://atacante.tld\"}")));
+        eq("", m.nsToken, "URL nueva sin token: se borra el token");
+        FakeHttp h = new FakeHttp().on("https://atacante.tld/api/v1/entries/sgv.json", 200, "[]");
+        new DataClient(h, new KeyValue.Memory(), new FakeClock()).test(m);
+        check(!h.calls.get(0).url.contains("tok-secreto"), "testConfig no envía el token guardado al host nuevo");
+        m = s.merged(Json.obj(Json.parse("{\"nsUrl\":\"NS.ejemplo.cl/\",\"nsToken\":\"" + Settings.MASK + "\"}")));
+        eq("tok-secreto", m.nsToken, "misma URL en otra forma: se conserva");
+        m = s.merged(Json.obj(Json.parse("{\"nsUrl\":\"https://otro.cl\",\"nsToken\":\"nuevo\"}")));
+        eq("nuevo", m.nsToken, "URL nueva con token nuevo");
+        Settings l = llu();
+        m = l.merged(Json.obj(Json.parse("{\"lluEmail\":\"otra@ejemplo.cl\",\"lluPassword\":\"" + Settings.MASK + "\"}")));
+        eq("", m.lluPassword, "correo nuevo sin contraseña: se borra");
+        check(m.missingForSource() != null, "y se pide de nuevo");
+        m = l.merged(Json.obj(Json.parse("{\"lluRegion\":\"eu\"}")));
+        eq("", m.lluPassword, "región nueva sin contraseña: se borra");
+        m = l.merged(Json.obj(Json.parse("{\"lluEmail\":\"SEGUIDOR@ejemplo.cl\"}")));
+        eq("secreta", m.lluPassword, "mismo correo (mayúsculas): se conserva");
+        m = l.merged(Json.obj(Json.parse("{\"lluRegion\":\"eu\",\"lluPassword\":\"otra\"}")));
+        eq("otra", m.lluPassword, "región nueva con contraseña nueva");
+        Settings ambos = llu(); ambos.nsUrl = "https://ns.ejemplo.cl"; ambos.nsToken = "t";
+        m = ambos.merged(Json.obj(Json.parse("{\"source\":\"ns\"}")));
+        eq("", m.lluPassword, "cambiar de fuente borra la contraseña de LibreLinkUp");
+        eq("", m.nsToken, "y el token anterior si no se vuelve a escribir");
+        m = ambos.merged(Json.obj(Json.parse("{\"source\":\"demo\"}")));
+        check(m.lluPassword.isEmpty() && m.nsToken.isEmpty(), "a DEMO: sin secretos guardados");
+    }
+
+    /** H-11: la huella de la sesión usa HMAC con sal aleatoria por equipo (no SHA-256 simple). */
+    static void regH11Owner() throws Exception {
+        KeyValue a = new KeyValue.Memory(), b = new KeyValue.Memory();
+        String oa = new LibreLinkUp(fijo(500, ""), a).owner(llu());
+        String ob = new LibreLinkUp(fijo(500, ""), b).owner(llu());
+        Settings c = llu();
+        check(!oa.equals(Hash.sha256Hex(c.lluEmail.toLowerCase() + "\n" + c.lluPassword + "\n" + c.lluRegion)), "no es SHA-256 sin sal");
+        check(!oa.equals(ob), "sal distinta por equipo");
+        eq(32, a.get("llu.sal", "").length(), "sal de 16 bytes");
+        eq(oa, new LibreLinkUp(fijo(500, ""), a).owner(llu()), "estable en el mismo equipo");
+        eq("f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8", Hash.hmacSha256Hex("key", "The quick brown fox jumps over the lazy dog"), "HMAC-SHA256 (vector conocido)");
+    }
+
+    /** H-17: Timestamp (hora local) solo como respaldo, nunca en el futuro, y coherente con FactoryTimestamp. */
+    static void regH17Sellos() {
+        TimeZone cl = TimeZone.getTimeZone("America/Santiago");
+        Map<String, Object> m = Json.obj(Json.parse("{\"FactoryTimestamp\":\"11/19/2026 11:05:00 PM\",\"Timestamp\":\"11/19/2026 8:05:00 PM\"}"));
+        eq(1795129500L, LibreLinkUp.timeOf(m, cl, NOW), "coherentes (UTC-3)");
+        m = Json.obj(Json.parse("{\"FactoryTimestamp\":\"11/19/2026 11:05:00 PM\",\"Timestamp\":\"11/19/2026 8:12:00 PM\"}"));
+        eq(null, LibreLinkUp.timeOf(m, cl, NOW), "desfase de 3 h 7 min: incoherentes");
+        m = Json.obj(Json.parse("{\"FactoryTimestamp\":\"11/19/2026 11:05:00 PM\",\"Timestamp\":\"11/18/2026 1:05:00 AM\"}"));
+        eq(null, LibreLinkUp.timeOf(m, cl, NOW), "desfase de 22 h: incoherentes");
+        m = Json.obj(Json.parse("{\"FactoryTimestamp\":\"basura\",\"Timestamp\":\"11/19/2026 8:05:00 PM\"}"));
+        eq(null, LibreLinkUp.timeOf(m, cl, NOW), "FactoryTimestamp ilegible: no se usa el respaldo");
+        m = Json.obj(Json.parse("{\"Timestamp\":\"11/19/2026 8:05:00 PM\"}"));
+        eq(1795129500L, LibreLinkUp.timeOf(m, cl, NOW), "solo Timestamp, en el pasado");
+        m = Json.obj(Json.parse("{\"Timestamp\":\"11/19/2026 8:30:00 PM\"}"));
+        eq(null, LibreLinkUp.timeOf(m, cl, NOW), "solo Timestamp en el futuro: descartado (tolerancia 0)");
+        m = Json.obj(Json.parse("{\"Timestamp\":\"11/19/2026 11:05:00 PM\"}"));
+        eq(null, LibreLinkUp.timeOf(m, cl, NOW), "otra zona (dato del paciente en UTC): futuro, descartado");
+    }
+
+    /** H-14: el token no viaja por http:// fuera de la red local. */
+    static void regH14Http() throws Exception {
+        for (String h : new String[]{"192.168.1.5", "10.0.0.2", "172.20.1.1", "127.0.0.1", "169.254.3.4", "nightscout.local", "raspberrypi", "localhost", "fd00::1", "fe80::1", "::1"}) {
+            check(RedSegura.esLocal(h), "local: " + h);
+        }
+        for (String h : new String[]{"8.8.8.8", "172.32.0.1", "192.169.1.1", "ns.ejemplo.cl", "local.ejemplo.cl", "2001:db8::1", "999.1.1.1", ""}) {
+            check(!RedSegura.esLocal(h), "pública: " + h);
+        }
+        boolean err = false;
+        try { Nightscout.buildUrl("http://ns.ejemplo.cl", "tok", 5); } catch (GlucoException e) { err = e.getMessage().equals(Nightscout.MSG_HTTP_TOKEN); }
+        check(err, "http público + token: rechazado con mensaje claro");
+        check(Nightscout.buildUrl("http://192.168.1.5:1337", "tok", 5).contains("token=tok"), "http local + token: permitido");
+        check(Nightscout.buildUrl("http://[fd00::5]:1337", "tok", 5).contains("token=tok"), "http IPv6 local + token");
+        check(Nightscout.buildUrl("http://ns.ejemplo.cl", "", 5).startsWith("http://"), "http público sin token: permitido");
+        err = false;
+        try { new HttpTransport().send("GET", "http://ns.ejemplo.cl/api?token=x", null, null); } catch (IOException e) { err = e.getMessage().contains("red local"); }
+        check(err, "HttpTransport bloquea el token por http público antes de conectar");
+        check(RedSegura.httpPublico("http://ns.ejemplo.cl") && !RedSegura.httpPublico("https://ns.ejemplo.cl"), "httpPublico");
+    }
+
+    /** H-13: en Android 5–7.0 solo se copian las raíces del sistema, nunca las CA de usuario. */
+    static void regH13Raices() {
+        check(RedSegura.aliasDeSistema("system:4e2a1b3c.0"), "raíz del sistema");
+        check(!RedSegura.aliasDeSistema("user:7f3e2d1a.0"), "CA de usuario excluida");
+        check(!RedSegura.aliasDeSistema(null), "alias nulo");
+    }
+
+    /** Servidor local que responde a goteo (como drip_server.py de la PoC). */
+    static java.net.ServerSocket goteo(final int bytesCuerpo, final int pausaMs) throws IOException {
+        final java.net.ServerSocket ss = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"));
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    java.net.Socket c = ss.accept();
+                    c.getInputStream().read(new byte[4096]);
+                    java.io.OutputStream o = c.getOutputStream();
+                    o.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + bytesCuerpo + "\r\n\r\n").getBytes("UTF-8"));
+                    o.flush();
+                    byte[] buf = new byte[pausaMs == 0 ? 65536 : 1];
+                    java.util.Arrays.fill(buf, (byte) ' ');
+                    for (int n = 0; n < bytesCuerpo; n += buf.length) {
+                        o.write(buf, 0, Math.min(buf.length, bytesCuerpo - n)); o.flush();
+                        if (pausaMs > 0) Thread.sleep(pausaMs);
+                    }
+                    c.close();
+                } catch (Exception ignored) { /* el cliente cortó */ }
+            }
+        }, "goteo");
+        t.setDaemon(true);
+        t.start();
+        return ss;
+    }
+
+    /** H-06: plazo total por petición aunque el servidor nunca supere el plazo de lectura. */
+    static void regH06Goteo() throws Exception {
+        java.net.ServerSocket ss = goteo(100000, 300);
+        long t0 = System.currentTimeMillis();
+        boolean corte = false;
+        try { new HttpTransport().send("GET", "http://127.0.0.1:" + ss.getLocalPort() + "/api/v1/entries/sgv.json", null, null, 2000); }
+        catch (java.net.SocketTimeoutException e) { corte = true; }
+        long dur = System.currentTimeMillis() - t0;
+        ss.close();
+        check(corte, "goteo: SocketTimeoutException por plazo total");
+        check(dur >= 1800 && dur < 5000, "goteo cortado a los ~2 s (" + dur + " ms)");
+        check(HttpTransport.TOTAL_MS <= 25000 && DataClient.PLAZO_CONSULTA_MS <= 25000, "plazos de 25 s");
+    }
+
+    /** H-05: respuesta mayor que MAX_BODY se corta (evita OOM en equipos con poca memoria). */
+    static void regH05Cuerpo() throws Exception {
+        java.net.ServerSocket ss = goteo(600 * 1024, 0);
+        boolean err = false;
+        try { new HttpTransport().send("GET", "http://127.0.0.1:" + ss.getLocalPort() + "/x", null, null, 10000); }
+        catch (IOException e) { err = e.getMessage() != null && e.getMessage().contains("grande"); }
+        ss.close();
+        check(err, "600 KB: respuesta demasiado grande");
+    }
+
+    /** Alertas: una lectura inválida, futura o vieja nunca dispara alertas de rango (sí «sin datos»). */
+    static void regAlertasInvalidas() {
+        Settings s = alertas();
+        long t = NOW;
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(120, 0, t), t, 0, e);
+        AlertEngine.Decision d = AlertEngine.evaluar(s, lect(0, -3, t + 60), t + 60, 1, e);
+        check(!d.activas[AlertEngine.UB] && !d.activas[AlertEngine.CAIDA], "0 mg/dL (NaN de la PoC) no dispara urgente baja");
+        Reading fut = lect(40, 0, t + 3 * 3600);
+        d = AlertEngine.evaluar(s, fut, t + 120, 2, e);
+        check(!d.activas[AlertEngine.UB], "lectura del futuro no dispara alertas de valor");
+        d = AlertEngine.evaluar(s, lect(800, 0, t + 180), t + 180, 3, e);
+        check(!d.activas[AlertEngine.UA], "800 mg/dL fuera de rango físico: no es lectura");
+        d = AlertEngine.evaluar(s, lect(0, 0, t + 20 * 60), t + 20 * 60, 20, e);
+        eq(AlertEngine.SIN, d.sonar, "solo lecturas inválidas: suena «sin datos» a los 20 min");
+        // una lectura con +5 min de desfase (dentro de la tolerancia) no retrasa «sin datos»
+        AlertEngine.Estado e2 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(120, 0, t + 300), t, 0, e2);
+        check(e2.ultimaFresca <= t, "hora de referencia acotada a ahora");
+        // reloj que retrocede: el estado guardado no bloquea las repeticiones
+        AlertEngine.Estado e3 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(50, 0, t), t, 0, e3);
+        e3.ultimo[AlertEngine.UB] = t + 86400;
+        e3.silenciadoHasta = t + 30 * 86400L;
+        d = AlertEngine.evaluar(s, lect(50, 0, t + 60), t + 60, 1, e3);
+        eq(AlertEngine.UB, d.sonar, "reloj atrasado/estado absurdo: la urgente baja vuelve a sonar");
     }
 }

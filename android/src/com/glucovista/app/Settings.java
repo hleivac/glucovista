@@ -39,6 +39,16 @@ public final class Settings {
     public String style = "material", palette = "estandar", customColors = DEFAULT_CUSTOM;
     public boolean highContrast = false;
     public String numberSize = "auto", units = "mgdl";
+    // Alertas (índices: AlertEngine.UB, B, A, UA, SIN, CAIDA)
+    public static final List<String> SOUNDS = Arrays.asList("insistente", "suave", "campana", "caida", "aviso", "sistema");
+    public final boolean[] alertOn = {true, false, false, false, false, false};
+    public final String[] alertSound = {"insistente", "suave", "suave", "insistente", "campana", "caida"};
+    public final int[] alertRepeat = {5, 30, 30, 30, 30, 30};
+    public int alertNoDataMin = 20, alertVolume = 80;
+    public boolean alertQuiet = false, alertScreenOff = false;
+    public String alertQuietFrom = "23:00", alertQuietTo = "07:00", alertSystemUri = "";
+    /** No se guarda: la contraseña guardada no se pudo descifrar (clave del Keystore perdida). */
+    public transient boolean secretLost = false;
 
     public static Settings load(KeyValue kv) {
         Settings s = new Settings();
@@ -67,10 +77,24 @@ public final class Settings {
         s.lightTo = kv.get("lightTo", "20:00");
         s.style = oneOf(kv.get("style", null), STYLES, "material");
         s.palette = oneOf(kv.get("palette", null), PALETTES, "estandar");
-        s.customColors = kv.get("customColors", DEFAULT_CUSTOM);
+        String cc = Apariencia.normalizarColores(kv.get("customColors", DEFAULT_CUSTOM));
+        s.customColors = cc != null ? cc : DEFAULT_CUSTOM;
         s.highContrast = "1".equals(kv.get("highContrast", "0"));
         s.numberSize = oneOf(kv.get("numberSize", null), SIZES, "auto");
         s.units = oneOf(kv.get("units", null), UNITS, "mgdl");
+        for (int i = 0; i < 6; i++) {
+            String t = AlertEngine.TIPOS[i];
+            s.alertOn[i] = "1".equals(kv.get("alert." + t + ".on", s.alertOn[i] ? "1" : "0"));
+            s.alertSound[i] = oneOf(kv.get("alert." + t + ".sound", null), SOUNDS, s.alertSound[i]);
+            s.alertRepeat[i] = Math.max(5, Math.min(240, intOf(kv.get("alert." + t + ".repeat", null), s.alertRepeat[i])));
+        }
+        s.alertNoDataMin = Math.max(10, Math.min(120, intOf(kv.get("alertNoDataMin", null), 20)));
+        s.alertVolume = Math.max(0, Math.min(100, intOf(kv.get("alertVolume", null), 80)));
+        s.alertQuiet = "1".equals(kv.get("alertQuiet", "0"));
+        s.alertScreenOff = "1".equals(kv.get("alertScreenOff", "0"));
+        s.alertQuietFrom = kv.get("alertQuietFrom", "23:00");
+        s.alertQuietTo = kv.get("alertQuietTo", "07:00");
+        s.alertSystemUri = kv.get("alertSystemUri", "");
         return s;
     }
 
@@ -104,6 +128,19 @@ public final class Settings {
         kv.put("highContrast", highContrast ? "1" : "0");
         kv.put("numberSize", numberSize);
         kv.put("units", units);
+        for (int i = 0; i < 6; i++) {
+            String t = AlertEngine.TIPOS[i];
+            kv.put("alert." + t + ".on", alertOn[i] ? "1" : "0");
+            kv.put("alert." + t + ".sound", alertSound[i]);
+            kv.put("alert." + t + ".repeat", String.valueOf(alertRepeat[i]));
+        }
+        kv.put("alertNoDataMin", String.valueOf(alertNoDataMin));
+        kv.put("alertVolume", String.valueOf(alertVolume));
+        kv.put("alertQuiet", alertQuiet ? "1" : "0");
+        kv.put("alertScreenOff", alertScreenOff ? "1" : "0");
+        kv.put("alertQuietFrom", alertQuietFrom);
+        kv.put("alertQuietTo", alertQuietTo);
+        kv.put("alertSystemUri", alertSystemUri);
     }
 
     public Settings copy() {
@@ -117,6 +154,12 @@ public final class Settings {
         s.appearanceMode = appearanceMode; s.lightFrom = lightFrom; s.lightTo = lightTo; s.style = style;
         s.palette = palette; s.customColors = customColors; s.highContrast = highContrast;
         s.numberSize = numberSize; s.units = units;
+        System.arraycopy(alertOn, 0, s.alertOn, 0, 6);
+        System.arraycopy(alertSound, 0, s.alertSound, 0, 6);
+        System.arraycopy(alertRepeat, 0, s.alertRepeat, 0, 6);
+        s.alertNoDataMin = alertNoDataMin; s.alertVolume = alertVolume; s.alertQuiet = alertQuiet;
+        s.alertScreenOff = alertScreenOff; s.alertQuietFrom = alertQuietFrom; s.alertQuietTo = alertQuietTo;
+        s.alertSystemUri = alertSystemUri; s.secretLost = secretLost;
         return s;
     }
 
@@ -155,6 +198,23 @@ public final class Settings {
         m.put("highContrast", highContrast);
         m.put("numberSize", numberSize);
         m.put("units", units);
+        Map<String, Object> al = Json.map();
+        for (int i = 0; i < 6; i++) {
+            Map<String, Object> a = Json.map();
+            a.put("on", alertOn[i]);
+            a.put("sound", alertSound[i]);
+            a.put("repeat", alertRepeat[i]);
+            al.put(AlertEngine.TIPOS[i], a);
+        }
+        m.put("alerts", al);
+        m.put("alertNoDataMin", alertNoDataMin);
+        m.put("alertVolume", alertVolume);
+        m.put("alertQuiet", alertQuiet);
+        m.put("alertQuietFrom", alertQuietFrom);
+        m.put("alertQuietTo", alertQuietTo);
+        m.put("alertScreenOff", alertScreenOff);
+        m.put("hasSystemSound", alertSystemUri.length() > 0);
+        m.put("secretLost", secretLost);
         return m;
     }
 
@@ -170,10 +230,11 @@ public final class Settings {
             if (!SOURCES.contains(v)) throw new GlucoException("Elige una fuente de datos");
             s.source = v;
         }
+        boolean claveNueva = false, tokenNuevo = false;
         if (in.containsKey("lluEmail")) s.lluEmail = limit(trim(Json.str(in, "lluEmail")), 200);
         if (in.containsKey("lluPassword")) {
             String v = Json.str(in, "lluPassword");
-            if (v != null && v.length() > 0 && !MASK.equals(v)) s.lluPassword = limit(v, 200);
+            if (v != null && v.length() > 0 && !MASK.equals(v)) { s.lluPassword = limit(v, 200); claveNueva = true; }
         }
         if (in.containsKey("lluRegion")) {
             String v = trim(Json.str(in, "lluRegion")).toLowerCase();
@@ -186,10 +247,15 @@ public final class Settings {
             String v = Json.str(in, "nsToken");
             if (v != null && !MASK.equals(v)) {
                 v = v.trim();
-                if (v.length() > 0) s.nsToken = limit(v, 200);
+                if (v.length() > 0) { s.nsToken = limit(v, 200); tokenNuevo = true; }
             }
             if (Json.bool(in, "clearNsToken")) s.nsToken = "";
         }
+        // Un secreto guardado nunca se envía a un destino distinto del que tenía:
+        // si cambia la fuente, el correo, la región o la dirección y no viene el secreto de nuevo, se borra.
+        boolean otraFuente = !s.source.equals(source);
+        if (!claveNueva && (otraFuente || !s.lluEmail.equalsIgnoreCase(lluEmail) || !s.lluRegion.equals(lluRegion))) s.lluPassword = "";
+        if (!tokenNuevo && (otraFuente || !mismoDestinoNs(s.nsUrl, nsUrl))) s.nsToken = "";
         if (in.containsKey("patientName")) s.patientName = limit(trim(Json.str(in, "patientName")), 30);
         s.urgLow = clampIn(in, "urgLow", s.urgLow, 30, 150);
         s.low = clampIn(in, "low", s.low, 40, 200);
@@ -219,21 +285,47 @@ public final class Settings {
         if (in.containsKey("style")) s.style = oneOf(Json.str(in, "style"), STYLES, s.style);
         if (in.containsKey("palette")) s.palette = oneOf(Json.str(in, "palette"), PALETTES, s.palette);
         if (in.containsKey("customColors")) {
-            String c = trim(Json.str(in, "customColors")).toUpperCase();
-            if (Apariencia.parseColores(c) == null) throw new GlucoException("Los colores personalizados deben ser 5 códigos #RRGGBB");
-            s.customColors = c;
+            String c = Apariencia.normalizarColores(Json.str(in, "customColors"));
+            if (c == null) throw new GlucoException("Los colores personalizados deben ser 5 códigos #RRGGBB");
+            s.customColors = c;   // forma canónica: la interfaz y el código nativo leen lo mismo
         }
         if (in.containsKey("highContrast")) s.highContrast = Json.bool(in, "highContrast");
         if (in.containsKey("numberSize")) s.numberSize = oneOf(Json.str(in, "numberSize"), SIZES, s.numberSize);
         if (in.containsKey("units")) s.units = oneOf(Json.str(in, "units"), UNITS, s.units);
+        Map<String, Object> al = Json.obj(in, "alerts");
+        if (al != null) {
+            for (int i = 0; i < 6; i++) {
+                Map<String, Object> a = Json.obj(al, AlertEngine.TIPOS[i]);
+                if (a == null) continue;
+                if (a.containsKey("on")) s.alertOn[i] = Json.bool(a, "on");
+                if (a.containsKey("sound")) s.alertSound[i] = oneOf(Json.str(a, "sound"), SOUNDS, s.alertSound[i]);
+                s.alertRepeat[i] = clampIn(a, "repeat", s.alertRepeat[i], 5, 240);
+            }
+        }
+        s.alertNoDataMin = clampIn(in, "alertNoDataMin", s.alertNoDataMin, 10, 120);
+        s.alertVolume = clampIn(in, "alertVolume", s.alertVolume, 0, 100);
+        if (in.containsKey("alertQuiet")) s.alertQuiet = Json.bool(in, "alertQuiet");
+        if (in.containsKey("alertScreenOff")) s.alertScreenOff = Json.bool(in, "alertScreenOff");
+        if (in.containsKey("alertQuietFrom")) s.alertQuietFrom = hhmm(Json.str(in, "alertQuietFrom"), s.alertQuietFrom);
+        if (in.containsKey("alertQuietTo")) s.alertQuietTo = hhmm(Json.str(in, "alertQuietTo"), s.alertQuietTo);
         return s;
+    }
+
+    /** ¿Misma dirección de Nightscout? Compara la forma normalizada (sin barra final, minúsculas en el host). */
+    static boolean mismoDestinoNs(String a, String b) {
+        String na = Nightscout.normalizeUrl(a), nb = Nightscout.normalizeUrl(b);
+        if (na == null || nb == null) return na == nb && trim(a).equals(trim(b));
+        return Nightscout.destino(na).equals(Nightscout.destino(nb));
     }
 
     /** Revisa que la fuente elegida tenga lo necesario para conectarse. */
     public String missingForSource() {
         if ("llu".equals(source)) {
             if (lluEmail.length() == 0 || !lluEmail.contains("@")) return "Escribe el correo de la cuenta seguidora de LibreLinkUp";
-            if (lluPassword.length() == 0) return "Escribe la contraseña de LibreLinkUp";
+            if (lluPassword.length() == 0) {
+                if (secretLost) return "No se pudo recuperar la contraseña guardada (el almacén de claves del equipo se reinició o cambió el bloqueo de pantalla). Escríbela de nuevo en Ajustes.";
+                return "Escribe la contraseña de LibreLinkUp";
+            }
         } else if ("ns".equals(source)) {
             if (nsUrl.length() == 0) return "Escribe la dirección de tu Nightscout";
         } else if (!"demo".equals(source)) {

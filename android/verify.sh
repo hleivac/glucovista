@@ -3,7 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.2.0.apk}
+APK=${1:-../builds/GlucoVista-2.3.0.apk}
+# Huella SHA-256 del certificado de la llave privada del dueño (publicada en el README).
+CERT_ESPERADO=9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10
+# Llave debug pública incluida en uber-apk-signer: NUNCA debe firmar una versión publicada.
+CERT_DEBUG_PREFIJO=1e08a903
 W=$(mktemp -d /tmp/gv-verif.XXXXXX)
 trap 'rm -rf "$W"' EXIT
 fallas=0
@@ -11,14 +15,21 @@ ok()  { echo "  ok    $1"; }
 mal() { echo "  FALLA $1"; fallas=$((fallas+1)); }
 tiene() { if grep -q -- "$2" "$1"; then ok "$3"; else mal "$3"; fi; }
 
-java -jar "$TOOLS/uber-apk-signer.jar" -a "$APK" --onlyVerify >"$W/firma.txt" 2>&1 && ok "firma válida" || mal "firma"
+java -jar "$TOOLS/uber-apk-signer.jar" -a "$APK" --onlyVerify --verbose >"$W/firma.txt" 2>&1 && ok "firma válida" || mal "firma"
+grep -q 'signature verified \[v1, v2, v3\]' "$W/firma.txt" && ok "esquemas de firma v1, v2 y v3" || mal "esquemas de firma"
+CERT=$(grep -oE 'SHA256: [0-9a-f]{64}' "$W/firma.txt" | head -1 | cut -d' ' -f2)
+case "$CERT" in
+  "$CERT_DEBUG_PREFIJO"*) mal "firmada con la llave DEBUG pública de uber-apk-signer ($CERT)" ;;
+  "$CERT_ESPERADO") ok "certificado del dueño (SHA-256 96:61:01:7C:…:1F:1B:FA:10)" ;;
+  *) mal "certificado inesperado: ${CERT:-no encontrado}" ;;
+esac
 java -jar "$TOOLS/apktool.jar" d -f "$APK" -o "$W/dec" >/dev/null 2>&1 || { mal "apktool d"; exit 1; }
 M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 22" "versionCode 22"
-tiene "$Y" "versionName: 2.2.0" "versionName 2.2.0"
+tiene "$Y" "versionCode: 23" "versionCode 23"
+tiene "$Y" "versionName: 2.3.0" "versionName 2.3.0"
 tiene "$Y" "minSdkVersion: 21" "minSdk 21"
 tiene "$Y" "targetSdkVersion: 34" "targetSdk 34"
 for p in INTERNET SYSTEM_ALERT_WINDOW FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
@@ -37,6 +48,42 @@ tiene "$M" 'com.glucovista.app.GlucoseNotificationService' "servicio notificaci�
 tiene "$M" 'com.glucovista.app.BootReceiver' "receptor de arranque"
 tiene "$M" 'android.intent.action.BOOT_COMPLETED' "BOOT_COMPLETED"
 tiene "$M" 'android.intent.action.MY_PACKAGE_REPLACED' "MY_PACKAGE_REPLACED"
+echo "Seguridad (2.3.0):"
+tiene "$M" 'android:allowBackup="false"' "allowBackup=false"
+tiene "$M" 'android:dataExtractionRules="@xml/reglas_respaldo"' "dataExtractionRules (Android 12+)"
+tiene "$M" 'android:fullBackupContent="@xml/respaldo_legado"' "fullBackupContent (Android 6–11)"
+tiene "$M" 'android:networkSecurityConfig="@xml/seguridad_red"' "networkSecurityConfig"
+if grep -q 'usesCleartextTraffic' "$M"; then mal "usesCleartextTraffic global (usar networkSecurityConfig)"; else ok "sin usesCleartextTraffic global"; fi
+tiene "$M" 'android:taskAffinity=""' "taskAffinity vacío (StrandHogg)"
+for x in reglas_respaldo respaldo_legado; do
+  f="$W/dec/res/xml/$x.xml"
+  if [ -f "$f" ] && grep -q 'domain="sharedpref"' "$f" && grep -q '<exclude' "$f"; then ok "$x.xml excluye las preferencias"; else mal "$x.xml"; fi
+done
+f="$W/dec/res/xml/seguridad_red.xml"
+if [ -f "$f" ] && grep -q 'certificates src="system"' "$f" && ! grep -q 'src="user"' "$f"; then ok "solo CA del sistema (sin CA de usuario)"; else mal "seguridad_red.xml"; fi
+for r in AlertActionReceiver AlertAlarmReceiver; do
+  if grep -A3 "com.glucovista.app.$r" "$M" | grep -q 'android:exported="false"'; then ok "receptor $r no exportado"; else mal "receptor $r exportado"; fi
+done
+for sv in OverlayService GlucoseNotificationService; do
+  if grep -A3 "com.glucovista.app.$sv" "$M" | grep -q 'android:exported="false"'; then ok "servicio $sv no exportado"; else mal "servicio $sv exportado"; fi
+done
+SM="$W/dec/smali"
+if grep -rq 'Landroid/util/Log;' "$SM"; then mal "hay llamadas a android.util.Log (riesgo de secretos en logs)"; else ok "sin android.util.Log (ningún secreto en logs)"; fi
+if grep -rqE 'printStackTrace|Ljava/lang/System;->out' "$SM"; then mal "printStackTrace/System.out en el código"; else ok "sin printStackTrace ni System.out"; fi
+USA_WL=$(grep -rl 'newWakeLock' "$SM" | wc -l)
+if grep -q 'android.permission.WAKE_LOCK"' "$M"; then
+  [ "$USA_WL" -gt 0 ] && ok "WAKE_LOCK declarado y usado ($USA_WL clase)" || mal "WAKE_LOCK declarado pero sin uso"
+else
+  [ "$USA_WL" -eq 0 ] && ok "sin WAKE_LOCK ni wakelocks" || mal "usa wakelocks sin declarar WAKE_LOCK"
+fi
+grep -q 'AndroidKeyStore' "$SM/com/glucovista/app/KeystoreBox.smali" && ok "credenciales cifradas con AndroidKeyStore" || mal "KeystoreBox sin AndroidKeyStore"
+grep -q 'AES/GCM/NoPadding' "$SM/com/glucovista/app/KeystoreBox.smali" && ok "AES-GCM" || mal "sin AES-GCM"
+grep -rq 'JSON demasiado anidado' "$SM/com/glucovista/app/" && ok "JSON con profundidad máxima (H-05)" || mal "JSON sin límite de profundidad"
+grep -rq 'Plazo total agotado' "$SM/com/glucovista/app/" && ok "HTTP con plazo total (H-06)" || mal "HTTP sin plazo total"
+grep -q 'HmacSHA256' "$SM/com/glucovista/app/Hash.smali" && ok "huella de sesión con HMAC (H-11)" || mal "sin HMAC"
+grep -q 'system:' "$SM/com/glucovista/app/RedSegura.smali" && ok "ExtraRoots solo con raíces system: (H-13)" || mal "RedSegura"
+grep -q 'Content-Security-Policy' "$W/dec/assets/index.html" && grep -q "default-src 'none'" "$W/dec/assets/index.html" && ok "CSP en index.html (I-01)" || mal "falta la CSP"
+if git -C .. ls-files | grep -Eq '\.(jks|keystore)$|signing\.env'; then mal "hay llaves de firma en el repositorio"; else ok "ninguna llave de firma en el repositorio"; fi
 echo "Recursos y assets:"
 for f in index.html app.css temas.css logica.js app.js datos.js icon.svg; do
   if cmp -s "$W/dec/assets/$f" "../web/$f"; then ok "assets/$f idéntico a web/$f"; else mal "assets/$f distinto de web/$f"; fi
@@ -51,11 +98,11 @@ anot=$(grep -c 'Landroid/webkit/JavascriptInterface;' "$S")
 # todos los métodos públicos salvo el constructor deben estar anotados
 pub=$(grep '^.method public' "$S" | grep -vc 'constructor')
 [ "$anot" = "$pub" ] && ok "$anot de $pub métodos públicos anotados" || mal "anotados $anot de $pub"
-for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet; do
+for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount; do
   awk -v m="$m" '$0 ~ "^.method public .*"m"\\(" {f=1} f && /JavascriptInterface/ {print "si"; exit} f && /^.end method/ {exit}' "$S" | grep -q si && ok "  $m" || mal "  $m sin anotación"
 done
 [ -f "$W/dec/assets/certs/isrg-root-x1.pem" ] && ok "raíces ISRG para Android < 7.1" || mal "faltan assets/certs"
-for c in MiniPolicy StartPolicy Tonal GlucoseViewScheme ExtraRoots Apariencia; do
+for c in MiniPolicy StartPolicy Tonal GlucoseViewScheme ExtraRoots Apariencia SecretKeyValue KeystoreBox AlertEngine AlertManager AlertSound ToneSynth AlertActionReceiver AlertAlarmReceiver RedSegura; do
   [ -f "$W/dec/smali/com/glucovista/app/$c.smali" ] && ok "clase $c" || mal "falta la clase $c"
 done
 echo "Compatibilidad con el WebView de Android 5.0 (Chromium 37):"

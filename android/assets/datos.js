@@ -10,9 +10,15 @@
  *                                       canExit, inPip }
  *     datos.leerConfig()           -> configuración con secretos enmascarados ("********")
  *     datos.guardarConfig(cambios) -> { ok:true, config } | { ok:false, error }
+ *     datos.olvidarCuenta()        -> { ok:true, config }  (borra credenciales y sesión)
  *                                     (contraseña vacía o "********" = no cambiar)
  *     datos.prefLocal(clave) / datos.guardarPrefLocal(clave, valor)
  *     datos.modoMiniatura(), datos.abrirPermisoVentana(), datos.notificacion(b), datos.salir()
+ *     datos.estadoAlertas()        -> { activa: "ub"|"b"|"a"|"ua"|"sindatos"|"caida"|null, nombre, mensaje,
+ *                                       color (rango para el color), silenciada, silenciadoHasta, repiteMin }
+ *     datos.silenciarAlertas(min), datos.reanudarAlertas()
+ *     datos.probarSonido(sonido, volumen), datos.pararSonido(), datos.elegirSonidoSistema()
+ *     (las alertas se deciden y suenan en el código nativo; la interfaz solo las muestra)
  *   Con callback (consultan la red; nunca bloquean la pantalla):
  *     datos.obtenerLectura(forzar, function (lectura) { ... })
  *     datos.probarConfig(cambios, function (lectura) { ... })
@@ -74,6 +80,7 @@
       plataforma: function () { return json(puente.getPlatform(), {}); },
       leerConfig: function () { return json(puente.getConfig(), {}); },
       guardarConfig: function (c) { return json(puente.saveConfig(JSON.stringify(c)), { ok: false, error: 'No se pudo guardar.' }); },
+      olvidarCuenta: function () { return json(puente.forgetAccount(), { ok: false, error: 'No se pudo borrar la cuenta.' }); },
       probarConfig: function (c, cb) { asincrona(function (id) { puente.testConfig(JSON.stringify(c), id); }, cb); },
       obtenerLectura: function (forzar, cb) { asincrona(function (id) { puente.requestReading(!!forzar, id); }, cb); },
       prefLocal: function (k) { return puente.uiGet(k); },
@@ -81,7 +88,13 @@
       modoMiniatura: function () { puente.enterMiniMode(); },
       abrirPermisoVentana: function () { puente.openOverlaySettings(); },
       notificacion: function (on) { return !!puente.setNotification(!!on); },
-      salir: function () { puente.exitApp(); }
+      salir: function () { puente.exitApp(); },
+      estadoAlertas: function () { return json(puente.getAlertState(), {}); },
+      silenciarAlertas: function (min) { puente.snoozeAlerts(min | 0); },
+      reanudarAlertas: function () { puente.resumeAlerts(); },
+      probarSonido: function (sonido, vol) { puente.testAlertSound(String(sonido), vol | 0); },
+      pararSonido: function () { puente.stopAlertSound(); },
+      elegirSonidoSistema: function () { puente.pickSystemSound(); }
     };
   }
 
@@ -106,11 +119,12 @@
       tipo: 'http',
       disponible: false,
       plataforma: function () {
-        return { platform: 'web', version: '2.2.0', isTv: false, pip: false, miniMode: 'ninguno',
+        return { platform: 'web', version: '2.3.0', isTv: false, pip: false, miniMode: 'ninguno',
           overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false };
       },
       leerConfig: function () { return { configured: false }; },
       guardarConfig: function () { return { ok: false, error: NO }; },
+      olvidarCuenta: function () { return { ok: false, error: NO }; },
       probarConfig: noDisponible,
       obtenerLectura: noDisponible,
       prefLocal: function (k) { var s = almacen(); return s ? s.getItem('gv.' + k) : null; },
@@ -122,7 +136,13 @@
       modoMiniatura: function () {},
       abrirPermisoVentana: function () {},
       notificacion: function () { return false; },
-      salir: function () {}
+      salir: function () {},
+      estadoAlertas: function () { return {}; },
+      silenciarAlertas: function () {},
+      reanudarAlertas: function () {},
+      probarSonido: function () {},
+      pararSonido: function () {},
+      elegirSonidoSistema: function () {}
     };
   }
 

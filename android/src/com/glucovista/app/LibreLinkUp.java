@@ -43,7 +43,7 @@ public final class LibreLinkUp {
 
     public Reading fetch(Settings cfg, long now, TimeZone localTz) throws GlucoException, IOException {
         if (cfg.lluEmail.length() == 0 || cfg.lluPassword.length() == 0) throw new GlucoException("Falta el correo o la contraseña de LibreLinkUp");
-        String owner = Hash.sha256Hex(cfg.lluEmail.toLowerCase() + "\n" + cfg.lluPassword + "\n" + cfg.lluRegion);
+        String owner = owner(cfg);
         boolean fromStore = sessionValid(owner, now);
         if (!fromStore) login(cfg, owner, now);
         try {
@@ -64,6 +64,19 @@ public final class LibreLinkUp {
     // ------------------------------------------------------------------
     // Sesión
     // ------------------------------------------------------------------
+    /**
+     * Huella de la cuenta dueña de la sesión guardada: HMAC-SHA256 con una sal aleatoria
+     * propia del equipo (no un hash simple, que permitiría probar contraseñas sin conexión).
+     */
+    public String owner(Settings cfg) {
+        String sal = store.get("llu.sal", "");
+        if (sal.length() < 32) {
+            sal = Hash.randomHex(16);
+            store.put("llu.sal", sal);
+        }
+        return Hash.hmacSha256Hex(sal, cfg.lluEmail.toLowerCase() + "\n" + cfg.lluPassword + "\n" + cfg.lluRegion);
+    }
+
     boolean sessionValid(String owner, long now) {
         if (!owner.equals(store.get("llu.owner", ""))) return false;
         String tok = store.get("llu.token", "");
@@ -215,7 +228,7 @@ public final class LibreLinkUp {
             for (Object o : gd) {
                 Map<String, Object> g = Json.obj(o);
                 Integer v = Reading.mgdlFrom(g);
-                Long t = timeOf(g, tz);
+                Long t = timeOf(g, tz, now);
                 if (v != null && t != null) r.history.add(new long[]{t, v});
             }
         }
@@ -223,19 +236,46 @@ public final class LibreLinkUp {
         r.mgdl = Reading.mgdlFrom(meas);
         if (r.mgdl == null) throw new GlucoException("La lectura de LibreLinkUp no trae un valor válido.");
         r.trend = Trend.fromLibre(Json.num(meas, "TrendArrow"));
-        r.time = timeOf(meas, tz);
+        r.time = timeOf(meas, tz, now);
         if (r.time != null) r.history.add(new long[]{r.time, r.mgdl});
         r.normalizeHistory();
         r.ok = true;
         return r;
     }
 
-    /** FactoryTimestamp (UTC) preferido; Timestamp (hora local) solo como respaldo. */
-    static Long timeOf(Map<String, Object> m, TimeZone tz) {
+    /** Diferencia máxima aceptada entre la hora local del paciente y UTC (UTC-12 a UTC+14). */
+    static final long DESFASE_MIN_S = -12 * 3600L, DESFASE_MAX_S = 14 * 3600L;
+
+    /**
+     * Hora de una medición (epoch s) o null si no es confiable:
+     * - FactoryTimestamp (UTC) manda. Si viene pero no se puede leer, no se usa el respaldo.
+     * - Si también viene Timestamp (hora local del paciente), la diferencia entre ambos debe ser
+     *   un desfase horario posible (entre -12 y +14 h, en múltiplos de 15 min con 2 min de margen);
+     *   si no, los sellos son incoherentes y la lectura se descarta.
+     * - Timestamp solo se usa si falta FactoryTimestamp, interpretado en la zona configurada,
+     *   y nunca si queda en el futuro (tolerancia 0): así un error de zona solo puede hacer
+     *   que la lectura parezca más vieja, nunca más nueva.
+     */
+    public static Long timeOf(Map<String, Object> m, TimeZone tz, long now) {
         if (m == null) return null;
-        Long t = LluTime.parseUtc(Json.str(m, "FactoryTimestamp"));
-        if (t != null) return t;
-        return LluTime.parse(Json.str(m, "Timestamp"), tz == null ? TimeZone.getDefault() : tz);
+        String fac = Json.str(m, "FactoryTimestamp");
+        String loc = Json.str(m, "Timestamp");
+        boolean hayFac = fac != null && fac.trim().length() > 0;
+        if (hayFac) {
+            Long t = LluTime.parseUtc(fac);
+            if (t == null) return null;
+            Long l = LluTime.parseUtc(loc);           // la hora local "como si fuera UTC"
+            if (l != null) {
+                long d = l - t;
+                if (d < DESFASE_MIN_S || d > DESFASE_MAX_S) return null;
+                long resto = ((d % 900) + 900) % 900;
+                if (resto > 120 && resto < 780) return null;
+            }
+            return t;
+        }
+        Long t = LluTime.parse(loc, tz == null ? TimeZone.getDefault() : tz);
+        if (t == null || t > now) return null;
+        return t;
     }
 
     static String fullName(Map<String, Object> c) {

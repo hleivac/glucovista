@@ -124,12 +124,21 @@ public final class OverlayService extends Service {
         final Context app = getApplicationContext();
         new Thread(new Runnable() {
             @Override public void run() {
-                final Settings s = Gluco.settings(app);
-                final Reading r = Gluco.client(app).read(s, false);
+                Settings s0 = null;
+                Reading r0 = null;
+                try {
+                    s0 = Gluco.settings(app);
+                    r0 = Gluco.client(app).read(s0, false);
+                    AlertManager.check(app, r0);
+                } catch (Throwable t) {
+                    r0 = null;                        // nunca cerrar el proceso por una respuesta rara
+                }
+                final Settings s = s0;
+                final Reading r = r0;
                 handler.post(new Runnable() {
                     @Override public void run() {
                         fetching = false;
-                        if (view != null) view.update(r, s);
+                        if (view != null && r != null && s != null) view.update(r, s);
                     }
                 });
             }

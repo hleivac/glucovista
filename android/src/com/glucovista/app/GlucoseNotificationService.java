@@ -31,7 +31,7 @@ public final class GlucoseNotificationService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile boolean fetching;
-    private Reading last;
+    private volatile Reading last;
     private boolean receiverOn;
 
     public static void start(Context ctx) {
@@ -61,8 +61,10 @@ public final class GlucoseNotificationService extends Service {
         @Override public void onReceive(Context c, Intent i) {
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) {
-                handler.removeCallbacks(tick);       // nada de consultas con la pantalla apagada
+                handler.removeCallbacks(tick);       // sin consultas cada minuto con la pantalla apagada
+                AlertAlarmReceiver.programar(c);     // salvo «Alertas con la pantalla apagada» (cada ~5 min)
             } else {
+                AlertAlarmReceiver.cancelar(c);
                 handler.removeCallbacks(tick);
                 handler.post(tick);                  // al encender/desbloquear: al instante
             }
@@ -99,6 +101,7 @@ public final class GlucoseNotificationService extends Service {
             return START_NOT_STICKY;
         }
         goForeground(build(last));
+        programarVencimiento(last);
         handler.removeCallbacks(tick);
         handler.post(tick);
         return START_STICKY;
@@ -117,31 +120,69 @@ public final class GlucoseNotificationService extends Service {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!screenOn()) return;            // se reanuda con SCREEN_ON / USER_PRESENT
+            repintar();                         // aunque haya una consulta colgada, el estado se recalcula
             if (!fetching) fetch();
             handler.postDelayed(this, PERIOD_MS);
         }
     };
+
+    /** Rehace la notificación desde la última lectura (pasa a «Sin datos recientes» a tiempo). */
+    private final Runnable repintarR = new Runnable() {
+        @Override public void run() { repintar(); }
+    };
+
+    private void repintar() {
+        Reading r = last;
+        if (r == null) return;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null && Gluco.state(this).getBool(KEY_ENABLED, false)) {
+            try { nm.notify(NOTIF_ID, build(r)); } catch (RuntimeException ignored) {}
+        }
+        programarVencimiento(r);
+    }
+
+    /** Temporizador al segundo exacto en que la lectura deja de estar vigente. */
+    private void programarVencimiento(Reading r) {
+        handler.removeCallbacks(repintarR);
+        if (r == null || r.time == null) return;
+        long now = System.currentTimeMillis() / 1000L;
+        if (!r.isFresh(now, Gluco.settings(this).staleMin)) return;
+        long vence = r.time + Gluco.settings(this).staleMin * 60L + 1;
+        handler.postDelayed(repintarR, Math.max(1000L, (vence - now) * 1000L));
+    }
 
     private void fetch() {
         fetching = true;
         final Context app = getApplicationContext();
         new Thread(new Runnable() {
             @Override public void run() {
-                Reading r = Gluco.client(app).read(Gluco.settings(app), false);
-                final Notification n = build(r);
-                handler.post(new Runnable() {
-                    @Override public void run() {
-                        fetching = false;
-                        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                        if (nm != null && Gluco.state(app).getBool(KEY_ENABLED, false)) nm.notify(NOTIF_ID, n);
-                    }
-                });
-                last = r;
+                try {
+                    Reading r = Gluco.client(app).read(Gluco.settings(app), false);
+                    last = r;
+                    AlertManager.check(app, r);
+                } catch (Throwable t) {
+                    // nunca cerrar el proceso: la notificación sigue mostrando la última lectura y su antigüedad
+                } finally {
+                    handler.post(new Runnable() {
+                        @Override public void run() {
+                            fetching = false;
+                            repintar();
+                        }
+                    });
+                }
             }
         }, "gv-notif").start();
     }
 
+    /** Notificación privada con versión pública sin el nombre del paciente (pantalla de bloqueo). */
     Notification build(Reading r) {
+        Notification.Builder b = builder(r, true);
+        b.setVisibility(Notification.VISIBILITY_PRIVATE);
+        b.setPublicVersion(builder(r, false).setVisibility(Notification.VISIBILITY_PUBLIC).build());
+        return b.build();
+    }
+
+    private Notification.Builder builder(Reading r, boolean conNombre) {
         Settings s = Gluco.settings(this);
         long now = System.currentTimeMillis() / 1000L;
         int state = Ranges.stateOf(r, s, now);
@@ -162,7 +203,7 @@ public final class GlucoseNotificationService extends Service {
             text = "Última: " + Apariencia.textoValor(r.mgdl, s.units) + " " + Apariencia.nombreUnidad(s.units) + ", " + (age == null ? "hora desconocida" : Ranges.ageText(age));
             iconText = "--";
         }
-        if (r != null && r.patient != null && r.patient.length() > 0 && fresh) text = r.patient + " · " + text;
+        if (conNombre && r != null && r.patient != null && r.patient.length() > 0 && fresh) text = r.patient + " · " + text;
 
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pOpen = PendingIntent.getActivity(this, 20, open, Gluco.pendingFlags());
@@ -181,21 +222,25 @@ public final class GlucoseNotificationService extends Service {
                 .setContentIntent(pOpen)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setShowWhen(false)
                 .setCategory(Notification.CATEGORY_STATUS)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder(0, "Ocultar", pHide).build());
+        if (r != null && r.time != null && r.ageMinutes(now) != null) {
+            b.setWhen(r.time * 1000L).setShowWhen(true);     // hora real de la lectura, la dibuja el sistema
+        } else {
+            b.setShowWhen(false);
+        }
         if (Build.VERSION.SDK_INT < 26) {
             b.setPriority(Notification.PRIORITY_LOW);
             b.setSound(null);
             b.setVibrate(null);
         }
-        return b.build();
+        return b;
     }
 
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        AlertAlarmReceiver.cancelar(this);
         if (receiverOn) {
             try { unregisterReceiver(screen); } catch (RuntimeException ignored) {}
             receiverOn = false;

@@ -67,7 +67,7 @@ body.puntero :focus { outline: none; box-shadow: none; }
   display: -webkit-flex; display: flex;
 }
 .col-principal {
-  -webkit-flex: 1; flex: 1; min-width: 0;
+  -webkit-flex: 1; flex: 1; min-width: 0; min-height: 0;
   display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
 }
 
@@ -485,3 +485,43 @@ body.u-mmol .lectura .valor-caja { padding-bottom: .16em; }
 body.u-mmol .lectura .tachado { top: 42%; }
 
 body.e-ios .hero-mini { border: 1px solid rgba(128, 128, 128, .35); }
+
+/* ===================== Alerta activa ===================== */
+.alerta {
+  -webkit-flex: none; flex: none; margin-top: 1vh; padding: .7rem 1rem; border-radius: 20px;
+  display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap;
+  color: #000000;
+}
+body.ac.claro .alerta { color: #FFFFFF; }
+body.ac .alerta { border: 3px solid currentColor; }
+.alerta-ico { width: 2.2rem; height: 2.2rem; margin-right: .8rem; -webkit-flex: none; flex: none; }
+.alerta-txt { -webkit-flex: 1; flex: 1; min-width: 12rem; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.alerta-txt strong { font-size: 1.45rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.alerta-txt span { font-size: 1.1rem; font-weight: 500; line-height: 1.35; }
+.alerta-btns { margin-top: .6rem; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.alerta .btn { margin: .25rem 0 .25rem .6rem; }
+.alerta .btn-grande { height: 3.4rem; padding: 0 1.6rem; font-size: 1.2rem; font-weight: 700; background-color: rgba(0, 0, 0, .86); color: #FFFFFF; }
+.alerta .btn-chico { height: 3rem; padding: 0 1rem; background-color: rgba(0, 0, 0, .12); border: 2px solid currentColor; color: inherit; }
+/* Botón grande oscuro sobre fondo claro; blanco sobre fondo oscuro (alto contraste claro y aviso neutro en modo claro) */
+body.ac.claro .alerta .btn-grande, body.claro .alerta-neutra .btn-grande { background-color: #FFFFFF; color: #000000; }
+body.compacto .alerta { display: none !important; }
+@media (orientation: portrait) {
+  .alerta { padding: .5rem .8rem; }
+  .alerta-btns { width: 100%; margin-top: .3rem; }
+  .alerta .btn:first-child { margin-left: 0; }
+  .alerta .btn-grande { height: 3rem; font-size: 1.05rem; padding: 0 1.1rem; }
+  .alerta .btn-chico { height: 2.6rem; }
+  .alerta-txt strong { font-size: 1.2rem; }
+  .alerta-txt span { font-size: .95rem; }
+}
+
+/* Ajustes de alertas */
+.al-tipo + .al-tipo { border-top: 1px solid rgba(128, 128, 128, .25); }
+.al-opciones { padding: 0 0 .8rem 2.6rem; }
+.al-opciones .fila-2 { -webkit-align-items: flex-end; align-items: flex-end; }
+.al-opciones .btn { margin: 1.1rem 0 0 .6rem; }
+
+/* Ajustes: olvidar cuenta y aviso de http:// */
+.olvidar { margin-top: .9rem; }
+.olvidar .ayuda { margin: 0 0 .5rem; }
+.aviso-http { font-weight: 500; }

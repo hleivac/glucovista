@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 7.0+: solo se confía en las autoridades del sistema (nunca en las CA instaladas por el
+  usuario). http:// sigue permitido a nivel de plataforma porque Nightscout puede estar en la red
+  local con una IP (192.168.x.x), que esta configuración no puede expresar como rango; la app
+  impide en su propio código enviar el token por http:// a un servidor fuera de la red local
+  (Nightscout.httpPublico / HttpTransport).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

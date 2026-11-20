@@ -24,9 +24,20 @@ public final class Nightscout {
         return u;
     }
 
+    public static final String MSG_HTTP_TOKEN = "Por seguridad, el token solo se envía por https:// (o por http:// dentro de tu red local: 192.168.x.x, 10.x.x.x o nombres .local).";
+
+    /** "esquema://host[:puerto]/ruta" en minúsculas el esquema y el host, para comparar destinos. */
+    public static String destino(String normalizada) {
+        int i = normalizada.indexOf("://");
+        int j = normalizada.indexOf('/', i + 3);
+        if (j < 0) j = normalizada.length();
+        return normalizada.substring(0, j).toLowerCase(java.util.Locale.ROOT) + normalizada.substring(j);
+    }
+
     public static String buildUrl(String base, String token, int count) throws GlucoException {
         String u = normalizeUrl(base);
         if (u == null) throw new GlucoException("La dirección de Nightscout no es válida.");
+        if (token != null && token.length() > 0 && RedSegura.httpPublico(u)) throw new GlucoException(MSG_HTTP_TOKEN);
         String q = u + "/api/v1/entries/sgv.json?count=" + count;
         if (token != null && token.length() > 0) {
             try { q += "&token=" + URLEncoder.encode(token, "UTF-8"); } catch (Exception e) { throw new GlucoException("Token inválido"); }
@@ -54,19 +65,23 @@ public final class Nightscout {
         Reading r = new Reading();
         r.source = "ns";
         r.fetchedAt = now;
-        Map<String, Object> newest = null;
+        Map<String, Object> newest = null;      // la más nueva con hora confiable
         Long newestT = null;
+        Map<String, Object> primera = null;     // respaldo: primera válida aunque no tenga hora usable
+        long limite = now + Reading.FUTURO_MAX_S;
         for (Object o : list) {
             Map<String, Object> e = Json.obj(o);
             if (e == null) continue;
             Double sgv = Json.num(e, "sgv");
-            if (sgv == null || sgv < 10 || sgv > 700) continue;
+            if (!Reading.mgdlValido(sgv)) continue;              // en positivo: NaN no pasa
+            if (primera == null) primera = e;
             Long t = timeOf(e);
-            if (t != null) r.history.add(new long[]{t, Math.round(sgv)});
-            if (newest == null) { newest = e; newestT = t; }               // la lista viene de nueva a vieja
-            else if (t != null && newestT != null && t > newestT) { newest = e; newestT = t; }
+            if (t == null || t > limite) continue;               // sin fecha o del futuro: no tapa a las reales
+            r.history.add(new long[]{t, Math.round(sgv)});
+            if (newestT == null || t > newestT) { newest = e; newestT = t; }
         }
-        if (newest == null) throw new GlucoException("Nightscout no tiene lecturas de glucosa válidas.");
+        if (primera == null) throw new GlucoException("Nightscout no tiene lecturas de glucosa válidas.");
+        if (newest == null) { newest = primera; newestT = null; }   // se muestra, pero nunca como vigente
         r.mgdl = (int) Math.round(Json.num(newest, "sgv"));
         r.trend = Trend.fromNightscout(Json.str(newest, "direction"));
         r.time = newestT;

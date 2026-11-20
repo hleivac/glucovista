@@ -15,29 +15,85 @@ import android.os.Build;
 public final class Gluco {
     private Gluco() {}
 
-    public static final String VERSION = "2.2.0";
+    public static final String VERSION = "2.3.0";
     public static final String PREFS_CONFIG = "glucovista_config";
     public static final String PREFS_SESSION = "glucovista_session";
     public static final String PREFS_STATE = "glucovista_estado";
     public static final String CH_GLUCOSE = "glucosa";
     public static final String CH_OVERLAY = "ventana";
 
+    public static final String CH_ALERTAS = "alertas";
+    /** Claves cifradas con el AndroidKeyStore. */
+    static final String[] SECRETOS_CONFIG = {"lluPassword", "nsToken"};
+    static final String[] SECRETOS_SESION = {"llu.token", "llu.sal"};
+
     private static DataClient client;
+    private static SecretBox box;
+    private static SecretKeyValue config, sesion;
+
+    static synchronized SecretBox box(Context ctx) {
+        if (box == null) box = new KeystoreBox(ctx.getApplicationContext());
+        return box;
+    }
 
     public static synchronized DataClient client(Context ctx) {
         if (client == null) {
             // Android < 7.1 no conoce las raíces ISRG: se agregan sin relajar la validación.
             javax.net.ssl.SSLSocketFactory tls = Build.VERSION.SDK_INT < 25 ? ExtraRoots.build(ctx.getApplicationContext()) : null;
-            client = new DataClient(new HttpTransport(tls), new Prefs(ctx, PREFS_SESSION), null);
+            client = new DataClient(new HttpTransport(tls), sessionStore(ctx), null);
         }
         return client;
     }
 
-    public static Prefs configStore(Context ctx) { return new Prefs(ctx, PREFS_CONFIG); }
+    /** Preferencias de configuración; la contraseña y el token de Nightscout van cifrados. */
+    public static synchronized SecretKeyValue configStore(Context ctx) {
+        if (config == null) config = new SecretKeyValue(new Prefs(ctx, PREFS_CONFIG), box(ctx), SECRETOS_CONFIG);
+        return config;
+    }
+
+    /** Sesión de LibreLinkUp; el token va cifrado. */
+    public static synchronized SecretKeyValue sessionStore(Context ctx) {
+        if (sesion == null) sesion = new SecretKeyValue(new Prefs(ctx, PREFS_SESSION), box(ctx), SECRETOS_SESION);
+        return sesion;
+    }
+
+    /** Primer arranque tras actualizar: cifra lo que haya quedado en texto plano. */
+    public static void migrarSecretos(Context ctx) {
+        configStore(ctx).migrar();
+        sessionStore(ctx).migrar();
+    }
+
+    /** Al cambiar de cuenta o de fuente: se borran el token y toda la sesión. */
+    public static void borrarSesion(Context ctx) {
+        SecretKeyValue ses = sessionStore(ctx);
+        for (String k : SECRETOS_SESION) ses.remove(k);          // también la copia solo en memoria
+        ctx.getApplicationContext().getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit().clear().commit();
+        client(ctx).olvidar();
+    }
+
+    /** "Olvidar cuenta": borra credenciales, sesión, nombre del paciente y última lectura; conserva apariencia y alertas. */
+    public static Settings olvidarCuenta(Context ctx) {
+        Settings s = settings(ctx).copy();
+        s.source = "";
+        s.lluEmail = ""; s.lluPassword = ""; s.lluRegion = "auto";
+        s.nsUrl = ""; s.nsToken = ""; s.patientName = "";
+        SecretKeyValue cfg = configStore(ctx);
+        for (String k : SECRETOS_CONFIG) cfg.remove(k);
+        s.save(cfg);
+        cfg.olvidarAviso();
+        borrarSesion(ctx);
+        AlertManager.cancelar(ctx);
+        return s;
+    }
 
     public static Prefs state(Context ctx) { return new Prefs(ctx, PREFS_STATE); }
 
-    public static Settings settings(Context ctx) { return Settings.load(configStore(ctx)); }
+    public static Settings settings(Context ctx) {
+        SecretKeyValue kv = configStore(ctx);
+        Settings s = Settings.load(kv);
+        s.secretLost = kv.secretosPerdidos();
+        return s;
+    }
 
     public static boolean isTv(Context ctx) {
         PackageManager pm = ctx.getPackageManager();
@@ -102,6 +158,14 @@ public final class Gluco {
         o.enableVibration(false);
         o.setShowBadge(false);
         nm.createNotificationChannel(o);
+        NotificationChannel al = new NotificationChannel(CH_ALERTAS, "Alertas de glucosa", NotificationManager.IMPORTANCE_HIGH);
+        al.setDescription("Avisos de glucosa urgente, baja, alta o sin datos (el sonido lo pone la app)");
+        al.setSound(null, null);
+        al.enableVibration(true);
+        al.setVibrationPattern(new long[]{0, 400, 200, 400});
+        al.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+        al.setBypassDnd(false);
+        nm.createNotificationChannel(al);
     }
 
     public static int pendingFlags() {

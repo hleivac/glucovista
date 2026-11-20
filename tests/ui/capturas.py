@@ -23,7 +23,7 @@ TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.2.0"}
+ACEPTADO = {"avisoAceptado": "2.3.0"}
 
 problemas = []
 errores_js = []
@@ -189,7 +189,7 @@ def main():
         foco2 = pg.evaluate("document.activeElement.dataset.accion")
         pg.keyboard.press("ArrowRight")
         foco3 = pg.evaluate("document.activeElement.dataset.accion")
-        verificar(foco1 == "grafico" and foco2 == "apariencia" and foco3 == "mini",
+        verificar(foco1 == "grafico" and foco2 == "apariencia" and foco3 == "alertas",
                   f"navegación con flechas inesperada: {foco1} -> {foco2} -> {foco3}")
         pg.keyboard.press("ArrowUp")
         foto(pg, "30-menu", revisar=False)
@@ -418,6 +418,71 @@ def main():
         verificar("claro" not in pg.evaluate("document.body.className").split(), "no cambia al modo oscuro del sistema en vivo")
         ctx.close()
 
+        # 8) Alertas: ajustes, alerta activa con botón silenciar (control remoto), silenciada, sin datos
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO}, "alertas-ajustes")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="alertas"]')
+        pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#dlgAlertas") and "secundarias" in pg.inner_text("#dlgAlertas"), "pantalla de alertas con el aviso")
+        verificar(pg.get_attribute('#alTipos [data-al="ub"]', "aria-checked") == "true", "urgente baja activada por defecto")
+        verificar(not pg.is_visible("#alPantallaSec"), "TV: sin la opción de pantalla apagada")
+        foto(pg, "90-alertas-ajustes", revisar=False)
+        pg.click('#alTipos [data-al="b"]')
+        pg.click('#alTipos [data-al="sindatos"]')
+        pg.select_option('[data-al-son="b"]', "campana")
+        pg.click('[data-al-probar="b"]')
+        verificar("probar:campana:80" in pg.evaluate("window.__mockLlamadas.join(',')"), "Probar reproduce el sonido elegido")
+        pg.click("#alElegir")
+        pg.wait_for_timeout(100)
+        verificar("Radar" in pg.inner_text("#alSistemaSub"), "selector de sonido del sistema")
+        pg.evaluate("document.querySelector('#alOp-b').scrollIntoView()")
+        foto(pg, "91-alertas-tipos", revisar=False)
+        pg.click("#alQuiet")
+        pg.click("#btnGuardarAl")
+        pg.wait_for_timeout(150)
+        c = pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig())")
+        verificar(c["alerts"]["b"]["on"] and c["alerts"]["b"]["sound"] == "campana" and c["alerts"]["sindatos"]["on"] and c["alertQuiet"], "no se guardaron las alertas")
+        verificar("parar" in pg.evaluate("window.__mockLlamadas.join(',')"), "al cerrar se detiene el sonido de prueba")
+        ctx.close()
+
+        alerta_ub = {"activa": "ub", "nombre": "Urgente baja", "mensaje": "Urgente baja: 49 mg/dL ↓", "color": "ub", "repiteMin": 5}
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="urgbaja"), "ui": ACEPTADO, "alerta": alerta_ub}, "alerta-tv")
+        pg.wait_for_timeout(400)
+        verificar(pg.is_visible("#alerta") and pg.is_visible("#btnSil30"), "no se ve la alerta activa")
+        verificar(pg.evaluate("document.activeElement.id") == "btnSil30", "el foco no está en «Silenciar» (control remoto)")
+        foto(pg, "92-alerta-activa-tv")
+        pg.keyboard.press("Enter")       # OK del control remoto
+        pg.wait_for_timeout(200)
+        verificar("snooze:30" in pg.evaluate("window.__mockLlamadas.join(',')"), "OK no silenció 30 min")
+        verificar(pg.is_visible("#btnReanudar") and "silenciada hasta" in pg.inner_text("#alertaMsg"), "no muestra el estado silenciado")
+        foto(pg, "93-alerta-silenciada-tv")
+        ctx.close()
+
+        alerta_sd = {"activa": "sindatos", "nombre": "Sin datos", "mensaje": "Sin datos hace 25 min", "color": "viejo", "repiteMin": 30}
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="sindatos"), "ui": ACEPTADO, "alerta": alerta_sd}, "alerta-sd")
+        pg.wait_for_timeout(400)
+        verificar("alerta-neutra" in pg.get_attribute("#alerta", "class"), "alerta sin datos con colores neutros")
+        foto(pg, "94-alerta-sin-datos-tv")
+        ctx.close()
+
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="urgbaja", highContrast=True, appearanceMode="claro", units="mmol"), "ui": ACEPTADO,
+                                   "alerta": dict(alerta_ub, mensaje="Urgente baja: 2,7 mmol/L ↓")}, "alerta-ac")
+        pg.wait_for_timeout(400)
+        foto(pg, "95-alerta-alto-contraste-claro-mmol")
+        ctx.close()
+
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, source="llu", lluEmail="a@b.cl", secretLost=True), "ui": ACEPTADO,
+                                   "plat": {"secretsLost": True}}, "clave-perdida")
+        pg.wait_for_timeout(400)
+        verificar(pg.is_visible("#dlgClave"), "no avisa que hay que volver a escribir la contraseña")
+        foto(pg, "96-contrasena-perdida", revisar=False)
+        pg.click("#btnIrAjustes")
+        pg.wait_for_timeout(150)
+        verificar(pg.is_visible("#dlgAjustes"), "«Ir a Ajustes» no abre Ajustes")
+        ctx.close()
+
         # Ventana flotante: render de prueba con los mismos colores que la app nativa
         ctx = nav.new_context(viewport={"width": 1000, "height": 560}, device_scale_factor=1.5)
         pg = ctx.new_page()
@@ -454,6 +519,22 @@ def main():
             pg.wait_for_timeout(300)
             foto(pg, nombre)
             ctx.close()
+        ctx, pg = pagina(nav, iphone, {"config": dict(DEMO, demoScenario="urgbaja"), "ui": ACEPTADO, "plat": telefono,
+                                       "alerta": {"activa": "ub", "nombre": "Urgente baja", "mensaje": "Urgente baja: 49 mg/dL ↓", "color": "ub", "repiteMin": 5}}, "alerta-tel")
+        pg.wait_for_timeout(400)
+        foto(pg, "59-telefono-alerta-activa")
+        ctx.close()
+        ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": dict(telefono, screenOffAlerts=True)}, "alertas-tel")
+        pg.wait_for_timeout(300)
+        pg.click("#btnMenu")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="alertas"]')
+        pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#alPantallaSec"), "teléfono: falta la opción de pantalla apagada")
+        pg.click("#alPantalla")
+        pg.evaluate("document.getElementById('alPantallaSec').scrollIntoView()")
+        foto(pg, "60-telefono-alertas-pantalla-apagada", revisar=False)
+        ctx.close()
         ctx, pg = pagina(nav, iphone, {"config": dict(DEMO, style="ios"), "ui": ACEPTADO, "plat": telefono}, "apariencia-tel")
         pg.wait_for_timeout(300)
         pg.click("#btnMenu")
@@ -472,6 +553,58 @@ def main():
         ctx, pg = pagina(nav, iphone, {}, "aviso-tel")
         foto(pg, "54-telefono-primer-uso", revisar=False)
         ctx.close()
+
+        # 8) Regresión de seguridad en la interfaz (PoC ui_nan.py y ui_xss.py de la revisión)
+        P = '"\'><img src=x onerror="window.__xss=(window.__xss||0)+1"><svg onload="window.__xss=(window.__xss||0)+1">'
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, source="ns", nsUrl="https://ns.ejemplo.cl"), "ui": ACEPTADO,
+                                   "lecturaFija": {"ok": True, "mgdl": 0, "trend": 0, "arrow": "→", "dt": 0, "history": []}}, "seg-nan")
+        pg.wait_for_timeout(500)
+        est = pg.evaluate("document.body.getAttribute('data-estado')")
+        verificar(est not in ("ub", "b", "ok", "a", "ua"), f"H-04: una lectura 0/NaN se muestra como rango {est}")
+        verificar("URGENTE" not in pg.inner_text("#rango").upper() if pg.query_selector("#rango") else True, "H-04: aparece URGENTE BAJA con un 0")
+        foto(pg, "97-seguridad-lectura-invalida", revisar=False)
+        ctx.close()
+        xss_errores = []
+        ctx = nav.new_context(**TV)
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: xss_errores.append(str(e)))
+        cfg_xss = dict(DEMO, palette="personalizada", customColors="#FF4D6A," + P + ",#3DDC97,#FFD84D,#C48BFF", patientName=P)
+        pg.add_init_script(script="window.__GV_MOCK = " + json.dumps({"config": cfg_xss, "ui": ACEPTADO}) + ";")
+        pg.add_init_script(path=str(MOCK))
+        pg.goto(WEB)
+        pg.wait_for_timeout(500)
+        verificar(pg.query_selector('meta[http-equiv="Content-Security-Policy"]') is not None, "I-01: falta la CSP")
+        pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+        pg.click('[data-accion="apariencia"]'); pg.wait_for_timeout(400)
+        pg.evaluate("var b=document.querySelector('[data-paleta=\"personalizada\"]'); if (b) b.click();"); pg.wait_for_timeout(300)
+        verificar(pg.evaluate("document.querySelectorAll('img[onerror],svg[onload]').length") == 0, "H-09: se inyectó HTML desde customColors")
+        verificar(pg.evaluate("window.__xss||0") == 0, "H-09: se ejecutó código inyectado")
+        # Con la CSP, aunque alguien lograra insertar HTML, los manejadores en línea no se ejecutan
+        pg.evaluate("var d=document.createElement('div'); d.innerHTML='<img src=x onerror=\"window.__xss=99\">'; document.body.appendChild(d);")
+        pg.wait_for_timeout(300)
+        verificar(pg.evaluate("window.__xss||0") == 0, "I-01: la CSP no bloqueó un manejador en línea")
+        ctx.close()
+        # Ajustes: aviso de http:// y «Olvidar cuenta»
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, source="ns", nsUrl="https://ns.ejemplo.cl", nsToken="tok"), "ui": ACEPTADO}, "seg-ajustes")
+        pg.wait_for_timeout(300)
+        pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+        pg.click('[data-accion="ajustes"]'); pg.wait_for_timeout(400)
+        verificar(pg.get_attribute('[data-k="nsToken"]', "type") == "password", "H-03/H-11: el token debe ser un campo de contraseña")
+        verificar(pg.get_attribute('[data-k="nsToken"]', "placeholder") == "(sin cambios)", "token guardado: «(sin cambios)»")
+        pg.fill('[data-k="nsUrl"]', "http://ns.ejemplo.cl")
+        pg.wait_for_timeout(100)
+        verificar(pg.is_visible("#ajCampos .aviso-http"), "H-14: falta el aviso de http://")
+        foto(pg, "98-ajustes-aviso-http-olvidar", revisar=False)
+        pg.fill('[data-k="nsUrl"]', "https://ns.ejemplo.cl")
+        verificar(not pg.is_visible("#ajCampos .aviso-http"), "H-14: el aviso sigue con https://")
+        verificar(pg.is_visible("#btnOlvidar"), "H-11: falta «Olvidar cuenta»")
+        pg.click("#btnOlvidar"); pg.wait_for_timeout(100)
+        verificar("otra vez" in pg.inner_text("#btnOlvidar"), "Olvidar cuenta: debe pedir confirmación")
+        pg.click("#btnOlvidar"); pg.wait_for_timeout(500)
+        verificar("forgetAccount" in pg.evaluate("window.__mockLlamadas"), "Olvidar cuenta: no llamó al nativo")
+        verificar(pg.is_visible("#dlgAsistente"), "Olvidar cuenta: debe volver al asistente")
+        ctx.close()
+        verificar(not xss_errores, "seguridad: errores JS " + "; ".join(xss_errores))
 
         # 7) Navegador sin puente: aviso "versión web próximamente"
         ctx = nav.new_context(**TV)

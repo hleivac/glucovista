@@ -8,8 +8,8 @@ body.nMo0 .asa,body.nMo0 .sw-bola{background-color:#8B919E}
 body.nMo0 .chip-outline,body.nMo0 .seg,body.nMo0 .campo input,body.nMo0 .campo select,body.nMo0 .sw-pista{border-color:#8B919E}
 body.nMo0 .sw-pista,body.nMo0 .stat{background-color:#32353A}
 body.nMo0 .item,body.nMo0 .tarjeta,body.nMo0 .preset{border-color:#414753}
-body.nMo0 .toast,body.nMo0 .viejo-banner{background-color:#DFE2EA}
-body.nMo0 .toast,body.nMo0 .viejo-banner{color:#2E3036}
+body.nMo0 .toast,body.nMo0 .viejo-banner,body.nMo0 .alerta-neutra{background-color:#DFE2EA}
+body.nMo0 .toast,body.nMo0 .viejo-banner,body.nMo0 .alerta-neutra{color:#2E3036}
 body.nMo0 .paso,body.nMo0 .deslizador{background-color:#414753}
 body.nMo0 .tarjeta{background-color:#191C21}
 body.nMo0 .graf-rejilla{stroke:#414753}
@@ -36,8 +36,8 @@ body.nIo0 .asa,body.nIo0 .sw-bola{background-color:#8E8E93}
 body.nIo0 .chip-outline,body.nIo0 .seg,body.nIo0 .campo input,body.nIo0 .campo select,body.nIo0 .sw-pista{border-color:#8E8E93}
 body.nIo0 .sw-pista{background-color:#39393D}
 body.nIo0 .item{border-color:#48484A}
-body.nIo0 .toast,body.nIo0 .viejo-banner{background-color:#E5E5EA}
-body.nIo0 .toast,body.nIo0 .viejo-banner{color:#000000}
+body.nIo0 .toast,body.nIo0 .viejo-banner,body.nIo0 .alerta-neutra{background-color:#E5E5EA}
+body.nIo0 .toast,body.nIo0 .viejo-banner,body.nIo0 .alerta-neutra{color:#000000}
 body.nIo0 .paso,body.nIo0 .deslizador{background-color:#38383A}
 body.nIo0 .tarjeta,body.nIo0 .preset{border-color:#38383A}
 body.nIo0 .graf-rejilla{stroke:#38383A}
@@ -379,9 +379,9 @@ body.tVo0:not(.puntero) button:focus,body.tVo0:not(.puntero) input:focus,body.tV
 body.tVo0 .gauge .r-ub,body.tVo0 .gauge .r-b,body.tVo0 .gauge .r-ok,body.tVo0 .gauge .r-a,body.tVo0 .gauge .r-ua{fill:#AEB1B8;stroke:#AEB1B8}
 body.nMo1,body.nMo1 .card,body.nMo1 .dialogo,body.nMo1 .seccion,body.nMo1 .icon-btn,body.nMo1 .campo input,body.nMo1 .campo select,body.nMo1 .campo-et,body.nMo1 .sw-pista,body.nMo1 .stat,body.nMo1 .tarjeta,body.nMo1 .resultado.error,body.nMo1 .resultado.ok,body.nMo1 .resultado.info{background-color:#000000}
 body.nMo1,body.nMo1 .card-tit,body.nMo1 .dialogo,body.nMo1 .icon-btn,body.nMo1 .tenue,body.nMo1 .supporting,body.nMo1 .chip-outline,body.nMo1 .seg,body.nMo1 .campo input,body.nMo1 .campo select,body.nMo1 .campo-et,body.nMo1 .item,body.nMo1 .item-ico,body.nMo1 .resultado.error,body.nMo1 .resultado.ok,body.nMo1 .resultado.info{color:#FFFFFF}
-body.nMo1 .asa,body.nMo1 .sw-bola,body.nMo1 .toast,body.nMo1 .viejo-banner,body.nMo1 .paso,body.nMo1 .deslizador{background-color:#FFFFFF}
+body.nMo1 .asa,body.nMo1 .sw-bola,body.nMo1 .toast,body.nMo1 .viejo-banner,body.nMo1 .paso,body.nMo1 .deslizador,body.nMo1 .alerta-neutra{background-color:#FFFFFF}
 body.nMo1 .chip-outline,body.nMo1 .seg,body.nMo1 .campo input,body.nMo1 .campo select,body.nMo1 .sw-pista,body.nMo1 .item,body.nMo1 .tarjeta,body.nMo1 .muestra.on,body.nMo1 .preset{border-color:#FFFFFF}
-body.nMo1 .toast,body.nMo1 .viejo-banner{color:#000000}
+body.nMo1 .toast,body.nMo1 .viejo-banner,body.nMo1 .alerta-neutra{color:#000000}
 body.nMo1 .graf-rejilla,body.nMo1 .graf-linea{stroke:#FFFFFF}
 body.nMo1 .graf-eje,body.nMo1 .gauge-et,body.nMo1 .gauge-marca{fill:#FFFFFF}
 body.nMo1 .gauge-marca{stroke:#000000}
@@ -390,9 +390,9 @@ body.nMo1 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3
 body.nMo1:not(.puntero) button:focus,body.nMo1:not(.puntero) input:focus,body.nMo1:not(.puntero) select:focus{outline:4px solid #FFFFFF}
 body.nIo1,body.nIo1 .card,body.nIo1 .dialogo,body.nIo1 .seccion,body.nIo1 .icon-btn,body.nIo1 .campo input,body.nIo1 .campo select,body.nIo1 .campo-et,body.nIo1 .sw-pista,body.nIo1 .stat,body.nIo1 .tarjeta,body.nIo1 .resultado.error,body.nIo1 .resultado.ok,body.nIo1 .resultado.info{background-color:#000000}
 body.nIo1,body.nIo1 .card-tit,body.nIo1 .dialogo,body.nIo1 .icon-btn,body.nIo1 .tenue,body.nIo1 .supporting,body.nIo1 .chip-outline,body.nIo1 .seg,body.nIo1 .campo input,body.nIo1 .campo select,body.nIo1 .campo-et,body.nIo1 .item,body.nIo1 .item-ico,body.nIo1 .resultado.error,body.nIo1 .resultado.ok,body.nIo1 .resultado.info{color:#FFFFFF}
-body.nIo1 .asa,body.nIo1 .sw-bola,body.nIo1 .toast,body.nIo1 .viejo-banner,body.nIo1 .paso,body.nIo1 .deslizador{background-color:#FFFFFF}
+body.nIo1 .asa,body.nIo1 .sw-bola,body.nIo1 .toast,body.nIo1 .viejo-banner,body.nIo1 .paso,body.nIo1 .deslizador,body.nIo1 .alerta-neutra{background-color:#FFFFFF}
 body.nIo1 .chip-outline,body.nIo1 .seg,body.nIo1 .campo input,body.nIo1 .campo select,body.nIo1 .sw-pista,body.nIo1 .item,body.nIo1 .tarjeta,body.nIo1 .muestra.on,body.nIo1 .preset{border-color:#FFFFFF}
-body.nIo1 .toast,body.nIo1 .viejo-banner{color:#000000}
+body.nIo1 .toast,body.nIo1 .viejo-banner,body.nIo1 .alerta-neutra{color:#000000}
 body.nIo1 .graf-rejilla,body.nIo1 .graf-linea{stroke:#FFFFFF}
 body.nIo1 .graf-eje,body.nIo1 .gauge-et,body.nIo1 .gauge-marca{fill:#FFFFFF}
 body.nIo1 .gauge-marca{stroke:#000000}
@@ -614,8 +614,8 @@ body.nMc0 .asa,body.nMc0 .sw-bola{background-color:#717784}
 body.nMc0 .chip-outline,body.nMc0 .seg,body.nMc0 .campo input,body.nMc0 .campo select,body.nMc0 .sw-pista{border-color:#717784}
 body.nMc0 .campo input,body.nMc0 .campo select,body.nMc0 .campo-et,body.nMc0 .tarjeta{background-color:#F0F4FB}
 body.nMc0 .item,body.nMc0 .tarjeta,body.nMc0 .preset{border-color:#C0C7D5}
-body.nMc0 .toast,body.nMc0 .viejo-banner{background-color:#2E3036}
-body.nMc0 .toast,body.nMc0 .viejo-banner{color:#EDF1F8}
+body.nMc0 .toast,body.nMc0 .viejo-banner,body.nMc0 .alerta-neutra{background-color:#2E3036}
+body.nMc0 .toast,body.nMc0 .viejo-banner,body.nMc0 .alerta-neutra{color:#EDF1F8}
 body.nMc0 .paso,body.nMc0 .deslizador{background-color:#C0C7D5}
 body.nMc0 .graf-rejilla{stroke:#C0C7D5}
 body.nMc0 .graf-eje,body.nMc0 .gauge-et{fill:#414753}
@@ -641,8 +641,8 @@ body.nIc0 .asa,body.nIc0 .sw-bola{background-color:#8A8A8E}
 body.nIc0 .chip-outline,body.nIc0 .seg,body.nIc0 .campo input,body.nIc0 .campo select,body.nIc0 .sw-pista{border-color:#8A8A8E}
 body.nIc0 .sw-pista{background-color:#E9E9EA}
 body.nIc0 .item{border-color:#C6C6C8}
-body.nIc0 .toast,body.nIc0 .viejo-banner{background-color:#1C1C1E}
-body.nIc0 .toast,body.nIc0 .viejo-banner{color:#FFFFFF}
+body.nIc0 .toast,body.nIc0 .viejo-banner,body.nIc0 .alerta-neutra{background-color:#1C1C1E}
+body.nIc0 .toast,body.nIc0 .viejo-banner,body.nIc0 .alerta-neutra{color:#FFFFFF}
 body.nIc0 .paso,body.nIc0 .deslizador{background-color:#D1D1D6}
 body.nIc0 .tarjeta,body.nIc0 .preset{border-color:#D1D1D6}
 body.nIc0 .graf-rejilla{stroke:#D1D1D6}
@@ -970,9 +970,9 @@ body.tVc0:not(.puntero) button:focus,body.tVc0:not(.puntero) input:focus,body.tV
 body.tVc0 .gauge .r-ub,body.tVc0 .gauge .r-b,body.tVc0 .gauge .r-ok,body.tVc0 .gauge .r-a,body.tVc0 .gauge .r-ua{fill:#797C83;stroke:#797C83}
 body.nMc1,body.nMc1 .card,body.nMc1 .dialogo,body.nMc1 .seccion,body.nMc1 .icon-btn,body.nMc1 .campo input,body.nMc1 .campo select,body.nMc1 .campo-et,body.nMc1 .sw-pista,body.nMc1 .stat,body.nMc1 .tarjeta,body.nMc1 .resultado.error,body.nMc1 .resultado.ok,body.nMc1 .resultado.info{background-color:#FFFFFF}
 body.nMc1,body.nMc1 .card-tit,body.nMc1 .dialogo,body.nMc1 .icon-btn,body.nMc1 .tenue,body.nMc1 .supporting,body.nMc1 .chip-outline,body.nMc1 .seg,body.nMc1 .campo input,body.nMc1 .campo select,body.nMc1 .campo-et,body.nMc1 .item,body.nMc1 .item-ico,body.nMc1 .resultado.error,body.nMc1 .resultado.ok,body.nMc1 .resultado.info{color:#000000}
-body.nMc1 .asa,body.nMc1 .sw-bola,body.nMc1 .toast,body.nMc1 .viejo-banner,body.nMc1 .paso,body.nMc1 .deslizador{background-color:#000000}
+body.nMc1 .asa,body.nMc1 .sw-bola,body.nMc1 .toast,body.nMc1 .viejo-banner,body.nMc1 .paso,body.nMc1 .deslizador,body.nMc1 .alerta-neutra{background-color:#000000}
 body.nMc1 .chip-outline,body.nMc1 .seg,body.nMc1 .campo input,body.nMc1 .campo select,body.nMc1 .sw-pista,body.nMc1 .item,body.nMc1 .tarjeta,body.nMc1 .muestra.on,body.nMc1 .preset{border-color:#000000}
-body.nMc1 .toast,body.nMc1 .viejo-banner{color:#FFFFFF}
+body.nMc1 .toast,body.nMc1 .viejo-banner,body.nMc1 .alerta-neutra{color:#FFFFFF}
 body.nMc1 .graf-rejilla,body.nMc1 .graf-linea{stroke:#000000}
 body.nMc1 .graf-eje,body.nMc1 .gauge-et,body.nMc1 .gauge-marca{fill:#000000}
 body.nMc1 .gauge-marca{stroke:#FFFFFF}
@@ -981,9 +981,9 @@ body.nMc1 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3
 body.nMc1:not(.puntero) button:focus,body.nMc1:not(.puntero) input:focus,body.nMc1:not(.puntero) select:focus{outline:4px solid #000000}
 body.nIc1,body.nIc1 .card,body.nIc1 .dialogo,body.nIc1 .seccion,body.nIc1 .icon-btn,body.nIc1 .campo input,body.nIc1 .campo select,body.nIc1 .campo-et,body.nIc1 .sw-pista,body.nIc1 .stat,body.nIc1 .tarjeta,body.nIc1 .resultado.error,body.nIc1 .resultado.ok,body.nIc1 .resultado.info{background-color:#FFFFFF}
 body.nIc1,body.nIc1 .card-tit,body.nIc1 .dialogo,body.nIc1 .icon-btn,body.nIc1 .tenue,body.nIc1 .supporting,body.nIc1 .chip-outline,body.nIc1 .seg,body.nIc1 .campo input,body.nIc1 .campo select,body.nIc1 .campo-et,body.nIc1 .item,body.nIc1 .item-ico,body.nIc1 .resultado.error,body.nIc1 .resultado.ok,body.nIc1 .resultado.info{color:#000000}
-body.nIc1 .asa,body.nIc1 .sw-bola,body.nIc1 .toast,body.nIc1 .viejo-banner,body.nIc1 .paso,body.nIc1 .deslizador{background-color:#000000}
+body.nIc1 .asa,body.nIc1 .sw-bola,body.nIc1 .toast,body.nIc1 .viejo-banner,body.nIc1 .paso,body.nIc1 .deslizador,body.nIc1 .alerta-neutra{background-color:#000000}
 body.nIc1 .chip-outline,body.nIc1 .seg,body.nIc1 .campo input,body.nIc1 .campo select,body.nIc1 .sw-pista,body.nIc1 .item,body.nIc1 .tarjeta,body.nIc1 .muestra.on,body.nIc1 .preset{border-color:#000000}
-body.nIc1 .toast,body.nIc1 .viejo-banner{color:#FFFFFF}
+body.nIc1 .toast,body.nIc1 .viejo-banner,body.nIc1 .alerta-neutra{color:#FFFFFF}
 body.nIc1 .graf-rejilla,body.nIc1 .graf-linea{stroke:#000000}
 body.nIc1 .graf-eje,body.nIc1 .gauge-et,body.nIc1 .gauge-marca{fill:#000000}
 body.nIc1 .gauge-marca{stroke:#FFFFFF}

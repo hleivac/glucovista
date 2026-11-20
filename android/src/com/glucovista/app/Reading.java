@@ -28,6 +28,20 @@ public final class Reading {
     public boolean cached;
     public final List<long[]> history = new ArrayList<long[]>();  // {t, v}
 
+    /** Rango físico aceptado (mg/dL). */
+    public static final int MIN_MGDL = 10, MAX_MGDL = 700;
+    /** Tolerancia de reloj: una lectura más de 10 min en el futuro no es confiable. */
+    public static final long FUTURO_MAX_S = 600;
+
+    /** true solo si v es un número finito dentro del rango físico (comparación en positivo: NaN da false). */
+    public static boolean mgdlValido(Double v) {
+        return v != null && v >= MIN_MGDL && v <= MAX_MGDL;
+    }
+
+    public static boolean mgdlValido(Integer v) {
+        return v != null && v >= MIN_MGDL && v <= MAX_MGDL;
+    }
+
     public static Reading failure(String source, String msg, long now) {
         Reading r = new Reading();
         r.ok = false;
@@ -49,16 +63,16 @@ public final class Reading {
     public Integer ageMinutes(long nowSec) {
         if (time == null) return null;
         long d = nowSec - time;
-        if (d < -600) return null;  // más de 10 min en el futuro: hora no confiable
+        if (d < -FUTURO_MAX_S) return null;  // más de 10 min en el futuro: hora no confiable
         if (d < 0) d = 0;
         return (int) (d / 60);
     }
 
     /** Regla 1 y 2: vigente solo si hay valor, hay hora legible y no supera N minutos. */
     public boolean isFresh(long nowSec, int staleMin) {
-        if (mgdl == null || time == null) return false;
+        if (!mgdlValido(mgdl) || time == null) return false;
         long d = nowSec - time;
-        if (d < -600) return false;
+        if (d < -FUTURO_MAX_S) return false;
         return d <= staleMin * 60L;
     }
 
@@ -71,8 +85,9 @@ public final class Reading {
 
     public Map<String, Object> toMap(long nowSec, int staleMin) {
         Map<String, Object> m = Json.map();
-        m.put("ok", ok);
-        m.put("mgdl", mgdl);
+        Integer v = mgdlValido(mgdl) ? mgdl : null;   // un valor fuera de rango nunca llega a la interfaz
+        m.put("ok", ok && v != null);
+        m.put("mgdl", v);
         m.put("trend", trend);
         m.put("arrow", Trend.arrow(trend));
         m.put("trendText", Trend.label(trend));
@@ -91,7 +106,7 @@ public final class Reading {
             h.add(pt);
         }
         m.put("history", h);
-        m.put("error", error);
+        m.put("error", (ok && v == null && error == null) ? "La lectura recibida no es válida." : error);
         m.put("fetchedAt", fetchedAt);
         m.put("cached", cached);
         return m;
@@ -109,7 +124,7 @@ public final class Reading {
         List<long[]> out = new ArrayList<long[]>();
         long lastT = Long.MIN_VALUE;
         for (long[] p : history) {
-            if (p[1] < 10 || p[1] > 700) continue;
+            if (!(p[1] >= MIN_MGDL && p[1] <= MAX_MGDL)) continue;
             if (p[0] == lastT) { out.set(out.size() - 1, p); continue; }
             out.add(p);
             lastT = p[0];
@@ -120,14 +135,14 @@ public final class Reading {
 
     /** mg/dL desde un objeto de medición (ValueInMgPerDl preferido; Value en mmol/L si es < 35). */
     public static Integer mgdlFrom(Map<String, Object> meas) {
-        Double v = Json.num(meas, "ValueInMgPerDl");
-        if (v == null || v <= 0) {
+        Double v = Json.num(meas, "ValueInMgPerDl");          // num() ya descarta NaN/Infinity
+        if (v == null || !(v > 0)) {
             Double raw = Json.num(meas, "Value");
-            if (raw == null || raw <= 0) return null;
+            if (raw == null || !(raw > 0)) return null;
             v = raw < 35 ? raw * 18.0182 : raw;
         }
         long r = Math.round(v);
-        if (r < 10 || r > 700) return null;
+        if (!(r >= MIN_MGDL && r <= MAX_MGDL)) return null;
         return (int) r;
     }
 }

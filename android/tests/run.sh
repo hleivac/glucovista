@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 OUT=$(mktemp -d)
-CORE="Json Trend LluTime Reading KeyValue Transport GlucoException HttpTransport Hash Settings LibreLinkUp Nightscout Demo DataClient Ranges MiniPolicy StartPolicy Tonal GlucoseViewScheme Apariencia"
+CORE="Json Trend LluTime Reading KeyValue Transport GlucoException HttpTransport Hash RedSegura Settings LibreLinkUp Nightscout Demo DataClient Ranges MiniPolicy StartPolicy Tonal GlucoseViewScheme Apariencia SecretBox SecretKeyValue AlertEngine ToneSynth"
 FILES=""
 for c in $CORE; do FILES="$FILES src/com/glucovista/app/$c.java"; done
 javac -encoding UTF-8 --release 8 -Xlint:-options -d "$OUT" $FILES tests/CoreTest.java

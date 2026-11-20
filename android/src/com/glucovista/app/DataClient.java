@@ -15,6 +15,8 @@ public final class DataClient {
 
     public static final long CACHE_S = 45;
     public static final long FORCE_MIN_S = 15;
+    /** Plazo total de una consulta completa (LibreLinkUp puede necesitar varias peticiones). */
+    public static final int PLAZO_CONSULTA_MS = 25000;
 
     private final Transport http;
     private final KeyValue sessionStore;
@@ -78,6 +80,14 @@ public final class DataClient {
         return r.copy();
     }
 
+    /** Olvida caché y última lectura (al cambiar de cuenta o de fuente). */
+    public synchronized void olvidar() {
+        cache = null;
+        cacheKey = null;
+        lastGood = null;
+        lastGoodKey = null;
+    }
+
     public synchronized void invalidate() {
         cache = null;
         cacheKey = null;
@@ -91,8 +101,8 @@ public final class DataClient {
             if (missing != null) throw new GlucoException(missing);
             realFetches++;
             if ("demo".equals(src)) r = Demo.generate(cfg.demoScenario, now);
-            else if ("llu".equals(src)) r = new LibreLinkUp(http, sessionStore).fetch(cfg, now, zoneOf(cfg));
-            else r = new Nightscout(http).fetch(cfg, now);
+            else if ("llu".equals(src)) r = new LibreLinkUp(conPlazo(http), sessionStore).fetch(cfg, now, zoneOf(cfg));
+            else r = new Nightscout(conPlazo(http)).fetch(cfg, now);
         } catch (GlucoException e) {
             r = Reading.failure(src, e.getMessage(), now);
         } catch (java.net.UnknownHostException e) {
@@ -103,11 +113,24 @@ public final class DataClient {
             r = Reading.failure(src, "No se pudo establecer una conexión segura (certificado).", now);
         } catch (IOException e) {
             r = Reading.failure(src, "Error de red. Se reintentará.", now);
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {                  // incluye Error (StackOverflowError, OutOfMemoryError): nunca cerrar la app
             r = Reading.failure(src, "Error inesperado al leer los datos.", now);
         }
         if (r.ok && cfg.patientName.length() > 0) r.patient = cfg.patientName;
         return r;
+    }
+
+    /** Envuelve el transporte con un plazo común para todas las peticiones de esta consulta. */
+    static Transport conPlazo(final Transport base) {
+        final long fin = System.currentTimeMillis() + PLAZO_CONSULTA_MS;
+        return new Transport() {
+            @Override public Response send(String m, String u, java.util.Map<String, String> h, String b) throws IOException {
+                long resta = fin - System.currentTimeMillis();
+                if (resta <= 0) throw new java.net.SocketTimeoutException("Plazo de la consulta agotado");
+                if (base instanceof HttpTransport) return ((HttpTransport) base).send(m, u, h, b, (int) Math.min(resta, HttpTransport.TOTAL_MS));
+                return base.send(m, u, h, b);
+            }
+        };
     }
 
     static TimeZone zoneOf(Settings cfg) {

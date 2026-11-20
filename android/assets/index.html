@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0F1412">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; manifest-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,6 +44,8 @@
   <symbol id="i-r-ua" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-paleta" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.2-1.6-1.2-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/></symbol>
   <symbol id="i-contraste" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4M3.5 9a8 8 0 0 1 2.5-5M20.5 9A8 8 0 0 0 18 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-silencio" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2h-15M10 20.5h4M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-luna" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -67,6 +70,16 @@
         <div class="edad-compacta" id="edadCompacta"></div>
         <div class="viejo-banner" id="avisoViejo" role="alert"><strong id="avisoViejoTit">Sin datos recientes</strong><span id="avisoViejoTxt"></span></div>
       </section>
+      <div class="alerta" id="alerta" role="alert" hidden>
+        <svg class="alerta-ico"><use id="alertaIco" xlink:href="#i-campana"/></svg>
+        <div class="alerta-txt"><strong id="alertaTit"></strong><span id="alertaMsg"></span></div>
+        <div class="alerta-btns" id="alertaBtns">
+          <button class="btn btn-grande" id="btnSil30" type="button">Silenciar 30 min</button>
+          <button class="btn btn-chico" id="btnSil15" type="button">15 min</button>
+          <button class="btn btn-chico" id="btnSil60" type="button">60 min</button>
+          <button class="btn btn-grande" id="btnReanudar" type="button" hidden>Reanudar alertas</button>
+        </div>
+      </div>
       <div class="chips" id="chips">
         <span class="chip chip-rango" id="rangoChip"><svg class="ico-chip ico-rango"><use id="rangoIco" xlink:href="#i-r-ok"/></svg><span id="rango"></span></span>
         <span class="chip chip-tonal" id="edadChip"><svg class="ico-chip"><use xlink:href="#i-reloj"/></svg><span id="edad"></span></span>
@@ -131,6 +144,7 @@
       <button class="item" type="button" data-accion="grafico"><svg class="item-ico"><use xlink:href="#i-graf"/></svg><span class="item-txt"><span class="item-tit">Gráfico</span><span class="supporting">Últimas horas y estadísticas</span></span></button>
       <button class="item" type="button" data-accion="ajustes"><svg class="item-ico"><use xlink:href="#i-ajustes"/></svg><span class="item-txt"><span class="item-tit">Ajustes</span><span class="supporting">Fuente, rangos, pantalla</span></span></button>
       <button class="item" type="button" data-accion="apariencia"><svg class="item-ico"><use xlink:href="#i-paleta"/></svg><span class="item-txt"><span class="item-tit">Apariencia</span><span class="supporting" id="apSub">Estilo, modo, colores y tamaño</span></span></button>
+      <button class="item" type="button" data-accion="alertas"><svg class="item-ico"><use xlink:href="#i-campana"/></svg><span class="item-txt"><span class="item-tit">Alertas</span><span class="supporting" id="alSub">Sonidos para baja, alta y sin datos</span></span></button>
       <button class="item" type="button" data-accion="mini" id="itemMini"><svg class="item-ico"><use xlink:href="#i-mini"/></svg><span class="item-txt"><span class="item-tit">Modo miniatura</span><span class="supporting" id="miniSub"></span></span></button>
       <button class="item" type="button" data-accion="notif" id="itemNotif" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-notif"/></svg><span class="item-txt"><span class="item-tit">Glucosa en la barra</span><span class="supporting" id="notifSub"></span></span><span class="sw" id="swNotif"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item" type="button" data-accion="escenario" id="itemEscenario"><svg class="item-ico"><use xlink:href="#i-demo"/></svg><span class="item-txt"><span class="item-tit">Escenario DEMO</span><span class="supporting" id="escSub"></span></span></button>
@@ -159,6 +173,10 @@
         <button type="button" class="seg" data-fuente="demo"><svg class="seg-check"><use xlink:href="#i-check"/></svg>DEMO</button>
       </div>
       <div class="campos" id="ajCampos"></div>
+      <div class="olvidar" id="ajOlvidar">
+        <p class="ayuda tenue">Borra de este equipo el correo, la contraseña, el token y la sesión guardados.</p>
+        <button class="btn btn-tonal" id="btnOlvidar" type="button">Olvidar cuenta</button>
+      </div>
     </div>
     <div class="seccion">
       <div class="seccion-tit">Pantalla</div>
@@ -167,6 +185,7 @@
       </div>
       <div class="desl"><div class="desl-cab"><span>Considerar el dato viejo después de</span><span class="desl-valor" id="vViejo"></span></div><input type="range" class="deslizador" id="ajViejo" min="1" max="60" step="1" data-sufijo=" min"></div>
       <button class="item" type="button" id="ajApariencia"><svg class="item-ico"><use xlink:href="#i-paleta"/></svg><span class="item-txt"><span class="item-tit">Apariencia</span><span class="supporting">Estilo, modo claro/oscuro, colores, tamaño y unidades</span></span></button>
+      <button class="item" type="button" id="ajAlertas"><svg class="item-ico"><use xlink:href="#i-campana"/></svg><span class="item-txt"><span class="item-tit">Alertas</span><span class="supporting">Tipos, sonidos, repetición y horario de silencio</span></span></button>
       <button class="item item-sw" type="button" id="ajBurn" role="switch" aria-checked="true"><svg class="item-ico"><use xlink:href="#i-pantalla"/></svg><span class="item-txt"><span class="item-tit">Protección contra pantalla quemada</span><span class="supporting">Mueve el contenido unos píxeles cada pocos minutos</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item item-sw" type="button" id="ajBoot" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Abrir GlucoVista al encender el equipo</span><span class="supporting" id="ajBootSub"></span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
     </div>
@@ -295,6 +314,48 @@
     <div class="acciones">
       <button class="btn btn-text" type="button" data-cerrar>Cancelar</button>
       <button class="btn btn-filled" id="btnAplicarCod" type="button">Aplicar</button>
+    </div>
+  </section>
+
+  <section class="dialogo ancho" id="dlgAlertas" role="dialog" aria-labelledby="tAlertas" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tAlertas">Alertas</h1>
+    <div class="resultado info"><b>Las alertas son secundarias.</b> Pueden fallar o llegar tarde por la red, la batería o el sistema. No reemplazan las alarmas oficiales del sensor ni de su app.</div>
+    <div class="seccion"><div class="seccion-tit">Cuándo avisar</div><div id="alTipos"></div></div>
+    <div class="seccion">
+      <div class="seccion-tit">Sonido</div>
+      <div class="desl"><div class="desl-cab"><span>Volumen de las alertas</span><span class="desl-valor" id="vVol"></span></div><input type="range" class="deslizador" id="alVol" min="0" max="100" step="5" data-sufijo=" %"></div>
+      <p class="ayuda tenue">Suenan por el canal de alarma del equipo: se oyen aunque el teléfono esté en silencio, y respetan el volumen de alarma que elijas en el sistema.</p>
+      <div id="alSistema" hidden>
+        <button class="item" type="button" id="alElegir"><svg class="item-ico"><use xlink:href="#i-notif"/></svg><span class="item-txt"><span class="item-tit">Sonido del sistema</span><span class="supporting" id="alSistemaSub">Elegir uno para usar con «Sonido del sistema»</span></span></button>
+      </div>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Horario de silencio</div>
+      <button class="item item-sw" type="button" id="alQuiet" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-luna"/></svg><span class="item-txt"><span class="item-tit">Silenciar de noche</span><span class="supporting">Calla las alertas en este horario, salvo la urgente baja, que suena siempre</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+      <div class="fila-2" id="alQuietHoras">
+        <label class="campo"><span class="campo-et">Desde</span><select id="alDesde"></select></label>
+        <label class="campo"><span class="campo-et">Hasta</span><select id="alHasta"></select></label>
+      </div>
+    </div>
+    <div class="seccion" id="alPantallaSec">
+      <div class="seccion-tit">Teléfono con la pantalla apagada</div>
+      <button class="item item-sw" type="button" id="alPantalla" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Alertas con la pantalla apagada</span><span class="supporting">Consulta cada unos 5 minutos aunque la pantalla esté apagada. Gasta más batería, y Android puede retrasar las consultas cuando el teléfono está en reposo. Necesita la «Glucosa en la barra» activada.</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+    </div>
+    <div class="resultado" id="alResultado" hidden></div>
+    <div class="acciones">
+      <button class="btn btn-text" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-filled" id="btnGuardarAl" type="button">Guardar</button>
+    </div>
+  </section>
+
+  <section class="dialogo" id="dlgClave" role="dialog" aria-labelledby="tClave" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tClave">Vuelve a escribir la contraseña</h1>
+    <p>La contraseña guardada no se pudo recuperar: el almacén de claves del equipo se reinició (por ejemplo, tras restaurar el teléfono o cambiar el bloqueo de pantalla). Por seguridad se borró y hay que escribirla de nuevo.</p>
+    <div class="acciones">
+      <button class="btn btn-text" type="button" data-cerrar>Más tarde</button>
+      <button class="btn btn-filled" id="btnIrAjustes" type="button">Ir a Ajustes</button>
     </div>
   </section>
 

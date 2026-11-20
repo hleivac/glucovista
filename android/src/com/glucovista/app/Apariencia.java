@@ -32,6 +32,21 @@ public final class Apariencia {
         return estado == Ranges.STALE ? NEUTRA : semillas(s)[estado];
     }
 
+    /** Forma canónica "#RRGGBB,#RRGGBB,..." (sin espacios, mayúsculas) o null si no es válida. */
+    public static String normalizarColores(String txt) {
+        int[] c = parseColores(txt);
+        if (c == null) return null;
+        StringBuilder b = new StringBuilder(39);
+        for (int i = 0; i < 5; i++) {
+            if (i > 0) b.append(',');
+            String h = Integer.toHexString(c[i] & 0xFFFFFF).toUpperCase();
+            b.append('#');
+            for (int k = h.length(); k < 6; k++) b.append('0');
+            b.append(h);
+        }
+        return b.toString();
+    }
+
     /** "#RRGGBB,#RRGGBB,..." (5 colores) -> ARGB, o null si no es válido. */
     public static int[] parseColores(String txt) {
         if (txt == null) return null;
