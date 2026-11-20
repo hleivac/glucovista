@@ -23,7 +23,7 @@ TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.1.0"}
+ACEPTADO = {"avisoAceptado": "2.2.0"}
 
 problemas = []
 errores_js = []
@@ -189,7 +189,7 @@ def main():
         foco2 = pg.evaluate("document.activeElement.dataset.accion")
         pg.keyboard.press("ArrowRight")
         foco3 = pg.evaluate("document.activeElement.dataset.accion")
-        verificar(foco1 == "grafico" and foco2 == "mini" and foco3 == "notif" or foco3 == "escenario",
+        verificar(foco1 == "grafico" and foco2 == "apariencia" and foco3 == "mini",
                   f"navegación con flechas inesperada: {foco1} -> {foco2} -> {foco3}")
         pg.keyboard.press("ArrowUp")
         foto(pg, "30-menu", revisar=False)
@@ -297,6 +297,138 @@ def main():
             foto(pg, nombre)
             ctx.close()
 
+        # 7) Personalización: estilos, modos, alto contraste, paletas, unidades y tamaños (TV)
+        variantes = [
+            ("70-material-claro", {"appearanceMode": "claro"}, "rango"),
+            ("71-iphone-oscuro", {"style": "ios"}, "alta"),
+            ("72-iphone-claro", {"style": "ios", "appearanceMode": "claro"}, "baja"),
+            ("73-alto-contraste", {"highContrast": True, "numberSize": "grande"}, "urgbaja"),
+            ("74-alto-contraste-claro", {"highContrast": True, "appearanceMode": "claro"}, "rango"),
+            ("75-alto-contraste-sin-datos", {"highContrast": True}, "sindatos"),
+            ("76-daltonismo", {"palette": "daltonismo"}, "rango"),
+            ("77-daltonismo-baja", {"palette": "daltonismo"}, "baja"),
+            ("78-personalizada", {"palette": "personalizada", "customColors": "#FF0000,#FF8800,#0072B2,#F0E442,#CC79A7"}, "rango"),
+            ("79-mmol", {"units": "mmol"}, "alta"),
+            ("80-numero-enorme", {"numberSize": "enorme"}, "urgalta"),
+            ("81-iphone-claro-sin-datos", {"style": "ios", "appearanceMode": "claro"}, "sindatos"),
+            ("82-pastel-claro", {"palette": "pastel", "appearanceMode": "claro"}, "alta"),
+        ]
+        for nombre, extra, esc in variantes:
+            ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario=esc, **extra), "ui": ACEPTADO}, nombre)
+            pg.wait_for_timeout(300)
+            clases = pg.evaluate("document.body.className")
+            if extra.get("style") == "ios":
+                verificar("e-ios" in clases, f"{nombre}: falta el estilo iPhone ({clases})")
+            if extra.get("appearanceMode") == "claro":
+                verificar("claro" in clases.split(), f"{nombre}: no está en modo claro")
+            if extra.get("highContrast"):
+                verificar(" ac" in " " + clases, f"{nombre}: no aplica alto contraste")
+                verificar(pg.evaluate("getComputedStyle(document.getElementById('hero')).borderTopWidth") == "6px", f"{nombre}: el héroe no tiene borde grueso")
+            if extra.get("palette") in ("daltonismo",) or extra.get("highContrast"):
+                if esc != "sindatos":
+                    verificar(pg.is_visible(".ico-rango"), f"{nombre}: falta el ícono del rango")
+            if extra.get("units") == "mmol":
+                verificar(pg.inner_text("#valor") == "11,9" and pg.inner_text("#unidad") == "mmol/L", f"{nombre}: unidades: {pg.inner_text('#valor')}")
+            if extra.get("palette") == "personalizada":
+                verificar(pg.evaluate("!!document.getElementById('temaPers') && document.getElementById('temaPers').textContent.length > 1000"), f"{nombre}: no se generó el CSS de la paleta propia")
+                bg = pg.evaluate("getComputedStyle(document.getElementById('hero')).backgroundColor")
+                verificar(bg not in ("rgba(0, 0, 0, 0)", "transparent"), f"{nombre}: la paleta propia no colorea el héroe ({bg})")
+            foto(pg, nombre)
+            ctx.close()
+
+        # Pantalla de Apariencia, vista previa, temas predefinidos, paleta propia, exportar/importar
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO}, "apariencia")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="apariencia"]')
+        pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#dlgApariencia"), "no abre Apariencia")
+        foto(pg, "83-apariencia", revisar=False)
+        pg.click('#presets [data-preset="3"]')      # iPhone claro
+        pg.wait_for_timeout(200)
+        clases = pg.evaluate("document.body.className")
+        verificar("e-ios" in clases and "claro" in clases.split(), f"vista previa del tema predefinido: {clases}")
+        verificar(pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig()).style") == "material", "la vista previa no debe guardar sola")
+        foto(pg, "84-apariencia-vista-previa-iphone-claro", revisar=False)
+        pg.click('#segPaleta [data-paleta="personalizada"]')
+        pg.wait_for_timeout(150)
+        pg.fill('.pers-hex[data-i="2"]', "#F4F4F4")
+        pg.wait_for_timeout(150)
+        verificar("contraste" in pg.inner_text("#avisoPers2").lower(), "no avisa del poco contraste de un color propio: " + pg.inner_text("#avisoPers2"))
+        pg.click('#apPers .muestra[data-i="1"][data-color="#FF4D6A"]')
+        pg.wait_for_timeout(150)
+        verificar("parece" in pg.inner_text("#avisoPers1").lower(), "no avisa de colores parecidos")
+        pg.evaluate("document.getElementById('toast').hidden = true; document.querySelector('#segPaleta').scrollIntoView()")
+        foto(pg, "85-apariencia-paleta-propia", revisar=False)
+        codigo = pg.input_value("#apCodigo")
+        verificar(codigo.startswith("GV1-IC") and len(codigo) < 50, f"código del tema: {codigo}")
+        pg.click("#btnGuardarAp")
+        pg.wait_for_timeout(200)
+        c = pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig())")
+        verificar(c.get("style") == "ios" and c.get("palette") == "personalizada" and c.get("appearanceMode") == "claro", f"no se guardó la apariencia: {c.get('style')}, {c.get('palette')}")
+        foto(pg, "86-tema-guardado-ios-claro-propio")
+        ctx.close()
+        # Importar el código en "otro equipo"
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO}, "importar")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="apariencia"]')
+        pg.wait_for_timeout(150)
+        pg.click("#btnImportar")
+        pg.wait_for_timeout(150)
+        pg.fill("#impCodigo", "GV1-XXXX")
+        pg.click("#btnAplicarCod")
+        pg.wait_for_timeout(150)
+        verificar(pg.is_visible("#impResultado") and "formato" in pg.inner_text("#impResultado"), "no rechaza un código inválido")
+        foto(pg, "87-importar-tema-error", revisar=False)
+        pg.fill("#impCodigo", codigo)
+        pg.click("#btnAplicarCod")
+        pg.wait_for_timeout(250)
+        verificar(pg.is_visible("#dlgApariencia") and pg.input_value("#apCodigo") == codigo, "importar no aplica el tema en la vista previa")
+        pg.click("#btnGuardarAp")
+        pg.wait_for_timeout(200)
+        c2 = pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig())")
+        verificar(c2.get("customColors") == c.get("customColors") and c2.get("style") == "ios", "el tema importado no coincide con el exportado")
+        ctx.close()
+
+        # Unidades en Ajustes: deslizadores en mmol/L sin alterar los valores guardados
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, units="mmol"), "ui": ACEPTADO}, "mmol-ajustes")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="ajustes"]')
+        pg.wait_for_timeout(200)
+        verificar(pg.inner_text("#vUB") == "3,1" and "mmol/L" in pg.inner_text("#tRangos"), f"rangos en mmol/L: {pg.inner_text('#vUB')}")
+        pg.evaluate("document.getElementById('tRangos').scrollIntoView()")
+        foto(pg, "88-ajustes-rangos-mmol", revisar=False)
+        pg.click("#btnGuardar")
+        pg.wait_for_timeout(200)
+        c3 = pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig())")
+        verificar(c3.get("urgLow") == 55 and c3.get("low") == 70 and c3.get("high") == 180 and c3.get("urgHigh") == 250,
+                  f"guardar en mmol/L alteró los rangos: {c3.get('urgLow')} {c3.get('low')} {c3.get('high')} {c3.get('urgHigh')}")
+        ctx.close()
+
+        # Modo automático: sigue al sistema en Android 10+ y cambia en vivo
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, appearanceMode="auto"), "ui": ACEPTADO, "plat": {"sdk": 31, "systemDark": False}}, "auto")
+        pg.wait_for_timeout(300)
+        verificar("claro" in pg.evaluate("document.body.className").split(), "automático no sigue al sistema claro")
+        pg.evaluate("GV.nativeEvent('modo-sistema', true)")
+        verificar("claro" not in pg.evaluate("document.body.className").split(), "no cambia al modo oscuro del sistema en vivo")
+        ctx.close()
+
+        # Ventana flotante: render de prueba con los mismos colores que la app nativa
+        ctx = nav.new_context(viewport={"width": 1000, "height": 560}, device_scale_factor=1.5)
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: errores_js.append(f"ventana-flotante: {e}"))
+        pg.goto((RAIZ / "tests" / "ui" / "ventana-flotante.html").as_uri())
+        pg.wait_for_timeout(300)
+        verificar(pg.evaluate("document.querySelectorAll('canvas').length") == 12, "render de la ventana flotante incompleto")
+        pg.screenshot(path=str(SALIDA / "89-ventana-flotante-render.png"), full_page=True)
+        print("captura 89-ventana-flotante-render")
+        ctx.close()
+
         # 6) Teléfono (iPhone 13) vertical y horizontal, con notificación disponible
         iphone = dict(p.devices["iPhone 13"])
         iphone.pop("default_browser_type", None)
@@ -311,6 +443,24 @@ def main():
             pg.wait_for_timeout(300)
             foto(pg, nombre)
             ctx.close()
+        for nombre, extra, esc, horizontal in [("55-telefono-iphone-claro", {"style": "ios", "appearanceMode": "claro"}, "rango", False),
+                                               ("56-telefono-alto-contraste", {"highContrast": True}, "alta", False),
+                                               ("57-telefono-material-claro-mmol", {"appearanceMode": "claro", "units": "mmol"}, "baja", True)]:
+            c = dict(iphone)
+            if horizontal:
+                c["viewport"] = {"width": iphone["viewport"]["height"], "height": iphone["viewport"]["width"]}
+                c.pop("screen", None)
+            ctx, pg = pagina(nav, c, {"config": dict(DEMO, demoScenario=esc, **extra), "ui": ACEPTADO, "plat": telefono}, nombre)
+            pg.wait_for_timeout(300)
+            foto(pg, nombre)
+            ctx.close()
+        ctx, pg = pagina(nav, iphone, {"config": dict(DEMO, style="ios"), "ui": ACEPTADO, "plat": telefono}, "apariencia-tel")
+        pg.wait_for_timeout(300)
+        pg.click("#btnMenu")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="apariencia"]')
+        foto(pg, "58-telefono-apariencia-ios", revisar=False)
+        ctx.close()
         ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": telefono}, "menu-tel")
         pg.wait_for_timeout(300)
         pg.click("#btnMenu")

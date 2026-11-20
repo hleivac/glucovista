@@ -211,6 +211,14 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** configChanges incluye uiMode: si cambia el modo oscuro del sistema, se avisa a la interfaz. */
+    @Override
+    public void onConfigurationChanged(Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        Boolean osc = Gluco.sistemaOscuro(this);
+        js("window.GV&&GV.nativeEvent('modo-sistema'," + (osc == null ? "null" : osc.toString()) + ")");
+    }
+
     @Override
     public void onPictureInPictureModeChanged(boolean isInPip, Configuration cfg) {
         super.onPictureInPictureModeChanged(isInPip, cfg);

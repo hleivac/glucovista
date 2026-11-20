@@ -1,4 +1,4 @@
-# GlucoVista 2.1.0
+# GlucoVista 2.2.0
 
 GlucoVista convierte un **TV Android**, un **teléfono o tablet viejo** o una **placa ESP32 con pantalla** en una pantalla de glucosa para la casa, para no tener que comprar un monitor caro. Muestra la última lectura del sensor continuo de un familiar (FreeStyle Libre vía **LibreLinkUp**, o **Nightscout**) en grande, para verla desde el otro lado de la pieza.
 
@@ -15,7 +15,7 @@ Es un proyecto personal y gratuito, sin publicidad ni analítica. La app solo se
 
 | Equipo | Estado | Cómo |
 |---|---|---|
-| TV con Android TV / Google TV | ✅ | APK `builds/GlucoVista-2.1.0.apk` |
+| TV con Android TV / Google TV | ✅ | APK `builds/GlucoVista-2.2.0.apk` |
 | Teléfono o tablet Android (**5.0 o superior**) | ✅ | La misma APK |
 | ESP32 «Cheap Yellow Display» (ESP32-2432S028R) | ✅ | `esp32/bin/*.bin` |
 | iPhone / navegador | 🕓 Próximamente | ver más abajo |
@@ -52,6 +52,25 @@ Rangos por defecto (configurables): urgente baja ≤ 55 · baja < 70 · en rango
 
 (Estos son los colores semilla; la interfaz deriva de ellos sus tonos Material You. El ESP32 usa los mismos colores.)
 
+## Personalización (Menú → Apariencia)
+
+Todo se ve en **vista previa en vivo** antes de guardar (se puede previsualizar cada rango y el estado sin datos) y se guarda en el equipo. La ventana flotante y la notificación respetan la paleta, el modo claro/oscuro, el alto contraste y las unidades.
+
+- **Modo**: Oscuro, Claro o **Automático**. En Android 10 o superior, Automático sigue el modo oscuro del sistema y cambia en vivo. En Android 9 o anterior usa un horario: claro de 07:00 a 20:00, con horas editables.
+- **Estilo**: **Material You** (tarjetas tonales con el color dinámico del rango) o **iPhone (iOS)**: títulos grandes, listas agrupadas con separadores finos, interruptores verdes, control segmentado, hojas con asa y barras sólidas. Ambos tienen versión clara y oscura y usan las fuentes del sistema (no se descarga nada).
+- **Alto contraste** (se combina con cualquier estilo y modo): fondo negro o blanco puro, textos sin grises, bordes gruesos y foco aún más marcado; todos los textos superan 7:1. El dato viejo se sigue distinguiendo sin el rayado: tachado grueso, borde punteado y letrero.
+- **Colores de los rangos**:
+  - *Estándar*.
+  - *Daltonismo*: basada en Okabe-Ito, apta para deuteranopía, protanopía y tritanopía. Además muestra un ícono en el chip: ⌄⌄ urgente baja, ⌄ baja, ○ en rango, ⌃ alta, ⌃⌃ urgente alta.
+  - *Pastel*: colores suaves.
+  - *Propia*: un color por rango desde muestras o un código #RRGGBB. Avisa si un color tiene poco contraste con el fondo o se parece demasiado a otro rango, y ajusta solo el tono del texto y de las tarjetas para que siempre se lea.
+
+  El color dinámico de Material You se deriva de la paleta elegida.
+- **Temas predefinidos** (un toque): Noche Material, Día Material, iPhone oscuro, iPhone claro, Alto contraste, Daltonismo y Velador (pastel y pantalla muy atenuada).
+- **Compartir el tema**: un código corto (por ejemplo `GV1-MOE0AG-OU`) que copia estilo, modo, paleta (con los colores propios), contraste, tamaño y unidades a otro equipo. Antes de aplicarlo se revisa que esté completo y bien escrito.
+- **Tamaño del número**: Automático, Grande (quita la columna lateral) o Enorme. El número nunca toca la flecha.
+- **Unidades**: mg/dL o **mmol/L** (con un decimal y coma: 6,2). Los rangos se editan en la unidad elegida, pero se guardan en mg/dL sin perder exactitud.
+
 ## Fuentes de datos
 
 - **LibreLinkUp**: usa una **cuenta de seguidor** (la que recibe la invitación del paciente desde la app LibreLink), **no** la cuenta principal del paciente. Si LibreLinkUp pide aceptar términos nuevos, abre una vez la app oficial LibreLinkUp con esa cuenta y acéptalos. La región puede quedar en «Automática / Global».
@@ -70,7 +89,7 @@ GlucoVista consulta como máximo una vez por minuto.
 2. Desde un computador con [ADB](https://developer.android.com/tools/adb) en la misma red:
    ```bash
    adb connect IP_DEL_TV
-   adb install -r GlucoVista-2.1.0.apk
+   adb install -r GlucoVista-2.2.0.apk
    ```
    (También sirve copiar la APK a un pendrive e instalarla con un explorador de archivos.)
 3. GlucoVista aparece en el inicio del TV. Al abrirla por primera vez, acepta el aviso, elige la fuente y conecta la cuenta: la conexión se prueba antes de guardar.
@@ -117,7 +136,7 @@ La pantalla se mantiene encendida mientras GlucoVista está visible. En **Ajuste
 
 ## Teléfono o tablet Android
 
-1. Copia `GlucoVista-2.1.0.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
+1. Copia `GlucoVista-2.2.0.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
 2. La interfaz se adapta a vertical y horizontal (en vertical, los menús aparecen como hojas inferiores). Con **Inicio** pasa a Picture-in-Picture (Android 8 o superior) o a la ventana flotante (Android 5–7).
 
 ### Notificación con la glucosa
@@ -182,7 +201,8 @@ La versión para navegador e iPhone (app web «Agregar a pantalla de inicio») e
 |---|---|---|
 | APK | `android/build.sh` | javac → dex → smali → apktool → firma debug de uber-apk-signer (sin Gradle) |
 | Verificar la APK | `android/verify.sh` | manifiesto, permisos, PiP/TV, assets idénticos a `web/`, anotaciones del puente y compatibilidad con Chromium 37 (acorn ES5, revisión de APIs y doiuse; instala esas herramientas con npm la primera vez) |
-| Temas de color | `python3 web/tools/generar_temas.py` | genera `web/temas.css` (Material You por rango) y comprueba el contraste AA |
+| Temas de color | `node web/tools/generar_temas.js` | genera `web/temas.css` (clases estáticas por estilo, modo, contraste, paleta y rango) con `web/logica.js`, la misma lógica que usa la interfaz |
+| Pruebas de temas | `node tests/temas/probar.js` | contraste de todas las combinaciones (AA; AAA con alto contraste), código de tema, unidades y modo automático |
 | Pruebas del cliente de datos | `android/tests/run.sh` | Java en el host contra respuestas JSON de ejemplo |
 | Pruebas de la interfaz | `python3 tests/ui/capturas.py` | Chrome headless + Playwright con un puente simulado; guarda capturas |
 | Firmware ESP32 | `esp32/build.sh` | arduino-cli + núcleo ESP32 2.0.17; genera los dos `.bin` |
@@ -195,11 +215,12 @@ La interfaz es **una sola**: `web/` es la fuente y `android/build.sh` la copia a
 ```
 README.md
 android/   código Java propio (sin androidx ni frameworks), manifiesto, recursos, assets, build.sh, verify.sh, tests/
-web/       interfaz compartida (index.html, app.css, temas.css, app.js, datos.js), tools/ + manifest e íconos
+web/       interfaz compartida (index.html, app.css, temas.css, logica.js, app.js, datos.js), tools/ + manifest e íconos
 esp32/     firmware completo, platformio.ini, README, build.sh, tests/ y bin/
 tests/ui/  pruebas visuales de la interfaz
 tests/compat/ revisión de compatibilidad del JS con Chromium 37
-builds/    GlucoVista-2.1.0.apk
+tests/temas/  pruebas de contraste, código de tema, unidades y modo automático
+builds/    GlucoVista-2.2.0.apk
 ```
 
 ---

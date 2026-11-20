@@ -42,14 +42,24 @@ public final class GlucoseView extends View {
         int w = getWidth(), h = getHeight();
         int state = Ranges.stateOf(reading, settings, now);
         boolean fresh = state != Ranges.STALE;
-        int[] sc = GlucoseViewScheme.of(state);
+        boolean oscuro = Gluco.esOscuro(getContext(), settings);
+        int[] sc = GlucoseViewScheme.of(state, settings, oscuro);
 
         rect.set(0, 0, w, h);
         float rad = 28 * dp;
         bg.setColor(sc[0]);
         c.drawRoundRect(rect, rad, rad, bg);
+        if (sc[3] != 0) {   // alto contraste: borde grueso del color del rango
+            Paint borde = new Paint(Paint.ANTI_ALIAS_FLAG);
+            borde.setStyle(Paint.Style.STROKE);
+            borde.setStrokeWidth(4 * dp);
+            borde.setColor(sc[3]);
+            if (!fresh) borde.setPathEffect(new android.graphics.DashPathEffect(new float[]{10 * dp, 6 * dp}, 0));
+            RectF r2 = new RectF(2 * dp, 2 * dp, w - 2 * dp, h - 2 * dp);
+            c.drawRoundRect(r2, rad - 2 * dp, rad - 2 * dp, borde);
+        }
 
-        String val = reading != null && reading.mgdl != null ? String.valueOf(reading.mgdl) : "---";
+        String val = Apariencia.textoValor(reading == null ? null : reading.mgdl, settings.units);
         float padX = 20 * dp;
         float valSize = h * 0.50f;
         big.setTextSize(valSize);
@@ -61,7 +71,7 @@ public final class GlucoseView extends View {
         if (!fresh) {
             // Tachado M3: barra redondeada sobre el número atenuado.
             bar.setColor(sc[2]);
-            float t = 5 * dp;
+            float t = (settings.highContrast ? 8 : 5) * dp;
             c.drawRoundRect(new RectF(padX - 4 * dp, mid - t / 2, padX + vw + 4 * dp, mid + t / 2), t / 2, t / 2, bar);
         } else if (reading.trend != null) {
             float as = h * 0.36f;

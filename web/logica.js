@@ -1,0 +1,474 @@
+/*
+ * GlucoVista — lógica pura compartida (ES5). La usan:
+ *   - la interfaz (WebView de Android 5.0 / Chromium 37 en adelante),
+ *   - el generador de temas web/tools/generar_temas.js (Node) y
+ *   - las pruebas tests/temas/probar.js (Node).
+ * Contiene: color tonal (tono = L* de CIELAB, como el sistema HCT de Material You),
+ * paletas, esquemas de color por estilo/modo/contraste/rango, generación de CSS
+ * SIN variables (clases estáticas), unidades, modo automático y el código de tema.
+ * Mismo algoritmo de tonos que Tonal.java (lo comprueban las pruebas).
+ */
+(function (raiz) {
+  'use strict';
+
+  // ===========================================================================
+  // Color
+  // ===========================================================================
+  function hexARgb(h) {
+    var m = /^#?([0-9a-fA-F]{6})$/.exec(h || '');
+    return m ? parseInt(m[1], 16) : null;
+  }
+  function rgbAHex(n) {
+    var s = n.toString(16).toUpperCase();
+    while (s.length < 6) s = '0' + s;
+    return '#' + s;
+  }
+  function lin(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function gam(v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
+  function f(t) { return t > 216 / 24389 ? Math.pow(t, 1 / 3) : (24389 / 27 * t + 16) / 116; }
+  function finv(t) { var t3 = t * t * t; return t3 > 216 / 24389 ? t3 : (116 * t - 16) / (24389 / 27); }
+
+  function lab(rgb) {
+    var r = lin(((rgb >> 16) & 255) / 255), g = lin(((rgb >> 8) & 255) / 255), b = lin((rgb & 255) / 255);
+    var x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
+    var y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
+    var z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883;
+    var fx = f(x), fy = f(y), fz = f(z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  }
+  function lch(rgb) {
+    var l = lab(rgb);
+    var h = Math.atan2(l[2], l[1]) * 180 / Math.PI;
+    if (h < 0) h += 360;
+    return [l[0], Math.sqrt(l[1] * l[1] + l[2] * l[2]), h];
+  }
+  function rgbLineal(L, C, h) {
+    var a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
+    var fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200;
+    var x = finv(fx) * 0.95047, y = finv(fy), z = finv(fz) * 1.08883;
+    return [3.2404542 * x - 1.5371385 * y - 0.4985314 * z,
+      -0.9692660 * x + 1.8760108 * y + 0.0415560 * z,
+      0.0556434 * x - 0.2040259 * y + 1.0572252 * z];
+  }
+  function enGama(L, C, h) {
+    var v = rgbLineal(L, C, h);
+    for (var i = 0; i < 3; i++) if (v[i] < -0.0001 || v[i] > 1.0001) return false;
+    return true;
+  }
+  function aRgb(L, C, h) {
+    var v = rgbLineal(L, C, h), out = 0;
+    for (var i = 0; i < 3; i++) {
+      var n = Math.round(gam(Math.max(0, Math.min(1, v[i]))) * 255);
+      out |= Math.max(0, Math.min(255, n)) << (16 - 8 * i);
+    }
+    return out;
+  }
+  function desdeLch(L, C, h) {
+    if (enGama(L, C, h)) return aRgb(L, C, h);
+    var lo = 0, hi = C, ok = aRgb(L, 0, h);
+    for (var i = 0; i < 24; i++) {
+      var mid = (lo + hi) / 2;
+      if (enGama(L, mid, h)) { lo = mid; ok = aRgb(L, mid, h); } else hi = mid;
+    }
+    return ok;
+  }
+  /** Color con el matiz de la semilla, el tono (L*) pedido y como máximo el croma indicado. */
+  function tono(semillaHex, t, cromaMax) {
+    var p = lch(hexARgb(semillaHex));
+    return rgbAHex(desdeLch(t, Math.min(p[1], cromaMax), p[2]));
+  }
+  function luminancia(hex) {
+    var n = hexARgb(hex);
+    return 0.2126 * lin(((n >> 16) & 255) / 255) + 0.7152 * lin(((n >> 8) & 255) / 255) + 0.0722 * lin((n & 255) / 255);
+  }
+  function contraste(a, b) {
+    var la = luminancia(a), lb = luminancia(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  /** Diferencia de color CIE76 (para avisar si dos rangos se parecen demasiado). */
+  function deltaE(a, b) {
+    var x = lab(hexARgb(a)), y = lab(hexARgb(b));
+    return Math.sqrt(Math.pow(x[0] - y[0], 2) + Math.pow(x[1] - y[1], 2) + Math.pow(x[2] - y[2], 2));
+  }
+
+  // ===========================================================================
+  // Paletas de rangos (orden: urgente baja, baja, en rango, alta, urgente alta)
+  // ===========================================================================
+  var ESTADOS = ['ub', 'b', 'ok', 'a', 'ua'];
+  var NEUTRA = '#8C95A8';
+  var PALETAS = {
+    estandar: { codigo: 'E', nombre: 'Estándar', croma: 70, semillas: ['#FF4D6A', '#FF9F45', '#3DDC97', '#FFD84D', '#C48BFF'] },
+    // Basada en Okabe-Ito (apta para deuteranopía, protanopía y tritanopía) + íconos en el chip
+    daltonismo: { codigo: 'D', nombre: 'Daltonismo', croma: 70, semillas: ['#D55E00', '#E69F00', '#009E73', '#F0E442', '#CC79A7'] },
+    pastel: { codigo: 'P', nombre: 'Pastel', croma: 30, semillas: ['#F28B9B', '#F6B98A', '#8FD9B6', '#F3E19A', '#C9B2F0'] }
+  };
+  var CROMA_PERSONALIZADA = 70;
+  var MUESTRAS = ['#FF4D6A', '#D55E00', '#FF9F45', '#E69F00', '#FFD84D', '#F0E442', '#3DDC97', '#009E73',
+    '#56B4E9', '#0072B2', '#C48BFF', '#CC79A7'];
+
+  /** Semillas y croma de una apariencia (paleta predefinida o personalizada). */
+  function semillasDe(ap) {
+    if (ap.palette === 'personalizada') {
+      var lista = (ap.customColors || '').split(',');
+      var ok = lista.length === 5;
+      for (var i = 0; ok && i < 5; i++) ok = hexARgb(lista[i]) !== null;
+      if (ok) return { semillas: lista.map(function (x) { return x.toUpperCase(); }), croma: CROMA_PERSONALIZADA };
+    }
+    var p = PALETAS[ap.palette] || PALETAS.estandar;
+    return { semillas: p.semillas, croma: p.croma };
+  }
+
+  // ===========================================================================
+  // Esquemas
+  // ===========================================================================
+  /** Roles de acento (dependen del rango) para un modo y contraste. */
+  function esquemaAcento(semilla, croma, oscuro, ac) {
+    var c = croma, c2 = Math.min(croma, 20), cs = Math.min(croma, 6);
+    var T = function (t, cm) { return tono(semilla, t, cm); };
+    if (ac) {
+      var fondo = oscuro ? '#000000' : '#FFFFFF', texto = oscuro ? '#FFFFFF' : '#000000';
+      var acento = semilla === NEUTRA ? texto : T(oscuro ? 85 : 28, c);
+      return {
+        primary: acento, onPrimary: oscuro ? '#000000' : '#FFFFFF', pc: fondo, onPc: acento,
+        heroBorde: acento, sc: fondo, onSc: texto, surf: fondo, scc: fondo, scHigh: fondo,
+        tachado: texto, fijo: T(oscuro ? 80 : 35, c)
+      };
+    }
+    if (oscuro) {
+      return {
+        primary: T(80, c), onPrimary: T(20, c), pc: T(30, c), onPc: T(92, c), heroBorde: T(30, c),
+        sc: T(30, c2), onSc: T(90, c2), surf: T(6, cs), scc: T(12, cs), scHigh: T(17, cs),
+        tachado: T(80, 8), fijo: T(72, c)
+      };
+    }
+    return {
+      primary: T(40, c), onPrimary: '#FFFFFF', pc: T(90, Math.min(c, 36)), onPc: T(10, c), heroBorde: T(90, Math.min(c, 36)),
+      sc: T(90, Math.min(c, 16)), onSc: T(10, c2), surf: T(98, cs), scc: T(94, cs), scHigh: T(92, cs),
+      tachado: T(35, 8), fijo: T(52, c)
+    };
+  }
+
+  /** Roles neutros (no dependen del rango) por estilo, modo y contraste. */
+  function esquemaNeutro(estilo, oscuro, ac) {
+    if (ac) {
+      var F = oscuro ? '#000000' : '#FFFFFF', X = oscuro ? '#FFFFFF' : '#000000';
+      return {
+        bg: F, card: F, dialog: F, seccion: F, campo: F, iconBtn: F, stat: F, tarjeta: F, chip: F,
+        onSurface: X, onVariant: X, outline: X, outlineVariant: X, separador: X, banda: oscuro ? '#333333' : '#D6D6D6',
+        inverse: X, inverseOn: F, segFondo: F, segSel: X, onSegSel: F, swOn: oscuro ? '#30D158' : '#1F7A33', swOff: F,
+        errBg: F, errFg: X, okBg: F, okFg: X, infoBg: F, infoFg: X, foco: oscuro ? '#FFFF00' : '#0000EE', anillo: X
+      };
+    }
+    if (estilo === 'ios') {
+      if (oscuro) {
+        return {
+          bg: '#000000', card: '#1C1C1E', dialog: '#1C1C1E', seccion: '#2C2C2E', campo: '#2C2C2E', iconBtn: '#2C2C2E',
+          stat: '#2C2C2E', tarjeta: '#2C2C2E', chip: '#2C2C2E', onSurface: '#FFFFFF', onVariant: '#AEAEB2',
+          outline: '#8E8E93', outlineVariant: '#38383A', separador: '#48484A', banda: '#2C2C2E',
+          inverse: '#E5E5EA', inverseOn: '#000000', segFondo: '#2E2E32', segSel: '#636366', onSegSel: '#FFFFFF',
+          swOn: '#30D158', swOff: '#39393D', errBg: '#3A1210', errFg: '#FFB4AB', okBg: '#0D2E1A', okFg: '#A6F0BE',
+          infoBg: '#0A2540', infoFg: '#B5D8FF', foco: '#FFFFFF', anillo: '#FFFFFF'
+        };
+      }
+      return {
+        bg: '#F2F2F7', card: '#FFFFFF', dialog: '#F2F2F7', seccion: '#FFFFFF', campo: '#FFFFFF', iconBtn: '#E5E5EA',
+        stat: '#FFFFFF', tarjeta: '#FFFFFF', chip: '#E5E5EA', onSurface: '#000000', onVariant: '#5C5C61',
+        outline: '#8A8A8E', outlineVariant: '#D1D1D6', separador: '#C6C6C8', banda: '#E5E5EA',
+        inverse: '#1C1C1E', inverseOn: '#FFFFFF', segFondo: '#E3E3E8', segSel: '#FFFFFF', onSegSel: '#000000',
+        swOn: '#34C759', swOff: '#E9E9EA', errBg: '#FFE5E3', errFg: '#8A1C12', okBg: '#DDF5E4', okFg: '#0B5323',
+        infoBg: '#E1EEFF', infoFg: '#0A3D7A', foco: '#000000', anillo: '#000000'
+      };
+    }
+    var N = function (t, c) { return tono(NEUTRA, t, c); };
+    if (oscuro) {
+      return {
+        bg: N(6, 4), card: N(12, 4), dialog: N(17, 4), seccion: N(12, 4), campo: N(17, 4), iconBtn: N(17, 4),
+        stat: N(22, 4), tarjeta: N(10, 4), chip: N(22, 4), onSurface: N(90, 4), onVariant: N(80, 8),
+        outline: N(60, 8), outlineVariant: N(30, 8), separador: N(30, 8), banda: N(22, 4),
+        inverse: N(90, 4), inverseOn: N(20, 4), segFondo: N(17, 4), segSel: N(30, 8), onSegSel: N(90, 4),
+        swOn: N(80, 8), swOff: N(22, 4), errBg: '#601410', errFg: '#F9DEDC', okBg: '#0F3D2A', okFg: '#B8F2D3',
+        infoBg: '#0B3550', infoFg: '#CFE6FF', foco: '#FFFFFF', anillo: '#FFFFFF'
+      };
+    }
+    return {
+      bg: N(98, 4), card: N(94, 4), dialog: N(92, 4), seccion: N(94, 4), campo: N(96, 4), iconBtn: N(90, 4),
+      stat: N(90, 4), tarjeta: N(96, 4), chip: N(90, 4), onSurface: N(10, 4), onVariant: N(30, 8),
+      outline: N(50, 8), outlineVariant: N(80, 8), separador: N(80, 8), banda: N(90, 4),
+      inverse: N(20, 4), inverseOn: N(95, 4), segFondo: N(92, 4), segSel: N(80, 8), onSegSel: N(10, 4),
+      swOn: N(40, 8), swOff: N(90, 4), errBg: '#FFDAD6', errFg: '#410002', okBg: '#C8F2DC', okFg: '#002114',
+      infoBg: '#D1E4FF', infoFg: '#001D36', foco: '#000000', anillo: '#000000'
+    };
+  }
+
+  // Pares de texto/fondo que deben cumplir contraste (las pruebas recorren todas las combinaciones).
+  function paresContraste(estilo, n, a) {
+    var p = [
+      ['valor (héroe)', estilo === 'ios' && n.card !== n.bg ? a.primary : a.onPc, estilo === 'ios' ? n.card : a.pc],
+      ['texto', n.onSurface, n.bg], ['texto en diálogo', n.onSurface, n.dialog],
+      ['texto secundario', n.onVariant, n.dialog], ['texto secundario en tarjeta', n.onVariant, n.card],
+      ['chip de rango', a.onPrimary, a.primary], ['letrero', n.inverseOn, n.inverse],
+      ['botón de texto', a.primary, n.dialog], ['error', n.errFg, n.errBg], ['éxito', n.okFg, n.okBg], ['info', n.infoFg, n.infoBg]
+    ];
+    if (estilo !== 'ios') p.push(['chip tonal', a.onSc, a.sc]);
+    else p.push(['chip neutro', n.onSurface, n.chip]);
+    return p;
+  }
+
+  // ===========================================================================
+  // CSS (reglas estáticas; nada de var())
+  // ===========================================================================
+  var SEL_FOCO = ['button:focus', 'input:focus', 'select:focus'];
+
+  // [selector relativo, propiedad, rol]   ('' = el propio <body>)
+  var REGLAS_NEUTRAS = [
+    ['', 'background-color', 'bg'], ['', 'color', 'onSurface'],
+    ['.card', 'background-color', 'card'], ['.card-tit', 'color', 'onVariant'],
+    ['.dialogo', 'background-color', 'dialog'], ['.dialogo', 'color', 'onSurface'],
+    ['.seccion', 'background-color', 'seccion'], ['.icon-btn', 'background-color', 'iconBtn'], ['.icon-btn', 'color', 'onSurface'],
+    ['.asa', 'background-color', 'outline'], ['.tenue', 'color', 'onVariant'], ['.supporting', 'color', 'onVariant'],
+    ['.chip-outline', 'border-color', 'outline'], ['.chip-outline', 'color', 'onVariant'],
+    ['.seg', 'border-color', 'outline'], ['.seg', 'color', 'onSurface'],
+    ['.campo input', 'border-color', 'outline'], ['.campo select', 'border-color', 'outline'],
+    ['.campo input', 'background-color', 'campo'], ['.campo select', 'background-color', 'campo'], ['.campo-et', 'background-color', 'campo'],
+    ['.campo input', 'color', 'onSurface'], ['.campo select', 'color', 'onSurface'], ['.campo-et', 'color', 'onVariant'],
+    ['.sw-pista', 'background-color', 'swOff'], ['.sw-pista', 'border-color', 'outline'], ['.sw-bola', 'background-color', 'outline'],
+    ['.item', 'color', 'onSurface'], ['.item-ico', 'color', 'onVariant'], ['.item', 'border-color', 'separador'],
+    ['.toast', 'background-color', 'inverse'], ['.toast', 'color', 'inverseOn'],
+    ['.viejo-banner', 'background-color', 'inverse'], ['.viejo-banner', 'color', 'inverseOn'],
+    ['.stat', 'background-color', 'stat'], ['.paso', 'background-color', 'outlineVariant'],
+    ['.tarjeta', 'border-color', 'outlineVariant'], ['.tarjeta', 'background-color', 'tarjeta'],
+    ['.graf-rejilla', 'stroke', 'outlineVariant'], ['.graf-eje', 'fill', 'onVariant'], ['.graf-linea', 'stroke', 'onVariant'],
+    ['.gauge-et', 'fill', 'onVariant'], ['.gauge-marca', 'fill', 'onSurface'], ['.gauge-marca', 'stroke', 'card'],
+    ['.spark-banda', 'fill', 'banda'], ['.deslizador', 'background-color', 'outlineVariant'],
+    ['.resultado.error', 'background-color', 'errBg'], ['.resultado.error', 'color', 'errFg'],
+    ['.resultado.ok', 'background-color', 'okBg'], ['.resultado.ok', 'color', 'okFg'],
+    ['.resultado.info', 'background-color', 'infoBg'], ['.resultado.info', 'color', 'infoFg'],
+    ['.muestra.on', 'border-color', 'onSurface'], ['.preset', 'border-color', 'outlineVariant']
+  ];
+  // Solo estilo iPhone (con .e-ios para ganar especificidad)
+  var REGLAS_IOS = [
+    ['.hero', 'background-color', 'card'], ['.chip-tonal', 'background-color', 'chip'], ['.chip-tonal', 'color', 'onSurface'],
+    ['.btn-tonal', 'background-color', 'chip'], ['.btn-tonal', 'color', 'onSurface'],
+    ['.segmentado', 'background-color', 'segFondo'], ['.seg.on', 'background-color', 'segSel'], ['.seg.on', 'color', 'onSegSel'],
+    ['.sw.on .sw-pista', 'background-color', 'swOn'], ['.sw.on .sw-pista', 'border-color', 'swOn'], ['.seccion-tit', 'color', 'onVariant']
+  ];
+  // [alcance ('' ambos, 'm' Material, 'i' iPhone), selector, propiedad, rol]
+  var REGLAS_ACENTO = [
+    ['m', '.hero', 'background-color', 'pc'], ['m', '.hero', 'color', 'onPc'], ['i', '.hero', 'color', 'primary'],
+    ['', '.hero', 'border-color', 'heroBorde'], ['', '.tachado', 'background-color', 'tachado'],
+    ['', '.chip-rango', 'background-color', 'primary'], ['', '.chip-rango', 'color', 'onPrimary'],
+    ['m', '.chip-tonal', 'background-color', 'sc'], ['m', '.chip-tonal', 'color', 'onSc'],
+    ['', '.btn-filled', 'background-color', 'primary'], ['', '.btn-filled', 'color', 'onPrimary'],
+    ['m', '.btn-tonal', 'background-color', 'sc'], ['m', '.btn-tonal', 'color', 'onSc'],
+    ['', '.btn-outlined', 'color', 'primary'], ['', '.btn-text', 'color', 'primary'], ['', '.desl-valor', 'color', 'primary'],
+    ['m', '.seccion-tit', 'color', 'primary'], ['', '.marca-txt', 'color', 'primary'], ['', '.tarjeta-ico', 'color', 'primary'],
+    ['', '.item-check', 'color', 'primary'], ['', '.paso.on', 'background-color', 'primary'],
+    ['m', '.seg.on', 'background-color', 'sc'], ['m', '.seg.on', 'color', 'onSc'],
+    ['m', '.sw.on .sw-pista', 'background-color', 'primary'], ['m', '.sw.on .sw-pista', 'border-color', 'primary'],
+    ['m', '.sw.on .sw-bola', 'background-color', 'onPrimary'],
+    ['', '.campo input:focus', 'border-color', 'primary'], ['', '.campo select:focus', 'border-color', 'primary'],
+    ['', '.spark-curva', 'stroke', 'primary'], ['', '.deslizador::-webkit-slider-thumb', 'background-color', 'primary'],
+    ['m', '', 'background-color', 'surf'], ['m', '.card', 'background-color', 'scc'], ['m', '.seccion', 'background-color', 'scc'],
+    ['m', '.dialogo', 'background-color', 'scHigh'], ['m', '.gauge-marca', 'stroke', 'scc']
+  ];
+
+  /** Agrupa selectores que comparten la misma declaración (CSS más corto). */
+  function emitir(pares) {
+    var orden = [], mapa = {};
+    for (var i = 0; i < pares.length; i++) {
+      var dec = pares[i][1];
+      if (!mapa[dec]) { mapa[dec] = []; orden.push(dec); }
+      mapa[dec].push(pares[i][0]);
+    }
+    var out = '';
+    for (var j = 0; j < orden.length; j++) out += mapa[orden[j]].join(',') + '{' + orden[j] + '}\n';
+    return out;
+  }
+  function selector(pref, rel) { return rel ? pref + ' ' + rel : pref; }
+
+  function cssNeutro(estilo, oscuro, ac) {
+    var n = esquemaNeutro(estilo, oscuro, ac), pref = 'body.' + claseNeutra(estilo, oscuro, ac), pares = [], i;
+    for (i = 0; i < REGLAS_NEUTRAS.length; i++) {
+      var r = REGLAS_NEUTRAS[i];
+      pares.push([selector(pref, r[0]), r[1] + ':' + n[r[2]]]);
+    }
+    if (estilo === 'ios' && !ac) {
+      for (i = 0; i < REGLAS_IOS.length; i++) {
+        var q = REGLAS_IOS[i];
+        pares.push([selector('body.e-ios.' + claseNeutra(estilo, oscuro, ac), q[0]), q[1] + ':' + n[q[2]]]);
+      }
+    }
+    var flecha = 'url("data:image/svg+xml;charset=utf8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'%3E%3Cpath d=\'M7 10l5 5 5-5\' fill=\'none\' stroke=\'%23' +
+      n.onVariant.substring(1) + '\' stroke-width=\'2\'/%3E%3C/svg%3E")';
+    pares.push([pref + ' .campo select', 'background-image:' + flecha]);
+    var foco = [];
+    for (i = 0; i < SEL_FOCO.length; i++) foco.push(pref + ':not(.puntero) ' + SEL_FOCO[i]);
+    pares.push([foco.join(','), 'outline:' + (ac ? 4 : 3) + 'px solid ' + n.anillo]);
+    return emitir(pares);
+  }
+
+  function cssAcento(clase, semilla, croma, oscuro, ac) {
+    var a = esquemaAcento(semilla, croma, oscuro, ac), pares = [], i;
+    for (i = 0; i < REGLAS_ACENTO.length; i++) {
+      var r = REGLAS_ACENTO[i];
+      if (ac && r[0] === 'm' && (r[2] === 'background-color' && (r[3] === 'surf' || r[3] === 'scc' || r[3] === 'scHigh'))) continue;
+      var pref = r[0] === 'm' ? 'body.e-material.' + clase : r[0] === 'i' ? 'body.e-ios.' + clase : 'body.' + clase;
+      pares.push([selector(pref, r[1]), r[2] + ':' + a[r[3]]]);
+    }
+    pares.push(['body.' + clase + ' .deslizador', 'background-image:linear-gradient(' + a.primary + ',' + a.primary + ')']);
+    var foco = [];
+    for (i = 0; i < SEL_FOCO.length; i++) foco.push('body.' + clase + ':not(.puntero) ' + SEL_FOCO[i]);
+    pares.push([foco.join(','), 'box-shadow:0 0 0 ' + (ac ? 12 : 9) + 'px ' + a.primary]);
+    return emitir(pares);
+  }
+
+  /** Colores fijos de cada rango (indicador, gráfico, muestras) para una paleta/modo/contraste. */
+  function cssFijos(clase, semillas, croma, oscuro, ac) {
+    var pares = [];
+    for (var i = 0; i < 5; i++) {
+      var c = esquemaAcento(semillas[i], croma, oscuro, ac).fijo;
+      pares.push(['body.' + clase + ' .r-' + ESTADOS[i], 'fill:' + c + ';stroke:' + c]);
+      pares.push(['body.' + clase + ' .fondo-' + ESTADOS[i], 'background-color:' + c]);
+    }
+    return emitir(pares);
+  }
+
+  function letraModo(oscuro, ac) { return (oscuro ? 'o' : 'c') + (ac ? '1' : '0'); }
+  function claseNeutra(estilo, oscuro, ac) { return 'n' + (estilo === 'ios' ? 'I' : 'M') + letraModo(oscuro, ac); }
+  /** Clase de acento: t + paleta (E/D/P/X) + modo + contraste + rango. El dato viejo es neutro: tV.. */
+  function claseAcento(codigoPaleta, oscuro, ac, estado) {
+    if (estado === 'viejo') return 'tV' + letraModo(oscuro, ac);
+    return 't' + codigoPaleta + letraModo(oscuro, ac) + estado;
+  }
+  function claseFijos(codigoPaleta, oscuro, ac) { return 'f' + codigoPaleta + letraModo(oscuro, ac); }
+
+  /** CSS de una paleta completa (5 rangos) en un modo y contraste. */
+  function cssPaleta(codigo, semillas, croma, oscuro, ac) {
+    var css = '';
+    for (var i = 0; i < 5; i++) css += cssAcento(claseAcento(codigo, oscuro, ac, ESTADOS[i]), semillas[i], croma, oscuro, ac);
+    return css + cssFijos(claseFijos(codigo, oscuro, ac), semillas, croma, oscuro, ac);
+  }
+
+  /** CSS del dato viejo (neutro, igual para todas las paletas). */
+  function cssViejo(oscuro, ac) {
+    var clase = claseAcento('', oscuro, ac, 'viejo');
+    var css = cssAcento(clase, NEUTRA, 4, oscuro, ac);
+    var gris = esquemaAcento(NEUTRA, 4, oscuro, ac).fijo, sels = [];
+    for (var i = 0; i < 5; i++) sels.push('body.' + clase + ' .gauge .r-' + ESTADOS[i]);
+    return css + sels.join(',') + '{fill:' + gris + ';stroke:' + gris + '}\n';
+  }
+
+  // ===========================================================================
+  // Unidades (internamente siempre mg/dL)
+  // ===========================================================================
+  var MGDL_POR_MMOL = 18.0182;
+  function aMmol(mg) { return Math.round(mg / MGDL_POR_MMOL * 10) / 10; }
+  function deMmol(mmol) { return Math.round(mmol * MGDL_POR_MMOL); }
+  /** Texto del valor: "112" o "6,2" (coma decimal, español de Chile). */
+  function textoValor(mg, unidad) {
+    if (mg == null) return unidad === 'mmol' ? '-,-' : '---';
+    if (unidad !== 'mmol') return String(Math.round(mg));
+    return aMmol(mg).toFixed(1).replace('.', ',');
+  }
+  function nombreUnidad(unidad) { return unidad === 'mmol' ? 'mmol/L' : 'mg/dL'; }
+  /**
+   * Convierte el valor de un deslizador (en la unidad mostrada) a mg/dL. Si no se movió
+   * (sigue mostrando lo mismo que el valor original), conserva el original exacto.
+   */
+  function rangoAMgdl(valorMostrado, unidad, originalMg) {
+    if (unidad !== 'mmol') return Math.round(valorMostrado);
+    if (originalMg != null && aMmol(originalMg) === Math.round(valorMostrado * 10) / 10) return originalMg;
+    return deMmol(valorMostrado);
+  }
+
+  // ===========================================================================
+  // Modo automático
+  // ===========================================================================
+  function minutosDe(s, porDefecto) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(s || '');
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : porDefecto;
+  }
+  /**
+   * ¿Tema oscuro? Automático: en Android 10+ (API 29) sigue al sistema; en Android ≤ 9 o en
+   * navegador, por horario (claro entre desde y hasta, por defecto 07:00–20:00).
+   */
+  function esOscuro(modo, sdk, sistemaOscuro, minutoDelDia, claroDesde, claroHasta) {
+    if (modo === 'oscuro') return true;
+    if (modo === 'claro') return false;
+    if (sdk >= 29 && (sistemaOscuro === true || sistemaOscuro === false)) return sistemaOscuro;
+    var a = minutosDe(claroDesde, 7 * 60), b = minutosDe(claroHasta, 20 * 60);
+    var claro = a <= b ? (minutoDelDia >= a && minutoDelDia < b) : (minutoDelDia >= a || minutoDelDia < b);
+    return !claro;
+  }
+
+  // ===========================================================================
+  // Código de tema (exportar / importar)
+  //   GV1-<estilo M|I><modo O|C|A><paleta E|D|P|X><contraste 0|1><tamaño A|G|E><unidad G|M>[-<5 colores hex>]-<control>
+  // ===========================================================================
+  var COD = {
+    style: { material: 'M', ios: 'I' }, appearanceMode: { oscuro: 'O', claro: 'C', auto: 'A' },
+    palette: { estandar: 'E', daltonismo: 'D', pastel: 'P', personalizada: 'X' },
+    highContrast: { 'false': '0', 'true': '1' }, numberSize: { auto: 'A', grande: 'G', enorme: 'E' }, units: { mgdl: 'G', mmol: 'M' }
+  };
+  var ORDEN_COD = ['style', 'appearanceMode', 'palette', 'highContrast', 'numberSize', 'units'];
+  function control(s) {
+    var suma = 0;
+    for (var i = 0; i < s.length; i++) suma = (suma * 31 + s.charCodeAt(i)) % 1296;
+    var t = suma.toString(36).toUpperCase();
+    return t.length < 2 ? '0' + t : t;
+  }
+  function exportarTema(ap) {
+    var s = '';
+    for (var i = 0; i < ORDEN_COD.length; i++) {
+      var k = ORDEN_COD[i], v = COD[k][String(ap[k])];
+      s += v || COD[k][Object.keys(COD[k])[0]];
+    }
+    var cuerpo = 'GV1-' + s;
+    if (ap.palette === 'personalizada') cuerpo += '-' + semillasDe(ap).semillas.join('').replace(/#/g, '');
+    return cuerpo + '-' + control(cuerpo);
+  }
+  function importarTema(codigo) {
+    var c = String(codigo || '').replace(/\s+/g, '').toUpperCase();
+    var m = /^GV1-([MI])([OCA])([EDPX])([01])([AGE])([GM])(?:-([0-9A-F]{30}))?-([0-9A-Z]{2})$/.exec(c);
+    if (!m) return { ok: false, error: 'El código no tiene el formato de un tema de GlucoVista (GV1-…).' };
+    var cuerpo = c.substring(0, c.length - 3);
+    if (control(cuerpo) !== m[8]) return { ok: false, error: 'El código está incompleto o tiene un error de tipeo (no coincide el control).' };
+    if ((m[3] === 'X') !== !!m[7]) return { ok: false, error: 'El código de una paleta personalizada debe traer sus 5 colores.' };
+    var ap = {}, letras = [m[1], m[2], m[3], m[4], m[5], m[6]];
+    for (var i = 0; i < ORDEN_COD.length; i++) {
+      var k = ORDEN_COD[i], mapa = COD[k];
+      for (var nombre in mapa) if (mapa.hasOwnProperty(nombre) && mapa[nombre] === letras[i]) ap[k] = nombre;
+    }
+    ap.highContrast = ap.highContrast === 'true';
+    if (m[7]) {
+      var cols = [];
+      for (var j = 0; j < 5; j++) cols.push('#' + m[7].substring(j * 6, j * 6 + 6));
+      ap.customColors = cols.join(',');
+    }
+    return { ok: true, apariencia: ap };
+  }
+
+  // ===========================================================================
+  // Temas predefinidos (un toque)
+  // ===========================================================================
+  var PRESETS = [
+    { id: 'noche', nombre: 'Noche Material', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
+    { id: 'dia', nombre: 'Día Material', ap: { style: 'material', appearanceMode: 'claro', palette: 'estandar', highContrast: false } },
+    { id: 'iosOscuro', nombre: 'iPhone oscuro', ap: { style: 'ios', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
+    { id: 'iosClaro', nombre: 'iPhone claro', ap: { style: 'ios', appearanceMode: 'claro', palette: 'estandar', highContrast: false } },
+    { id: 'contraste', nombre: 'Alto contraste', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'estandar', highContrast: true, numberSize: 'grande' } },
+    { id: 'dalton', nombre: 'Daltonismo', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'daltonismo', highContrast: false } },
+    { id: 'velador', nombre: 'Velador', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'pastel', highContrast: false, nightMode: 'on', nightLevel: 75 } }
+  ];
+
+  var GVL = {
+    hexARgb: hexARgb, rgbAHex: rgbAHex, lch: lch, tono: tono, contraste: contraste, luminancia: luminancia, deltaE: deltaE,
+    ESTADOS: ESTADOS, NEUTRA: NEUTRA, PALETAS: PALETAS, MUESTRAS: MUESTRAS, CROMA_PERSONALIZADA: CROMA_PERSONALIZADA,
+    semillasDe: semillasDe, esquemaAcento: esquemaAcento, esquemaNeutro: esquemaNeutro, paresContraste: paresContraste,
+    cssNeutro: cssNeutro, cssPaleta: cssPaleta, cssViejo: cssViejo, claseNeutra: claseNeutra, claseAcento: claseAcento, claseFijos: claseFijos,
+    aMmol: aMmol, deMmol: deMmol, textoValor: textoValor, nombreUnidad: nombreUnidad, rangoAMgdl: rangoAMgdl,
+    esOscuro: esOscuro, minutosDe: minutosDe, exportarTema: exportarTema, importarTema: importarTema, PRESETS: PRESETS
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = GVL;
+  else raiz.GVLogica = GVL;
+})(this);

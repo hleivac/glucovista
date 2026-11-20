@@ -1,495 +1,1197 @@
-/* GENERADO por web/tools/generar_temas.py — no editar a mano.
-   Esquemas Material You (tema oscuro) derivados del color de cada rango. */
-
-/* ub: semilla #FF4D6A */
-body.t-ub { background-color: #1C1010; }
-body.t-ub { color: #EBE0E0; }
-body.t-ub .appbar { color: #EBE0E0; }
-body.t-ub .icon-btn { background-color: #332727; }
-body.t-ub .icon-btn { color: #EBE0E0; }
-body.t-ub .hero { background-color: #91002D; }
-body.t-ub .hero { color: #FFE1E2; }
-body.t-ub .tachado { background-color: #D7C2C2; }
-body.t-ub .chip-rango { background-color: #FFB3B5; }
-body.t-ub .chip-rango { color: #67001D; }
-body.t-ub .chip-tonal { background-color: #653B3D; }
-body.t-ub .chip-tonal { color: #FFDADA; }
-body.t-ub .chip-outline { border-color: #A08C8C; }
-body.t-ub .chip-outline { color: #D7C2C2; }
-body.t-ub .card { background-color: #281D1D; }
-body.t-ub .card-tit { color: #D7C2C2; }
-body.t-ub .spark-curva { stroke: #FFB3B5; }
-body.t-ub .spark-banda { fill: #3E3232; }
-body.t-ub .gauge-marca { fill: #EBE0E0; }
-body.t-ub .gauge-marca { stroke: #281D1D; }
-body.t-ub .gauge-et { fill: #D7C2C2; }
-body.t-ub .gauge-valor { fill: #EBE0E0; }
-body.t-ub .viejo-banner { background-color: #EBE0E0; }
-body.t-ub .viejo-banner { color: #372E2F; }
-body.t-ub .dialogo { background-color: #332727; }
-body.t-ub .dialogo { color: #EBE0E0; }
-body.t-ub .asa { background-color: #A08C8C; }
-body.t-ub .tenue { color: #D7C2C2; }
-body.t-ub .supporting { color: #D7C2C2; }
-body.t-ub .marca-txt { color: #FFB3B5; }
-body.t-ub .btn-filled { background-color: #FFB3B5; }
-body.t-ub .btn-filled { color: #67001D; }
-body.t-ub .btn-tonal { background-color: #653B3D; }
-body.t-ub .btn-tonal { color: #FFDADA; }
-body.t-ub .btn-outlined { border-color: #A08C8C; }
-body.t-ub .btn-outlined { color: #FFB3B5; }
-body.t-ub .btn-text { color: #FFB3B5; }
-body.t-ub .seg { border-color: #A08C8C; }
-body.t-ub .seg { color: #EBE0E0; }
-body.t-ub .seg.on { background-color: #653B3D; }
-body.t-ub .seg.on { color: #FFDADA; }
-body.t-ub .campo input { border-color: #A08C8C; }
-body.t-ub .campo select { border-color: #A08C8C; }
-body.t-ub .campo input { color: #EBE0E0; }
-body.t-ub .campo select { color: #EBE0E0; }
-body.t-ub .campo input { background-color: #332727; }
-body.t-ub .campo select { background-color: #332727; }
-body.t-ub .campo input:focus { border-color: #FFB3B5; }
-body.t-ub .campo select:focus { border-color: #FFB3B5; }
-body.t-ub .campo-et { color: #D7C2C2; }
-body.t-ub .campo-et { background-color: #332727; }
-body.t-ub .sw-pista { background-color: #3E3232; }
-body.t-ub .sw-pista { border-color: #A08C8C; }
-body.t-ub .sw-bola { background-color: #A08C8C; }
-body.t-ub .sw.on .sw-pista { background-color: #FFB3B5; }
-body.t-ub .sw.on .sw-pista { border-color: #FFB3B5; }
-body.t-ub .sw.on .sw-bola { background-color: #67001D; }
-body.t-ub .deslizador { background-color: #653B3D; }
-body.t-ub .deslizador::-webkit-slider-thumb { background-color: #FFB3B5; }
-body.t-ub .desl-valor { color: #FFB3B5; }
-body.t-ub .item { color: #EBE0E0; }
-body.t-ub .item-ico { color: #D7C2C2; }
-body.t-ub .seccion { background-color: #281D1D; }
-body.t-ub .seccion-tit { color: #FFB3B5; }
-body.t-ub .divisor { background-color: #544243; }
-body.t-ub .toast { background-color: #EBE0E0; }
-body.t-ub .toast { color: #372E2F; }
-body.t-ub .stat { background-color: #3E3232; }
-body.t-ub .paso { background-color: #3E3232; }
-body.t-ub .paso.on { background-color: #FFB3B5; }
-body.t-ub .tarjeta { border-color: #544243; }
-body.t-ub .tarjeta { background-color: #241919; }
-body.t-ub .tarjeta-ico { color: #FFB3B5; }
-body.t-ub .graf-linea { stroke: #D7C2C2; }
-body.t-ub .graf-rejilla { stroke: #544243; }
-body.t-ub .graf-eje { fill: #D7C2C2; }
-body.t-ub .deslizador { background-image: linear-gradient(#FFB3B5, #FFB3B5); }
-body.t-ub:not(.puntero) button:focus, body.t-ub:not(.puntero) input:focus, body.t-ub:not(.puntero) select:focus, body.t-ub:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #FFB3B5; }
-
-/* b: semilla #FF9F45 */
-body.t-b { background-color: #1A1209; }
-body.t-b { color: #E9E1DC; }
-body.t-b .appbar { color: #E9E1DC; }
-body.t-b .icon-btn { background-color: #312822; }
-body.t-b .icon-btn { color: #E9E1DC; }
-body.t-b .hero { background-color: #6D3900; }
-body.t-b .hero { color: #FFE3CF; }
-body.t-b .tachado { background-color: #D3C4B9; }
-body.t-b .chip-rango { background-color: #FFB77B; }
-body.t-b .chip-rango { color: #4C2700; }
-body.t-b .chip-tonal { background-color: #5C412B; }
-body.t-b .chip-tonal { color: #FFDCC2; }
-body.t-b .chip-outline { border-color: #9C8E84; }
-body.t-b .chip-outline { color: #D3C4B9; }
-body.t-b .card { background-color: #261E18; }
-body.t-b .card-tit { color: #D3C4B9; }
-body.t-b .spark-curva { stroke: #FFB77B; }
-body.t-b .spark-banda { fill: #3C332D; }
-body.t-b .gauge-marca { fill: #E9E1DC; }
-body.t-b .gauge-marca { stroke: #261E18; }
-body.t-b .gauge-et { fill: #D3C4B9; }
-body.t-b .gauge-valor { fill: #E9E1DC; }
-body.t-b .viejo-banner { background-color: #E9E1DC; }
-body.t-b .viejo-banner { color: #352F2B; }
-body.t-b .dialogo { background-color: #312822; }
-body.t-b .dialogo { color: #E9E1DC; }
-body.t-b .asa { background-color: #9C8E84; }
-body.t-b .tenue { color: #D3C4B9; }
-body.t-b .supporting { color: #D3C4B9; }
-body.t-b .marca-txt { color: #FFB77B; }
-body.t-b .btn-filled { background-color: #FFB77B; }
-body.t-b .btn-filled { color: #4C2700; }
-body.t-b .btn-tonal { background-color: #5C412B; }
-body.t-b .btn-tonal { color: #FFDCC2; }
-body.t-b .btn-outlined { border-color: #9C8E84; }
-body.t-b .btn-outlined { color: #FFB77B; }
-body.t-b .btn-text { color: #FFB77B; }
-body.t-b .seg { border-color: #9C8E84; }
-body.t-b .seg { color: #E9E1DC; }
-body.t-b .seg.on { background-color: #5C412B; }
-body.t-b .seg.on { color: #FFDCC2; }
-body.t-b .campo input { border-color: #9C8E84; }
-body.t-b .campo select { border-color: #9C8E84; }
-body.t-b .campo input { color: #E9E1DC; }
-body.t-b .campo select { color: #E9E1DC; }
-body.t-b .campo input { background-color: #312822; }
-body.t-b .campo select { background-color: #312822; }
-body.t-b .campo input:focus { border-color: #FFB77B; }
-body.t-b .campo select:focus { border-color: #FFB77B; }
-body.t-b .campo-et { color: #D3C4B9; }
-body.t-b .campo-et { background-color: #312822; }
-body.t-b .sw-pista { background-color: #3C332D; }
-body.t-b .sw-pista { border-color: #9C8E84; }
-body.t-b .sw-bola { background-color: #9C8E84; }
-body.t-b .sw.on .sw-pista { background-color: #FFB77B; }
-body.t-b .sw.on .sw-pista { border-color: #FFB77B; }
-body.t-b .sw.on .sw-bola { background-color: #4C2700; }
-body.t-b .deslizador { background-color: #5C412B; }
-body.t-b .deslizador::-webkit-slider-thumb { background-color: #FFB77B; }
-body.t-b .desl-valor { color: #FFB77B; }
-body.t-b .item { color: #E9E1DC; }
-body.t-b .item-ico { color: #D3C4B9; }
-body.t-b .seccion { background-color: #261E18; }
-body.t-b .seccion-tit { color: #FFB77B; }
-body.t-b .divisor { background-color: #50443C; }
-body.t-b .toast { background-color: #E9E1DC; }
-body.t-b .toast { color: #352F2B; }
-body.t-b .stat { background-color: #3C332D; }
-body.t-b .paso { background-color: #3C332D; }
-body.t-b .paso.on { background-color: #FFB77B; }
-body.t-b .tarjeta { border-color: #50443C; }
-body.t-b .tarjeta { background-color: #221A14; }
-body.t-b .tarjeta-ico { color: #FFB77B; }
-body.t-b .graf-linea { stroke: #D3C4B9; }
-body.t-b .graf-rejilla { stroke: #50443C; }
-body.t-b .graf-eje { fill: #D3C4B9; }
-body.t-b .deslizador { background-image: linear-gradient(#FFB77B, #FFB77B); }
-body.t-b:not(.puntero) button:focus, body.t-b:not(.puntero) input:focus, body.t-b:not(.puntero) select:focus, body.t-b:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #FFB77B; }
-
-/* ok: semilla #3DDC97 */
-body.t-ok { background-color: #0A160F; }
-body.t-ok { color: #DCE4DF; }
-body.t-ok .appbar { color: #DCE4DF; }
-body.t-ok .icon-btn { background-color: #232C27; }
-body.t-ok .icon-btn { color: #DCE4DF; }
-body.t-ok .hero { background-color: #005233; }
-body.t-ok .hero { color: #88FFC3; }
-body.t-ok .tachado { background-color: #BACAC1; }
-body.t-ok .chip-rango { background-color: #42E09A; }
-body.t-ok .chip-rango { color: #003922; }
-body.t-ok .chip-tonal { background-color: #294E3B; }
-body.t-ok .chip-tonal { color: #C1ECD4; }
-body.t-ok .chip-outline { border-color: #85948B; }
-body.t-ok .chip-outline { color: #BACAC1; }
-body.t-ok .card { background-color: #18221C; }
-body.t-ok .card-tit { color: #BACAC1; }
-body.t-ok .spark-curva { stroke: #42E09A; }
-body.t-ok .spark-banda { fill: #2D3731; }
-body.t-ok .gauge-marca { fill: #DCE4DF; }
-body.t-ok .gauge-marca { stroke: #18221C; }
-body.t-ok .gauge-et { fill: #BACAC1; }
-body.t-ok .gauge-valor { fill: #DCE4DF; }
-body.t-ok .viejo-banner { background-color: #DCE4DF; }
-body.t-ok .viejo-banner { color: #2B322E; }
-body.t-ok .dialogo { background-color: #232C27; }
-body.t-ok .dialogo { color: #DCE4DF; }
-body.t-ok .asa { background-color: #85948B; }
-body.t-ok .tenue { color: #BACAC1; }
-body.t-ok .supporting { color: #BACAC1; }
-body.t-ok .marca-txt { color: #42E09A; }
-body.t-ok .btn-filled { background-color: #42E09A; }
-body.t-ok .btn-filled { color: #003922; }
-body.t-ok .btn-tonal { background-color: #294E3B; }
-body.t-ok .btn-tonal { color: #C1ECD4; }
-body.t-ok .btn-outlined { border-color: #85948B; }
-body.t-ok .btn-outlined { color: #42E09A; }
-body.t-ok .btn-text { color: #42E09A; }
-body.t-ok .seg { border-color: #85948B; }
-body.t-ok .seg { color: #DCE4DF; }
-body.t-ok .seg.on { background-color: #294E3B; }
-body.t-ok .seg.on { color: #C1ECD4; }
-body.t-ok .campo input { border-color: #85948B; }
-body.t-ok .campo select { border-color: #85948B; }
-body.t-ok .campo input { color: #DCE4DF; }
-body.t-ok .campo select { color: #DCE4DF; }
-body.t-ok .campo input { background-color: #232C27; }
-body.t-ok .campo select { background-color: #232C27; }
-body.t-ok .campo input:focus { border-color: #42E09A; }
-body.t-ok .campo select:focus { border-color: #42E09A; }
-body.t-ok .campo-et { color: #BACAC1; }
-body.t-ok .campo-et { background-color: #232C27; }
-body.t-ok .sw-pista { background-color: #2D3731; }
-body.t-ok .sw-pista { border-color: #85948B; }
-body.t-ok .sw-bola { background-color: #85948B; }
-body.t-ok .sw.on .sw-pista { background-color: #42E09A; }
-body.t-ok .sw.on .sw-pista { border-color: #42E09A; }
-body.t-ok .sw.on .sw-bola { background-color: #003922; }
-body.t-ok .deslizador { background-color: #294E3B; }
-body.t-ok .deslizador::-webkit-slider-thumb { background-color: #42E09A; }
-body.t-ok .desl-valor { color: #42E09A; }
-body.t-ok .item { color: #DCE4DF; }
-body.t-ok .item-ico { color: #BACAC1; }
-body.t-ok .seccion { background-color: #18221C; }
-body.t-ok .seccion-tit { color: #42E09A; }
-body.t-ok .divisor { background-color: #3C4A42; }
-body.t-ok .toast { background-color: #DCE4DF; }
-body.t-ok .toast { color: #2B322E; }
-body.t-ok .stat { background-color: #2D3731; }
-body.t-ok .paso { background-color: #2D3731; }
-body.t-ok .paso.on { background-color: #42E09A; }
-body.t-ok .tarjeta { border-color: #3C4A42; }
-body.t-ok .tarjeta { background-color: #141E18; }
-body.t-ok .tarjeta-ico { color: #42E09A; }
-body.t-ok .graf-linea { stroke: #BACAC1; }
-body.t-ok .graf-rejilla { stroke: #3C4A42; }
-body.t-ok .graf-eje { fill: #BACAC1; }
-body.t-ok .deslizador { background-image: linear-gradient(#42E09A, #42E09A); }
-body.t-ok:not(.puntero) button:focus, body.t-ok:not(.puntero) input:focus, body.t-ok:not(.puntero) select:focus, body.t-ok:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #42E09A; }
-
-/* a: semilla #FFD84D */
-body.t-a { background-color: #171307; }
-body.t-a { color: #E6E2DB; }
-body.t-a .appbar { color: #E6E2DB; }
-body.t-a .icon-btn { background-color: #2D2A21; }
-body.t-a .icon-btn { color: #E6E2DB; }
-body.t-a .hero { background-color: #554500; }
-body.t-a .hero { color: #FFE6A7; }
-body.t-a .tachado { background-color: #CDC6B8; }
-body.t-a .chip-rango { background-color: #E8C338; }
-body.t-a .chip-rango { color: #3B2F00; }
-body.t-a .chip-tonal { background-color: #514627; }
-body.t-a .chip-tonal { color: #F1E1BC; }
-body.t-a .chip-outline { border-color: #969083; }
-body.t-a .chip-outline { color: #CDC6B8; }
-body.t-a .card { background-color: #231F17; }
-body.t-a .card-tit { color: #CDC6B8; }
-body.t-a .spark-curva { stroke: #E8C338; }
-body.t-a .spark-banda { fill: #38342C; }
-body.t-a .gauge-marca { fill: #E6E2DB; }
-body.t-a .gauge-marca { stroke: #231F17; }
-body.t-a .gauge-et { fill: #CDC6B8; }
-body.t-a .gauge-valor { fill: #E6E2DB; }
-body.t-a .viejo-banner { background-color: #E6E2DB; }
-body.t-a .viejo-banner { color: #33302B; }
-body.t-a .dialogo { background-color: #2D2A21; }
-body.t-a .dialogo { color: #E6E2DB; }
-body.t-a .asa { background-color: #969083; }
-body.t-a .tenue { color: #CDC6B8; }
-body.t-a .supporting { color: #CDC6B8; }
-body.t-a .marca-txt { color: #E8C338; }
-body.t-a .btn-filled { background-color: #E8C338; }
-body.t-a .btn-filled { color: #3B2F00; }
-body.t-a .btn-tonal { background-color: #514627; }
-body.t-a .btn-tonal { color: #F1E1BC; }
-body.t-a .btn-outlined { border-color: #969083; }
-body.t-a .btn-outlined { color: #E8C338; }
-body.t-a .btn-text { color: #E8C338; }
-body.t-a .seg { border-color: #969083; }
-body.t-a .seg { color: #E6E2DB; }
-body.t-a .seg.on { background-color: #514627; }
-body.t-a .seg.on { color: #F1E1BC; }
-body.t-a .campo input { border-color: #969083; }
-body.t-a .campo select { border-color: #969083; }
-body.t-a .campo input { color: #E6E2DB; }
-body.t-a .campo select { color: #E6E2DB; }
-body.t-a .campo input { background-color: #2D2A21; }
-body.t-a .campo select { background-color: #2D2A21; }
-body.t-a .campo input:focus { border-color: #E8C338; }
-body.t-a .campo select:focus { border-color: #E8C338; }
-body.t-a .campo-et { color: #CDC6B8; }
-body.t-a .campo-et { background-color: #2D2A21; }
-body.t-a .sw-pista { background-color: #38342C; }
-body.t-a .sw-pista { border-color: #969083; }
-body.t-a .sw-bola { background-color: #969083; }
-body.t-a .sw.on .sw-pista { background-color: #E8C338; }
-body.t-a .sw.on .sw-pista { border-color: #E8C338; }
-body.t-a .sw.on .sw-bola { background-color: #3B2F00; }
-body.t-a .deslizador { background-color: #514627; }
-body.t-a .deslizador::-webkit-slider-thumb { background-color: #E8C338; }
-body.t-a .desl-valor { color: #E8C338; }
-body.t-a .item { color: #E6E2DB; }
-body.t-a .item-ico { color: #CDC6B8; }
-body.t-a .seccion { background-color: #231F17; }
-body.t-a .seccion-tit { color: #E8C338; }
-body.t-a .divisor { background-color: #4C463A; }
-body.t-a .toast { background-color: #E6E2DB; }
-body.t-a .toast { color: #33302B; }
-body.t-a .stat { background-color: #38342C; }
-body.t-a .paso { background-color: #38342C; }
-body.t-a .paso.on { background-color: #E8C338; }
-body.t-a .tarjeta { border-color: #4C463A; }
-body.t-a .tarjeta { background-color: #1F1B13; }
-body.t-a .tarjeta-ico { color: #E8C338; }
-body.t-a .graf-linea { stroke: #CDC6B8; }
-body.t-a .graf-rejilla { stroke: #4C463A; }
-body.t-a .graf-eje { fill: #CDC6B8; }
-body.t-a .deslizador { background-image: linear-gradient(#E8C338, #E8C338); }
-body.t-a:not(.puntero) button:focus, body.t-a:not(.puntero) input:focus, body.t-a:not(.puntero) select:focus, body.t-a:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #E8C338; }
-
-/* ua: semilla #C48BFF */
-body.t-ua { background-color: #16121A; }
-body.t-ua { color: #E5E1E8; }
-body.t-ua .appbar { color: #E5E1E8; }
-body.t-ua .icon-btn { background-color: #2D2830; }
-body.t-ua .icon-btn { color: #E5E1E8; }
-body.t-ua .hero { background-color: #5C2C95; }
-body.t-ua .hero { color: #F2E2FF; }
-body.t-ua .tachado { background-color: #CBC4D2; }
-body.t-ua .chip-rango { background-color: #DDB8FF; }
-body.t-ua .chip-rango { color: #41127B; }
-body.t-ua .chip-tonal { background-color: #50415E; }
-body.t-ua .chip-tonal { color: #EFDBFF; }
-body.t-ua .chip-outline { border-color: #958E9B; }
-body.t-ua .chip-outline { color: #CBC4D2; }
-body.t-ua .card { background-color: #221E26; }
-body.t-ua .card-tit { color: #CBC4D2; }
-body.t-ua .spark-curva { stroke: #DDB8FF; }
-body.t-ua .spark-banda { fill: #38333B; }
-body.t-ua .gauge-marca { fill: #E5E1E8; }
-body.t-ua .gauge-marca { stroke: #221E26; }
-body.t-ua .gauge-et { fill: #CBC4D2; }
-body.t-ua .gauge-valor { fill: #E5E1E8; }
-body.t-ua .viejo-banner { background-color: #E5E1E8; }
-body.t-ua .viejo-banner { color: #322F35; }
-body.t-ua .dialogo { background-color: #2D2830; }
-body.t-ua .dialogo { color: #E5E1E8; }
-body.t-ua .asa { background-color: #958E9B; }
-body.t-ua .tenue { color: #CBC4D2; }
-body.t-ua .supporting { color: #CBC4D2; }
-body.t-ua .marca-txt { color: #DDB8FF; }
-body.t-ua .btn-filled { background-color: #DDB8FF; }
-body.t-ua .btn-filled { color: #41127B; }
-body.t-ua .btn-tonal { background-color: #50415E; }
-body.t-ua .btn-tonal { color: #EFDBFF; }
-body.t-ua .btn-outlined { border-color: #958E9B; }
-body.t-ua .btn-outlined { color: #DDB8FF; }
-body.t-ua .btn-text { color: #DDB8FF; }
-body.t-ua .seg { border-color: #958E9B; }
-body.t-ua .seg { color: #E5E1E8; }
-body.t-ua .seg.on { background-color: #50415E; }
-body.t-ua .seg.on { color: #EFDBFF; }
-body.t-ua .campo input { border-color: #958E9B; }
-body.t-ua .campo select { border-color: #958E9B; }
-body.t-ua .campo input { color: #E5E1E8; }
-body.t-ua .campo select { color: #E5E1E8; }
-body.t-ua .campo input { background-color: #2D2830; }
-body.t-ua .campo select { background-color: #2D2830; }
-body.t-ua .campo input:focus { border-color: #DDB8FF; }
-body.t-ua .campo select:focus { border-color: #DDB8FF; }
-body.t-ua .campo-et { color: #CBC4D2; }
-body.t-ua .campo-et { background-color: #2D2830; }
-body.t-ua .sw-pista { background-color: #38333B; }
-body.t-ua .sw-pista { border-color: #958E9B; }
-body.t-ua .sw-bola { background-color: #958E9B; }
-body.t-ua .sw.on .sw-pista { background-color: #DDB8FF; }
-body.t-ua .sw.on .sw-pista { border-color: #DDB8FF; }
-body.t-ua .sw.on .sw-bola { background-color: #41127B; }
-body.t-ua .deslizador { background-color: #50415E; }
-body.t-ua .deslizador::-webkit-slider-thumb { background-color: #DDB8FF; }
-body.t-ua .desl-valor { color: #DDB8FF; }
-body.t-ua .item { color: #E5E1E8; }
-body.t-ua .item-ico { color: #CBC4D2; }
-body.t-ua .seccion { background-color: #221E26; }
-body.t-ua .seccion-tit { color: #DDB8FF; }
-body.t-ua .divisor { background-color: #4B4450; }
-body.t-ua .toast { background-color: #E5E1E8; }
-body.t-ua .toast { color: #322F35; }
-body.t-ua .stat { background-color: #38333B; }
-body.t-ua .paso { background-color: #38333B; }
-body.t-ua .paso.on { background-color: #DDB8FF; }
-body.t-ua .tarjeta { border-color: #4B4450; }
-body.t-ua .tarjeta { background-color: #1E1A22; }
-body.t-ua .tarjeta-ico { color: #DDB8FF; }
-body.t-ua .graf-linea { stroke: #CBC4D2; }
-body.t-ua .graf-rejilla { stroke: #4B4450; }
-body.t-ua .graf-eje { fill: #CBC4D2; }
-body.t-ua .deslizador { background-image: linear-gradient(#DDB8FF, #DDB8FF); }
-body.t-ua:not(.puntero) button:focus, body.t-ua:not(.puntero) input:focus, body.t-ua:not(.puntero) select:focus, body.t-ua:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #DDB8FF; }
-
-/* viejo: semilla #8C95A8 */
-body.t-viejo { background-color: #111319; }
-body.t-viejo { color: #DFE2EA; }
-body.t-viejo .appbar { color: #DFE2EA; }
-body.t-viejo .icon-btn { background-color: #272A30; }
-body.t-viejo .icon-btn { color: #DFE2EA; }
-body.t-viejo .hero { background-color: #44474D; }
-body.t-viejo .hero { color: #E5E8F0; }
-body.t-viejo .tachado { background-color: #C3C6CE; }
-body.t-viejo .chip-rango { background-color: #C3C6CE; }
-body.t-viejo .chip-rango { color: #2E3036; }
-body.t-viejo .chip-tonal { background-color: #44474D; }
-body.t-viejo .chip-tonal { color: #DFE2EA; }
-body.t-viejo .chip-outline { border-color: #8E9198; }
-body.t-viejo .chip-outline { color: #C3C6CE; }
-body.t-viejo .card { background-color: #1D2025; }
-body.t-viejo .card-tit { color: #C3C6CE; }
-body.t-viejo .spark-curva { stroke: #C3C6CE; }
-body.t-viejo .spark-banda { fill: #32353A; }
-body.t-viejo .gauge-marca { fill: #DFE2EA; }
-body.t-viejo .gauge-marca { stroke: #1D2025; }
-body.t-viejo .gauge-et { fill: #C3C6CE; }
-body.t-viejo .gauge-valor { fill: #DFE2EA; }
-body.t-viejo .viejo-banner { background-color: #DFE2EA; }
-body.t-viejo .viejo-banner { color: #2E3036; }
-body.t-viejo .dialogo { background-color: #272A30; }
-body.t-viejo .dialogo { color: #DFE2EA; }
-body.t-viejo .asa { background-color: #8E9198; }
-body.t-viejo .tenue { color: #C3C6CE; }
-body.t-viejo .supporting { color: #C3C6CE; }
-body.t-viejo .marca-txt { color: #C3C6CE; }
-body.t-viejo .btn-filled { background-color: #C3C6CE; }
-body.t-viejo .btn-filled { color: #2E3036; }
-body.t-viejo .btn-tonal { background-color: #44474D; }
-body.t-viejo .btn-tonal { color: #DFE2EA; }
-body.t-viejo .btn-outlined { border-color: #8E9198; }
-body.t-viejo .btn-outlined { color: #C3C6CE; }
-body.t-viejo .btn-text { color: #C3C6CE; }
-body.t-viejo .seg { border-color: #8E9198; }
-body.t-viejo .seg { color: #DFE2EA; }
-body.t-viejo .seg.on { background-color: #44474D; }
-body.t-viejo .seg.on { color: #DFE2EA; }
-body.t-viejo .campo input { border-color: #8E9198; }
-body.t-viejo .campo select { border-color: #8E9198; }
-body.t-viejo .campo input { color: #DFE2EA; }
-body.t-viejo .campo select { color: #DFE2EA; }
-body.t-viejo .campo input { background-color: #272A30; }
-body.t-viejo .campo select { background-color: #272A30; }
-body.t-viejo .campo input:focus { border-color: #C3C6CE; }
-body.t-viejo .campo select:focus { border-color: #C3C6CE; }
-body.t-viejo .campo-et { color: #C3C6CE; }
-body.t-viejo .campo-et { background-color: #272A30; }
-body.t-viejo .sw-pista { background-color: #32353A; }
-body.t-viejo .sw-pista { border-color: #8E9198; }
-body.t-viejo .sw-bola { background-color: #8E9198; }
-body.t-viejo .sw.on .sw-pista { background-color: #C3C6CE; }
-body.t-viejo .sw.on .sw-pista { border-color: #C3C6CE; }
-body.t-viejo .sw.on .sw-bola { background-color: #2E3036; }
-body.t-viejo .deslizador { background-color: #44474D; }
-body.t-viejo .deslizador::-webkit-slider-thumb { background-color: #C3C6CE; }
-body.t-viejo .desl-valor { color: #C3C6CE; }
-body.t-viejo .item { color: #DFE2EA; }
-body.t-viejo .item-ico { color: #C3C6CE; }
-body.t-viejo .seccion { background-color: #1D2025; }
-body.t-viejo .seccion-tit { color: #C3C6CE; }
-body.t-viejo .divisor { background-color: #44474D; }
-body.t-viejo .toast { background-color: #DFE2EA; }
-body.t-viejo .toast { color: #2E3036; }
-body.t-viejo .stat { background-color: #32353A; }
-body.t-viejo .paso { background-color: #32353A; }
-body.t-viejo .paso.on { background-color: #C3C6CE; }
-body.t-viejo .tarjeta { border-color: #44474D; }
-body.t-viejo .tarjeta { background-color: #191C21; }
-body.t-viejo .tarjeta-ico { color: #C3C6CE; }
-body.t-viejo .graf-linea { stroke: #C3C6CE; }
-body.t-viejo .graf-rejilla { stroke: #44474D; }
-body.t-viejo .graf-eje { fill: #C3C6CE; }
-body.t-viejo .deslizador { background-image: linear-gradient(#C3C6CE, #C3C6CE); }
-body.t-viejo:not(.puntero) button:focus, body.t-viejo:not(.puntero) input:focus, body.t-viejo:not(.puntero) select:focus, body.t-viejo:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #C3C6CE; }
-
-/* Colores fijos de cada rango (indicador y gráfico) */
-.r-ub { fill: #FF9198; stroke: #FF9198; }
-.fondo-ub { background-color: #FF9198; }
-.r-b { fill: #F99A40; stroke: #F99A40; }
-.fondo-b { background-color: #F99A40; }
-.r-ok { fill: #1CC985; stroke: #1CC985; }
-.fondo-ok { background-color: #1CC985; }
-.r-a { fill: #D0AE1D; stroke: #D0AE1D; }
-.fondo-a { background-color: #D0AE1D; }
-.r-ua { fill: #CD9BFF; stroke: #CD9BFF; }
-.fondo-ua { background-color: #CD9BFF; }
-body.t-viejo .gauge .r-ub, body.t-viejo .gauge .r-b, body.t-viejo .gauge .r-ok, body.t-viejo .gauge .r-a, body.t-viejo .gauge .r-ua { fill: #5C5E65; stroke: #5C5E65; }
+/* GENERADO por web/tools/generar_temas.js — no editar a mano. */
+body.nMo0{background-color:#111319}
+body.nMo0,body.nMo0 .dialogo,body.nMo0 .icon-btn,body.nMo0 .seg,body.nMo0 .campo input,body.nMo0 .campo select,body.nMo0 .item{color:#DFE2EA}
+body.nMo0 .card,body.nMo0 .seccion{background-color:#1D2025}
+body.nMo0 .card-tit,body.nMo0 .tenue,body.nMo0 .supporting,body.nMo0 .chip-outline,body.nMo0 .campo-et,body.nMo0 .item-ico{color:#C0C7D5}
+body.nMo0 .dialogo,body.nMo0 .icon-btn,body.nMo0 .campo input,body.nMo0 .campo select,body.nMo0 .campo-et{background-color:#272A30}
+body.nMo0 .asa,body.nMo0 .sw-bola{background-color:#8B919E}
+body.nMo0 .chip-outline,body.nMo0 .seg,body.nMo0 .campo input,body.nMo0 .campo select,body.nMo0 .sw-pista{border-color:#8B919E}
+body.nMo0 .sw-pista,body.nMo0 .stat{background-color:#32353A}
+body.nMo0 .item,body.nMo0 .tarjeta,body.nMo0 .preset{border-color:#414753}
+body.nMo0 .toast,body.nMo0 .viejo-banner{background-color:#DFE2EA}
+body.nMo0 .toast,body.nMo0 .viejo-banner{color:#2E3036}
+body.nMo0 .paso,body.nMo0 .deslizador{background-color:#414753}
+body.nMo0 .tarjeta{background-color:#191C21}
+body.nMo0 .graf-rejilla{stroke:#414753}
+body.nMo0 .graf-eje,body.nMo0 .gauge-et{fill:#C0C7D5}
+body.nMo0 .graf-linea{stroke:#C0C7D5}
+body.nMo0 .gauge-marca{fill:#DFE2EA}
+body.nMo0 .gauge-marca{stroke:#1D2025}
+body.nMo0 .spark-banda{fill:#32353A}
+body.nMo0 .resultado.error{background-color:#601410}
+body.nMo0 .resultado.error{color:#F9DEDC}
+body.nMo0 .resultado.ok{background-color:#0F3D2A}
+body.nMo0 .resultado.ok{color:#B8F2D3}
+body.nMo0 .resultado.info{background-color:#0B3550}
+body.nMo0 .resultado.info{color:#CFE6FF}
+body.nMo0 .muestra.on{border-color:#DFE2EA}
+body.nMo0 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23C0C7D5' stroke-width='2'/%3E%3C/svg%3E")}
+body.nMo0:not(.puntero) button:focus,body.nMo0:not(.puntero) input:focus,body.nMo0:not(.puntero) select:focus{outline:3px solid #FFFFFF}
+body.nIo0{background-color:#000000}
+body.nIo0,body.nIo0 .dialogo,body.nIo0 .icon-btn,body.nIo0 .seg,body.nIo0 .campo input,body.nIo0 .campo select,body.nIo0 .item,body.e-ios.nIo0 .chip-tonal,body.e-ios.nIo0 .btn-tonal,body.e-ios.nIo0 .seg.on{color:#FFFFFF}
+body.nIo0 .card,body.nIo0 .dialogo,body.e-ios.nIo0 .hero{background-color:#1C1C1E}
+body.nIo0 .card-tit,body.nIo0 .tenue,body.nIo0 .supporting,body.nIo0 .chip-outline,body.nIo0 .campo-et,body.nIo0 .item-ico,body.e-ios.nIo0 .seccion-tit{color:#AEAEB2}
+body.nIo0 .seccion,body.nIo0 .icon-btn,body.nIo0 .campo input,body.nIo0 .campo select,body.nIo0 .campo-et,body.nIo0 .stat,body.nIo0 .tarjeta,body.e-ios.nIo0 .chip-tonal,body.e-ios.nIo0 .btn-tonal{background-color:#2C2C2E}
+body.nIo0 .asa,body.nIo0 .sw-bola{background-color:#8E8E93}
+body.nIo0 .chip-outline,body.nIo0 .seg,body.nIo0 .campo input,body.nIo0 .campo select,body.nIo0 .sw-pista{border-color:#8E8E93}
+body.nIo0 .sw-pista{background-color:#39393D}
+body.nIo0 .item{border-color:#48484A}
+body.nIo0 .toast,body.nIo0 .viejo-banner{background-color:#E5E5EA}
+body.nIo0 .toast,body.nIo0 .viejo-banner{color:#000000}
+body.nIo0 .paso,body.nIo0 .deslizador{background-color:#38383A}
+body.nIo0 .tarjeta,body.nIo0 .preset{border-color:#38383A}
+body.nIo0 .graf-rejilla{stroke:#38383A}
+body.nIo0 .graf-eje,body.nIo0 .gauge-et{fill:#AEAEB2}
+body.nIo0 .graf-linea{stroke:#AEAEB2}
+body.nIo0 .gauge-marca{fill:#FFFFFF}
+body.nIo0 .gauge-marca{stroke:#1C1C1E}
+body.nIo0 .spark-banda{fill:#2C2C2E}
+body.nIo0 .resultado.error{background-color:#3A1210}
+body.nIo0 .resultado.error{color:#FFB4AB}
+body.nIo0 .resultado.ok{background-color:#0D2E1A}
+body.nIo0 .resultado.ok{color:#A6F0BE}
+body.nIo0 .resultado.info{background-color:#0A2540}
+body.nIo0 .resultado.info{color:#B5D8FF}
+body.nIo0 .muestra.on{border-color:#FFFFFF}
+body.e-ios.nIo0 .segmentado{background-color:#2E2E32}
+body.e-ios.nIo0 .seg.on{background-color:#636366}
+body.e-ios.nIo0 .sw.on .sw-pista{background-color:#30D158}
+body.e-ios.nIo0 .sw.on .sw-pista{border-color:#30D158}
+body.nIo0 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23AEAEB2' stroke-width='2'/%3E%3C/svg%3E")}
+body.nIo0:not(.puntero) button:focus,body.nIo0:not(.puntero) input:focus,body.nIo0:not(.puntero) select:focus{outline:3px solid #FFFFFF}
+body.e-material.tEo0ub .hero{background-color:#91002D}
+body.e-material.tEo0ub .hero{color:#FFE1E2}
+body.e-ios.tEo0ub .hero,body.tEo0ub .btn-outlined,body.tEo0ub .btn-text,body.tEo0ub .desl-valor,body.e-material.tEo0ub .seccion-tit,body.tEo0ub .marca-txt,body.tEo0ub .tarjeta-ico,body.tEo0ub .item-check{color:#FFB3B5}
+body.tEo0ub .hero{border-color:#91002D}
+body.tEo0ub .tachado{background-color:#D7C2C2}
+body.tEo0ub .chip-rango,body.tEo0ub .btn-filled,body.tEo0ub .paso.on,body.e-material.tEo0ub .sw.on .sw-pista,body.tEo0ub .deslizador::-webkit-slider-thumb{background-color:#FFB3B5}
+body.tEo0ub .chip-rango,body.tEo0ub .btn-filled{color:#67001D}
+body.e-material.tEo0ub .chip-tonal,body.e-material.tEo0ub .btn-tonal,body.e-material.tEo0ub .seg.on{background-color:#653B3D}
+body.e-material.tEo0ub .chip-tonal,body.e-material.tEo0ub .btn-tonal,body.e-material.tEo0ub .seg.on{color:#FFDADA}
+body.e-material.tEo0ub .sw.on .sw-pista,body.tEo0ub .campo input:focus,body.tEo0ub .campo select:focus{border-color:#FFB3B5}
+body.e-material.tEo0ub .sw.on .sw-bola{background-color:#67001D}
+body.tEo0ub .spark-curva{stroke:#FFB3B5}
+body.e-material.tEo0ub{background-color:#1C1010}
+body.e-material.tEo0ub .card,body.e-material.tEo0ub .seccion{background-color:#281D1D}
+body.e-material.tEo0ub .dialogo{background-color:#332727}
+body.e-material.tEo0ub .gauge-marca{stroke:#281D1D}
+body.tEo0ub .deslizador{background-image:linear-gradient(#FFB3B5,#FFB3B5)}
+body.tEo0ub:not(.puntero) button:focus,body.tEo0ub:not(.puntero) input:focus,body.tEo0ub:not(.puntero) select:focus{box-shadow:0 0 0 9px #FFB3B5}
+body.e-material.tEo0b .hero{background-color:#6D3900}
+body.e-material.tEo0b .hero{color:#FFE3CF}
+body.e-ios.tEo0b .hero,body.tEo0b .btn-outlined,body.tEo0b .btn-text,body.tEo0b .desl-valor,body.e-material.tEo0b .seccion-tit,body.tEo0b .marca-txt,body.tEo0b .tarjeta-ico,body.tEo0b .item-check{color:#FFB77B}
+body.tEo0b .hero{border-color:#6D3900}
+body.tEo0b .tachado{background-color:#D3C4B9}
+body.tEo0b .chip-rango,body.tEo0b .btn-filled,body.tEo0b .paso.on,body.e-material.tEo0b .sw.on .sw-pista,body.tEo0b .deslizador::-webkit-slider-thumb{background-color:#FFB77B}
+body.tEo0b .chip-rango,body.tEo0b .btn-filled{color:#4C2700}
+body.e-material.tEo0b .chip-tonal,body.e-material.tEo0b .btn-tonal,body.e-material.tEo0b .seg.on{background-color:#5C412B}
+body.e-material.tEo0b .chip-tonal,body.e-material.tEo0b .btn-tonal,body.e-material.tEo0b .seg.on{color:#FFDCC2}
+body.e-material.tEo0b .sw.on .sw-pista,body.tEo0b .campo input:focus,body.tEo0b .campo select:focus{border-color:#FFB77B}
+body.e-material.tEo0b .sw.on .sw-bola{background-color:#4C2700}
+body.tEo0b .spark-curva{stroke:#FFB77B}
+body.e-material.tEo0b{background-color:#1A1209}
+body.e-material.tEo0b .card,body.e-material.tEo0b .seccion{background-color:#261E18}
+body.e-material.tEo0b .dialogo{background-color:#312822}
+body.e-material.tEo0b .gauge-marca{stroke:#261E18}
+body.tEo0b .deslizador{background-image:linear-gradient(#FFB77B,#FFB77B)}
+body.tEo0b:not(.puntero) button:focus,body.tEo0b:not(.puntero) input:focus,body.tEo0b:not(.puntero) select:focus{box-shadow:0 0 0 9px #FFB77B}
+body.e-material.tEo0ok .hero{background-color:#005233}
+body.e-material.tEo0ok .hero{color:#88FFC3}
+body.e-ios.tEo0ok .hero,body.tEo0ok .btn-outlined,body.tEo0ok .btn-text,body.tEo0ok .desl-valor,body.e-material.tEo0ok .seccion-tit,body.tEo0ok .marca-txt,body.tEo0ok .tarjeta-ico,body.tEo0ok .item-check{color:#42E09A}
+body.tEo0ok .hero{border-color:#005233}
+body.tEo0ok .tachado{background-color:#BACAC1}
+body.tEo0ok .chip-rango,body.tEo0ok .btn-filled,body.tEo0ok .paso.on,body.e-material.tEo0ok .sw.on .sw-pista,body.tEo0ok .deslizador::-webkit-slider-thumb{background-color:#42E09A}
+body.tEo0ok .chip-rango,body.tEo0ok .btn-filled{color:#003922}
+body.e-material.tEo0ok .chip-tonal,body.e-material.tEo0ok .btn-tonal,body.e-material.tEo0ok .seg.on{background-color:#294E3B}
+body.e-material.tEo0ok .chip-tonal,body.e-material.tEo0ok .btn-tonal,body.e-material.tEo0ok .seg.on{color:#C1ECD4}
+body.e-material.tEo0ok .sw.on .sw-pista,body.tEo0ok .campo input:focus,body.tEo0ok .campo select:focus{border-color:#42E09A}
+body.e-material.tEo0ok .sw.on .sw-bola{background-color:#003922}
+body.tEo0ok .spark-curva{stroke:#42E09A}
+body.e-material.tEo0ok{background-color:#0A160F}
+body.e-material.tEo0ok .card,body.e-material.tEo0ok .seccion{background-color:#18221C}
+body.e-material.tEo0ok .dialogo{background-color:#232C27}
+body.e-material.tEo0ok .gauge-marca{stroke:#18221C}
+body.tEo0ok .deslizador{background-image:linear-gradient(#42E09A,#42E09A)}
+body.tEo0ok:not(.puntero) button:focus,body.tEo0ok:not(.puntero) input:focus,body.tEo0ok:not(.puntero) select:focus{box-shadow:0 0 0 9px #42E09A}
+body.e-material.tEo0a .hero{background-color:#554500}
+body.e-material.tEo0a .hero{color:#FFE6A7}
+body.e-ios.tEo0a .hero,body.tEo0a .btn-outlined,body.tEo0a .btn-text,body.tEo0a .desl-valor,body.e-material.tEo0a .seccion-tit,body.tEo0a .marca-txt,body.tEo0a .tarjeta-ico,body.tEo0a .item-check{color:#E8C338}
+body.tEo0a .hero{border-color:#554500}
+body.tEo0a .tachado{background-color:#CDC6B8}
+body.tEo0a .chip-rango,body.tEo0a .btn-filled,body.tEo0a .paso.on,body.e-material.tEo0a .sw.on .sw-pista,body.tEo0a .deslizador::-webkit-slider-thumb{background-color:#E8C338}
+body.tEo0a .chip-rango,body.tEo0a .btn-filled{color:#3B2F00}
+body.e-material.tEo0a .chip-tonal,body.e-material.tEo0a .btn-tonal,body.e-material.tEo0a .seg.on{background-color:#514627}
+body.e-material.tEo0a .chip-tonal,body.e-material.tEo0a .btn-tonal,body.e-material.tEo0a .seg.on{color:#F1E1BC}
+body.e-material.tEo0a .sw.on .sw-pista,body.tEo0a .campo input:focus,body.tEo0a .campo select:focus{border-color:#E8C338}
+body.e-material.tEo0a .sw.on .sw-bola{background-color:#3B2F00}
+body.tEo0a .spark-curva{stroke:#E8C338}
+body.e-material.tEo0a{background-color:#171307}
+body.e-material.tEo0a .card,body.e-material.tEo0a .seccion{background-color:#231F17}
+body.e-material.tEo0a .dialogo{background-color:#2D2A21}
+body.e-material.tEo0a .gauge-marca{stroke:#231F17}
+body.tEo0a .deslizador{background-image:linear-gradient(#E8C338,#E8C338)}
+body.tEo0a:not(.puntero) button:focus,body.tEo0a:not(.puntero) input:focus,body.tEo0a:not(.puntero) select:focus{box-shadow:0 0 0 9px #E8C338}
+body.e-material.tEo0ua .hero{background-color:#5C2C95}
+body.e-material.tEo0ua .hero{color:#F2E2FF}
+body.e-ios.tEo0ua .hero,body.tEo0ua .btn-outlined,body.tEo0ua .btn-text,body.tEo0ua .desl-valor,body.e-material.tEo0ua .seccion-tit,body.tEo0ua .marca-txt,body.tEo0ua .tarjeta-ico,body.tEo0ua .item-check{color:#DDB8FF}
+body.tEo0ua .hero{border-color:#5C2C95}
+body.tEo0ua .tachado{background-color:#CBC4D2}
+body.tEo0ua .chip-rango,body.tEo0ua .btn-filled,body.tEo0ua .paso.on,body.e-material.tEo0ua .sw.on .sw-pista,body.tEo0ua .deslizador::-webkit-slider-thumb{background-color:#DDB8FF}
+body.tEo0ua .chip-rango,body.tEo0ua .btn-filled{color:#41127B}
+body.e-material.tEo0ua .chip-tonal,body.e-material.tEo0ua .btn-tonal,body.e-material.tEo0ua .seg.on{background-color:#50415E}
+body.e-material.tEo0ua .chip-tonal,body.e-material.tEo0ua .btn-tonal,body.e-material.tEo0ua .seg.on{color:#EFDBFF}
+body.e-material.tEo0ua .sw.on .sw-pista,body.tEo0ua .campo input:focus,body.tEo0ua .campo select:focus{border-color:#DDB8FF}
+body.e-material.tEo0ua .sw.on .sw-bola{background-color:#41127B}
+body.tEo0ua .spark-curva{stroke:#DDB8FF}
+body.e-material.tEo0ua{background-color:#16121A}
+body.e-material.tEo0ua .card,body.e-material.tEo0ua .seccion{background-color:#221E26}
+body.e-material.tEo0ua .dialogo{background-color:#2D2830}
+body.e-material.tEo0ua .gauge-marca{stroke:#221E26}
+body.tEo0ua .deslizador{background-image:linear-gradient(#DDB8FF,#DDB8FF)}
+body.tEo0ua:not(.puntero) button:focus,body.tEo0ua:not(.puntero) input:focus,body.tEo0ua:not(.puntero) select:focus{box-shadow:0 0 0 9px #DDB8FF}
+body.fEo0 .r-ub{fill:#FF9198;stroke:#FF9198}
+body.fEo0 .fondo-ub{background-color:#FF9198}
+body.fEo0 .r-b{fill:#F99A40;stroke:#F99A40}
+body.fEo0 .fondo-b{background-color:#F99A40}
+body.fEo0 .r-ok{fill:#1CC985;stroke:#1CC985}
+body.fEo0 .fondo-ok{background-color:#1CC985}
+body.fEo0 .r-a{fill:#D0AE1D;stroke:#D0AE1D}
+body.fEo0 .fondo-a{background-color:#D0AE1D}
+body.fEo0 .r-ua{fill:#CD9BFF;stroke:#CD9BFF}
+body.fEo0 .fondo-ua{background-color:#CD9BFF}
+body.e-material.tDo0ub .hero{background-color:#783200}
+body.e-material.tDo0ub .hero{color:#FFE3D4}
+body.e-ios.tDo0ub .hero,body.tDo0ub .btn-outlined,body.tDo0ub .btn-text,body.tDo0ub .desl-valor,body.e-material.tDo0ub .seccion-tit,body.tDo0ub .marca-txt,body.tDo0ub .tarjeta-ico,body.tDo0ub .item-check{color:#FFB68D}
+body.tDo0ub .hero{border-color:#783200}
+body.tDo0ub .tachado{background-color:#D4C3BA}
+body.tDo0ub .chip-rango,body.tDo0ub .btn-filled,body.tDo0ub .paso.on,body.e-material.tDo0ub .sw.on .sw-pista,body.tDo0ub .deslizador::-webkit-slider-thumb{background-color:#FFB68D}
+body.tDo0ub .chip-rango,body.tDo0ub .btn-filled{color:#522300}
+body.e-material.tDo0ub .chip-tonal,body.e-material.tDo0ub .btn-tonal,body.e-material.tDo0ub .seg.on{background-color:#5F402E}
+body.e-material.tDo0ub .chip-tonal,body.e-material.tDo0ub .btn-tonal,body.e-material.tDo0ub .seg.on{color:#FFDBC8}
+body.e-material.tDo0ub .sw.on .sw-pista,body.tDo0ub .campo input:focus,body.tDo0ub .campo select:focus{border-color:#FFB68D}
+body.e-material.tDo0ub .sw.on .sw-bola{background-color:#522300}
+body.tDo0ub .spark-curva{stroke:#FFB68D}
+body.e-material.tDo0ub{background-color:#1B110A}
+body.e-material.tDo0ub .card,body.e-material.tDo0ub .seccion{background-color:#271E19}
+body.e-material.tDo0ub .dialogo{background-color:#312823}
+body.e-material.tDo0ub .gauge-marca{stroke:#271E19}
+body.tDo0ub .deslizador{background-image:linear-gradient(#FFB68D,#FFB68D)}
+body.tDo0ub:not(.puntero) button:focus,body.tDo0ub:not(.puntero) input:focus,body.tDo0ub:not(.puntero) select:focus{box-shadow:0 0 0 9px #FFB68D}
+body.e-material.tDo0b .hero{background-color:#614000}
+body.e-material.tDo0b .hero{color:#FFE4C3}
+body.e-ios.tDo0b .hero,body.tDo0b .btn-outlined,body.tDo0b .btn-text,body.tDo0b .desl-valor,body.e-material.tDo0b .seccion-tit,body.tDo0b .marca-txt,body.tDo0b .tarjeta-ico,body.tDo0b .item-check{color:#FFBA44}
+body.tDo0b .hero{border-color:#614000}
+body.tDo0b .tachado{background-color:#D0C5B8}
+body.tDo0b .chip-rango,body.tDo0b .btn-filled,body.tDo0b .paso.on,body.e-material.tDo0b .sw.on .sw-pista,body.tDo0b .deslizador::-webkit-slider-thumb{background-color:#FFBA44}
+body.tDo0b .chip-rango,body.tDo0b .btn-filled{color:#432C00}
+body.e-material.tDo0b .chip-tonal,body.e-material.tDo0b .btn-tonal,body.e-material.tDo0b .seg.on{background-color:#574328}
+body.e-material.tDo0b .chip-tonal,body.e-material.tDo0b .btn-tonal,body.e-material.tDo0b .seg.on{color:#F9DEBD}
+body.e-material.tDo0b .sw.on .sw-pista,body.tDo0b .campo input:focus,body.tDo0b .campo select:focus{border-color:#FFBA44}
+body.e-material.tDo0b .sw.on .sw-bola{background-color:#432C00}
+body.tDo0b .spark-curva{stroke:#FFBA44}
+body.e-material.tDo0b{background-color:#191208}
+body.e-material.tDo0b .card,body.e-material.tDo0b .seccion{background-color:#241F18}
+body.e-material.tDo0b .dialogo{background-color:#2F2922}
+body.e-material.tDo0b .gauge-marca{stroke:#241F18}
+body.tDo0b .deslizador{background-image:linear-gradient(#FFBA44,#FFBA44)}
+body.tDo0b:not(.puntero) button:focus,body.tDo0b:not(.puntero) input:focus,body.tDo0b:not(.puntero) select:focus{box-shadow:0 0 0 9px #FFBA44}
+body.e-material.tDo0ok .hero{background-color:#005139}
+body.e-material.tDo0ok .hero{color:#83FFCE}
+body.e-ios.tDo0ok .hero,body.tDo0ok .btn-outlined,body.tDo0ok .btn-text,body.tDo0ok .desl-valor,body.e-material.tDo0ok .seccion-tit,body.tDo0ok .marca-txt,body.tDo0ok .tarjeta-ico,body.tDo0ok .item-check{color:#5FDCAD}
+body.tDo0ok .hero{border-color:#005139}
+body.tDo0ok .tachado{background-color:#B9CBC2}
+body.tDo0ok .chip-rango,body.tDo0ok .btn-filled,body.tDo0ok .paso.on,body.e-material.tDo0ok .sw.on .sw-pista,body.tDo0ok .deslizador::-webkit-slider-thumb{background-color:#5FDCAD}
+body.tDo0ok .chip-rango,body.tDo0ok .btn-filled{color:#003827}
+body.e-material.tDo0ok .chip-tonal,body.e-material.tDo0ok .btn-tonal,body.e-material.tDo0ok .seg.on{background-color:#244E3E}
+body.e-material.tDo0ok .chip-tonal,body.e-material.tDo0ok .btn-tonal,body.e-material.tDo0ok .seg.on{color:#BEEDD7}
+body.e-material.tDo0ok .sw.on .sw-pista,body.tDo0ok .campo input:focus,body.tDo0ok .campo select:focus{border-color:#5FDCAD}
+body.e-material.tDo0ok .sw.on .sw-bola{background-color:#003827}
+body.tDo0ok .spark-curva{stroke:#5FDCAD}
+body.e-material.tDo0ok{background-color:#091610}
+body.e-material.tDo0ok .card,body.e-material.tDo0ok .seccion{background-color:#18221D}
+body.e-material.tDo0ok .dialogo{background-color:#222C27}
+body.e-material.tDo0ok .gauge-marca{stroke:#18221D}
+body.tDo0ok .deslizador{background-image:linear-gradient(#5FDCAD,#5FDCAD)}
+body.tDo0ok:not(.puntero) button:focus,body.tDo0ok:not(.puntero) input:focus,body.tDo0ok:not(.puntero) select:focus{box-shadow:0 0 0 9px #5FDCAD}
+body.e-material.tDo0a .hero{background-color:#4C4800}
+body.e-material.tDo0a .hero{color:#F9EC5C}
+body.e-ios.tDo0a .hero,body.tDo0a .btn-outlined,body.tDo0a .btn-text,body.tDo0a .desl-valor,body.e-material.tDo0a .seccion-tit,body.tDo0a .marca-txt,body.tDo0a .tarjeta-ico,body.tDo0a .item-check{color:#D5CA39}
+body.tDo0a .hero{border-color:#4C4800}
+body.tDo0a .tachado{background-color:#CAC7B8}
+body.tDo0a .chip-rango,body.tDo0a .btn-filled,body.tDo0a .paso.on,body.e-material.tDo0a .sw.on .sw-pista,body.tDo0a .deslizador::-webkit-slider-thumb{background-color:#D5CA39}
+body.tDo0a .chip-rango,body.tDo0a .btn-filled{color:#353100}
+body.e-material.tDo0a .chip-tonal,body.e-material.tDo0a .btn-tonal,body.e-material.tDo0a .seg.on{background-color:#4C4728}
+body.e-material.tDo0a .chip-tonal,body.e-material.tDo0a .btn-tonal,body.e-material.tDo0a .seg.on{color:#EBE3BD}
+body.e-material.tDo0a .sw.on .sw-pista,body.tDo0a .campo input:focus,body.tDo0a .campo select:focus{border-color:#D5CA39}
+body.e-material.tDo0a .sw.on .sw-bola{background-color:#353100}
+body.tDo0a .spark-curva{stroke:#D5CA39}
+body.e-material.tDo0a{background-color:#161307}
+body.e-material.tDo0a .card,body.e-material.tDo0a .seccion{background-color:#212017}
+body.e-material.tDo0a .dialogo{background-color:#2C2A21}
+body.e-material.tDo0a .gauge-marca{stroke:#212017}
+body.tDo0a .deslizador{background-image:linear-gradient(#D5CA39,#D5CA39)}
+body.tDo0a:not(.puntero) button:focus,body.tDo0a:not(.puntero) input:focus,body.tDo0a:not(.puntero) select:focus{box-shadow:0 0 0 9px #D5CA39}
+body.e-material.tDo0ua .hero{background-color:#762A58}
+body.e-material.tDo0ua .hero{color:#FFE0EF}
+body.e-ios.tDo0ua .hero,body.tDo0ua .btn-outlined,body.tDo0ua .btn-text,body.tDo0ua .desl-valor,body.e-material.tDo0ua .seccion-tit,body.tDo0ua .marca-txt,body.tDo0ua .tarjeta-ico,body.tDo0ua .item-check{color:#FFAEDA}
+body.tDo0ua .hero{border-color:#762A58}
+body.tDo0ua .tachado{background-color:#D3C2CB}
+body.tDo0ua .chip-rango,body.tDo0ua .btn-filled,body.tDo0ua .paso.on,body.e-material.tDo0ua .sw.on .sw-pista,body.tDo0ua .deslizador::-webkit-slider-thumb{background-color:#FFAEDA}
+body.tDo0ua .chip-rango,body.tDo0ua .btn-filled{color:#5C0F41}
+body.e-material.tDo0ua .chip-tonal,body.e-material.tDo0ua .btn-tonal,body.e-material.tDo0ua .seg.on{background-color:#603C4F}
+body.e-material.tDo0ua .chip-tonal,body.e-material.tDo0ua .btn-tonal,body.e-material.tDo0ua .seg.on{color:#FFD8EC}
+body.e-material.tDo0ua .sw.on .sw-pista,body.tDo0ua .campo input:focus,body.tDo0ua .campo select:focus{border-color:#FFAEDA}
+body.e-material.tDo0ua .sw.on .sw-bola{background-color:#5C0F41}
+body.tDo0ua .spark-curva{stroke:#FFAEDA}
+body.e-material.tDo0ua{background-color:#1B1016}
+body.e-material.tDo0ua .card,body.e-material.tDo0ua .seccion{background-color:#261D22}
+body.e-material.tDo0ua .dialogo{background-color:#31272C}
+body.e-material.tDo0ua .gauge-marca{stroke:#261D22}
+body.tDo0ua .deslizador{background-image:linear-gradient(#FFAEDA,#FFAEDA)}
+body.tDo0ua:not(.puntero) button:focus,body.tDo0ua:not(.puntero) input:focus,body.tDo0ua:not(.puntero) select:focus{box-shadow:0 0 0 9px #FFAEDA}
+body.fDo0 .r-ub{fill:#FF9656;stroke:#FF9656}
+body.fDo0 .fondo-ub{background-color:#FF9656}
+body.fDo0 .r-b{fill:#E7A427;stroke:#E7A427}
+body.fDo0 .fondo-b{background-color:#E7A427}
+body.fDo0 .r-ok{fill:#46C598;stroke:#46C598}
+body.fDo0 .fondo-ok{background-color:#46C598}
+body.fDo0 .r-a{fill:#BDB41F;stroke:#BDB41F}
+body.fDo0 .fondo-a{background-color:#BDB41F}
+body.fDo0 .r-ua{fill:#EC96C5;stroke:#EC96C5}
+body.fDo0 .fondo-ua{background-color:#EC96C5}
+body.e-material.tPo0ub .hero{background-color:#72323E}
+body.e-material.tPo0ub .hero{color:#FFE1E4}
+body.e-ios.tPo0ub .hero,body.tPo0ub .btn-outlined,body.tPo0ub .btn-text,body.tPo0ub .desl-valor,body.e-material.tPo0ub .seccion-tit,body.tPo0ub .marca-txt,body.tPo0ub .tarjeta-ico,body.tPo0ub .item-check{color:#FFB2BC}
+body.tPo0ub .hero{border-color:#72323E}
+body.tPo0ub .tachado{background-color:#D7C1C3}
+body.tPo0ub .chip-rango,body.tPo0ub .btn-filled,body.tPo0ub .paso.on,body.e-material.tPo0ub .sw.on .sw-pista,body.tPo0ub .deslizador::-webkit-slider-thumb{background-color:#FFB2BC}
+body.tPo0ub .chip-rango,body.tPo0ub .btn-filled{color:#581B28}
+body.e-material.tPo0ub .chip-tonal,body.e-material.tPo0ub .btn-tonal,body.e-material.tPo0ub .seg.on{background-color:#653B41}
+body.e-material.tPo0ub .chip-tonal,body.e-material.tPo0ub .btn-tonal,body.e-material.tPo0ub .seg.on{color:#FFD9DD}
+body.e-material.tPo0ub .sw.on .sw-pista,body.tPo0ub .campo input:focus,body.tPo0ub .campo select:focus{border-color:#FFB2BC}
+body.e-material.tPo0ub .sw.on .sw-bola{background-color:#581B28}
+body.tPo0ub .spark-curva{stroke:#FFB2BC}
+body.e-material.tPo0ub{background-color:#1C1011}
+body.e-material.tPo0ub .card,body.e-material.tPo0ub .seccion{background-color:#281D1E}
+body.e-material.tPo0ub .dialogo{background-color:#332728}
+body.e-material.tPo0ub .gauge-marca{stroke:#281D1E}
+body.tPo0ub .deslizador{background-image:linear-gradient(#FFB2BC,#FFB2BC)}
+body.tPo0ub:not(.puntero) button:focus,body.tPo0ub:not(.puntero) input:focus,body.tPo0ub:not(.puntero) select:focus{box-shadow:0 0 0 9px #FFB2BC}
+body.e-material.tPo0b .hero{background-color:#643E1D}
+body.e-material.tPo0b .hero{color:#FFE3CF}
+body.e-ios.tPo0b .hero,body.tPo0b .btn-outlined,body.tPo0b .btn-text,body.tPo0b .desl-valor,body.e-material.tPo0b .seccion-tit,body.tPo0b .marca-txt,body.tPo0b .tarjeta-ico,body.tPo0b .item-check{color:#F0BC95}
+body.tPo0b .hero{border-color:#643E1D}
+body.tPo0b .tachado{background-color:#D3C4B9}
+body.tPo0b .chip-rango,body.tPo0b .btn-filled,body.tPo0b .paso.on,body.e-material.tPo0b .sw.on .sw-pista,body.tPo0b .deslizador::-webkit-slider-thumb{background-color:#F0BC95}
+body.tPo0b .chip-rango,body.tPo0b .btn-filled{color:#4B2805}
+body.e-material.tPo0b .chip-tonal,body.e-material.tPo0b .btn-tonal,body.e-material.tPo0b .seg.on{background-color:#5C412B}
+body.e-material.tPo0b .chip-tonal,body.e-material.tPo0b .btn-tonal,body.e-material.tPo0b .seg.on{color:#FFDCC3}
+body.e-material.tPo0b .sw.on .sw-pista,body.tPo0b .campo input:focus,body.tPo0b .campo select:focus{border-color:#F0BC95}
+body.e-material.tPo0b .sw.on .sw-bola{background-color:#4B2805}
+body.tPo0b .spark-curva{stroke:#F0BC95}
+body.e-material.tPo0b{background-color:#1B1209}
+body.e-material.tPo0b .card,body.e-material.tPo0b .seccion{background-color:#261E18}
+body.e-material.tPo0b .dialogo{background-color:#312822}
+body.e-material.tPo0b .gauge-marca{stroke:#261E18}
+body.tPo0b .deslizador{background-image:linear-gradient(#F0BC95,#F0BC95)}
+body.tPo0b:not(.puntero) button:focus,body.tPo0b:not(.puntero) input:focus,body.tPo0b:not(.puntero) select:focus{box-shadow:0 0 0 9px #F0BC95}
+body.e-material.tPo0ok .hero{background-color:#055137}
+body.e-material.tPo0ok .hero{color:#B1F7D5}
+body.e-ios.tPo0ok .hero,body.tPo0ok .btn-outlined,body.tPo0ok .btn-text,body.tPo0ok .desl-valor,body.e-material.tPo0ok .seccion-tit,body.tPo0ok .marca-txt,body.tPo0ok .tarjeta-ico,body.tPo0ok .item-check{color:#90D5B4}
+body.tPo0ok .hero{border-color:#055137}
+body.tPo0ok .tachado{background-color:#B9CBC1}
+body.tPo0ok .chip-rango,body.tPo0ok .btn-filled,body.tPo0ok .paso.on,body.e-material.tPo0ok .sw.on .sw-pista,body.tPo0ok .deslizador::-webkit-slider-thumb{background-color:#90D5B4}
+body.tPo0ok .chip-rango,body.tPo0ok .btn-filled{color:#003825}
+body.e-material.tPo0ok .chip-tonal,body.e-material.tPo0ok .btn-tonal,body.e-material.tPo0ok .seg.on{background-color:#264E3C}
+body.e-material.tPo0ok .chip-tonal,body.e-material.tPo0ok .btn-tonal,body.e-material.tPo0ok .seg.on{color:#BFEDD6}
+body.e-material.tPo0ok .sw.on .sw-pista,body.tPo0ok .campo input:focus,body.tPo0ok .campo select:focus{border-color:#90D5B4}
+body.e-material.tPo0ok .sw.on .sw-bola{background-color:#003825}
+body.tPo0ok .spark-curva{stroke:#90D5B4}
+body.e-material.tPo0ok{background-color:#091610}
+body.e-material.tPo0ok .card,body.e-material.tPo0ok .seccion{background-color:#18221D}
+body.e-material.tPo0ok .dialogo{background-color:#222C27}
+body.e-material.tPo0ok .gauge-marca{stroke:#18221D}
+body.tPo0ok .deslizador{background-image:linear-gradient(#90D5B4,#90D5B4)}
+body.tPo0ok:not(.puntero) button:focus,body.tPo0ok:not(.puntero) input:focus,body.tPo0ok:not(.puntero) select:focus{box-shadow:0 0 0 9px #90D5B4}
+body.e-material.tPo0a .hero{background-color:#4F4716}
+body.e-material.tPo0a .hero{color:#F8E8AF}
+body.e-ios.tPo0a .hero,body.tPo0a .btn-outlined,body.tPo0a .btn-text,body.tPo0a .desl-valor,body.e-material.tPo0a .seccion-tit,body.tPo0a .marca-txt,body.tPo0a .tarjeta-ico,body.tPo0a .item-check{color:#D5C68F}
+body.tPo0a .hero{border-color:#4F4716}
+body.tPo0a .tachado{background-color:#CBC6B8}
+body.tPo0a .chip-rango,body.tPo0a .btn-filled,body.tPo0a .paso.on,body.e-material.tPo0a .sw.on .sw-pista,body.tPo0a .deslizador::-webkit-slider-thumb{background-color:#D5C68F}
+body.tPo0a .chip-rango,body.tPo0a .btn-filled{color:#373100}
+body.e-material.tPo0a .chip-tonal,body.e-material.tPo0a .btn-tonal,body.e-material.tPo0a .seg.on{background-color:#4E4727}
+body.e-material.tPo0a .chip-tonal,body.e-material.tPo0a .btn-tonal,body.e-material.tPo0a .seg.on{color:#EEE2BC}
+body.e-material.tPo0a .sw.on .sw-pista,body.tPo0a .campo input:focus,body.tPo0a .campo select:focus{border-color:#D5C68F}
+body.e-material.tPo0a .sw.on .sw-bola{background-color:#373100}
+body.tPo0a .spark-curva{stroke:#D5C68F}
+body.e-material.tPo0a{background-color:#161307}
+body.e-material.tPo0a .card,body.e-material.tPo0a .seccion{background-color:#221F17}
+body.e-material.tPo0a .dialogo{background-color:#2C2A21}
+body.e-material.tPo0a .gauge-marca{stroke:#221F17}
+body.tPo0a .deslizador{background-image:linear-gradient(#D5C68F,#D5C68F)}
+body.tPo0a:not(.puntero) button:focus,body.tPo0a:not(.puntero) input:focus,body.tPo0a:not(.puntero) select:focus{box-shadow:0 0 0 9px #D5C68F}
+body.e-material.tPo0ua .hero{background-color:#4E3F6D}
+body.e-material.tPo0ua .hero{color:#EEE4FF}
+body.e-ios.tPo0ua .hero,body.tPo0ua .btn-outlined,body.tPo0ua .btn-text,body.tPo0ua .desl-valor,body.e-material.tPo0ua .seccion-tit,body.tPo0ua .marca-txt,body.tPo0ua .tarjeta-ico,body.tPo0ua .item-check{color:#D2BDF4}
+body.tPo0ua .hero{border-color:#4E3F6D}
+body.tPo0ua .tachado{background-color:#CAC4D2}
+body.tPo0ua .chip-rango,body.tPo0ua .btn-filled,body.tPo0ua .paso.on,body.e-material.tPo0ua .sw.on .sw-pista,body.tPo0ua .deslizador::-webkit-slider-thumb{background-color:#D2BDF4}
+body.tPo0ua .chip-rango,body.tPo0ua .btn-filled{color:#362954}
+body.e-material.tPo0ua .chip-tonal,body.e-material.tPo0ua .btn-tonal,body.e-material.tPo0ua .seg.on{background-color:#4D4160}
+body.e-material.tPo0ua .chip-tonal,body.e-material.tPo0ua .btn-tonal,body.e-material.tPo0ua .seg.on{color:#EADDFF}
+body.e-material.tPo0ua .sw.on .sw-pista,body.tPo0ua .campo input:focus,body.tPo0ua .campo select:focus{border-color:#D2BDF4}
+body.e-material.tPo0ua .sw.on .sw-bola{background-color:#362954}
+body.tPo0ua .spark-curva{stroke:#D2BDF4}
+body.e-material.tPo0ua{background-color:#15121A}
+body.e-material.tPo0ua .card,body.e-material.tPo0ua .seccion{background-color:#211E26}
+body.e-material.tPo0ua .dialogo{background-color:#2C2931}
+body.e-material.tPo0ua .gauge-marca{stroke:#211E26}
+body.tPo0ua .deslizador{background-image:linear-gradient(#D2BDF4,#D2BDF4)}
+body.tPo0ua:not(.puntero) button:focus,body.tPo0ua:not(.puntero) input:focus,body.tPo0ua:not(.puntero) select:focus{box-shadow:0 0 0 9px #D2BDF4}
+body.fPo0 .r-ub{fill:#E79CA6;stroke:#E79CA6}
+body.fPo0 .fondo-ub{background-color:#E79CA6}
+body.fPo0 .r-b{fill:#D8A680;stroke:#D8A680}
+body.fPo0 .fondo-b{background-color:#D8A680}
+body.fPo0 .r-ok{fill:#7BBE9F;stroke:#7BBE9F}
+body.fPo0 .fondo-ok{background-color:#7BBE9F}
+body.fPo0 .r-a{fill:#BFB07A;stroke:#BFB07A}
+body.fPo0 .fondo-a{background-color:#BFB07A}
+body.fPo0 .r-ua{fill:#BBA8DD;stroke:#BBA8DD}
+body.fPo0 .fondo-ua{background-color:#BBA8DD}
+body.e-material.tVo0 .hero,body.e-material.tVo0 .chip-tonal,body.e-material.tVo0 .btn-tonal,body.e-material.tVo0 .seg.on{background-color:#44474D}
+body.e-material.tVo0 .hero{color:#E5E8F0}
+body.e-ios.tVo0 .hero,body.tVo0 .btn-outlined,body.tVo0 .btn-text,body.tVo0 .desl-valor,body.e-material.tVo0 .seccion-tit,body.tVo0 .marca-txt,body.tVo0 .tarjeta-ico,body.tVo0 .item-check{color:#C3C6CE}
+body.tVo0 .hero{border-color:#44474D}
+body.tVo0 .tachado{background-color:#C0C7D5}
+body.tVo0 .chip-rango,body.tVo0 .btn-filled,body.tVo0 .paso.on,body.e-material.tVo0 .sw.on .sw-pista,body.tVo0 .deslizador::-webkit-slider-thumb{background-color:#C3C6CE}
+body.tVo0 .chip-rango,body.tVo0 .btn-filled{color:#2E3036}
+body.e-material.tVo0 .chip-tonal,body.e-material.tVo0 .btn-tonal,body.e-material.tVo0 .seg.on{color:#DFE2EA}
+body.e-material.tVo0 .sw.on .sw-pista,body.tVo0 .campo input:focus,body.tVo0 .campo select:focus{border-color:#C3C6CE}
+body.e-material.tVo0 .sw.on .sw-bola{background-color:#2E3036}
+body.tVo0 .spark-curva{stroke:#C3C6CE}
+body.e-material.tVo0{background-color:#111319}
+body.e-material.tVo0 .card,body.e-material.tVo0 .seccion{background-color:#1D2025}
+body.e-material.tVo0 .dialogo{background-color:#272A30}
+body.e-material.tVo0 .gauge-marca{stroke:#1D2025}
+body.tVo0 .deslizador{background-image:linear-gradient(#C3C6CE,#C3C6CE)}
+body.tVo0:not(.puntero) button:focus,body.tVo0:not(.puntero) input:focus,body.tVo0:not(.puntero) select:focus{box-shadow:0 0 0 9px #C3C6CE}
+body.tVo0 .gauge .r-ub,body.tVo0 .gauge .r-b,body.tVo0 .gauge .r-ok,body.tVo0 .gauge .r-a,body.tVo0 .gauge .r-ua{fill:#AEB1B8;stroke:#AEB1B8}
+body.nMo1,body.nMo1 .card,body.nMo1 .dialogo,body.nMo1 .seccion,body.nMo1 .icon-btn,body.nMo1 .campo input,body.nMo1 .campo select,body.nMo1 .campo-et,body.nMo1 .sw-pista,body.nMo1 .stat,body.nMo1 .tarjeta,body.nMo1 .resultado.error,body.nMo1 .resultado.ok,body.nMo1 .resultado.info{background-color:#000000}
+body.nMo1,body.nMo1 .card-tit,body.nMo1 .dialogo,body.nMo1 .icon-btn,body.nMo1 .tenue,body.nMo1 .supporting,body.nMo1 .chip-outline,body.nMo1 .seg,body.nMo1 .campo input,body.nMo1 .campo select,body.nMo1 .campo-et,body.nMo1 .item,body.nMo1 .item-ico,body.nMo1 .resultado.error,body.nMo1 .resultado.ok,body.nMo1 .resultado.info{color:#FFFFFF}
+body.nMo1 .asa,body.nMo1 .sw-bola,body.nMo1 .toast,body.nMo1 .viejo-banner,body.nMo1 .paso,body.nMo1 .deslizador{background-color:#FFFFFF}
+body.nMo1 .chip-outline,body.nMo1 .seg,body.nMo1 .campo input,body.nMo1 .campo select,body.nMo1 .sw-pista,body.nMo1 .item,body.nMo1 .tarjeta,body.nMo1 .muestra.on,body.nMo1 .preset{border-color:#FFFFFF}
+body.nMo1 .toast,body.nMo1 .viejo-banner{color:#000000}
+body.nMo1 .graf-rejilla,body.nMo1 .graf-linea{stroke:#FFFFFF}
+body.nMo1 .graf-eje,body.nMo1 .gauge-et,body.nMo1 .gauge-marca{fill:#FFFFFF}
+body.nMo1 .gauge-marca{stroke:#000000}
+body.nMo1 .spark-banda{fill:#333333}
+body.nMo1 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E")}
+body.nMo1:not(.puntero) button:focus,body.nMo1:not(.puntero) input:focus,body.nMo1:not(.puntero) select:focus{outline:4px solid #FFFFFF}
+body.nIo1,body.nIo1 .card,body.nIo1 .dialogo,body.nIo1 .seccion,body.nIo1 .icon-btn,body.nIo1 .campo input,body.nIo1 .campo select,body.nIo1 .campo-et,body.nIo1 .sw-pista,body.nIo1 .stat,body.nIo1 .tarjeta,body.nIo1 .resultado.error,body.nIo1 .resultado.ok,body.nIo1 .resultado.info{background-color:#000000}
+body.nIo1,body.nIo1 .card-tit,body.nIo1 .dialogo,body.nIo1 .icon-btn,body.nIo1 .tenue,body.nIo1 .supporting,body.nIo1 .chip-outline,body.nIo1 .seg,body.nIo1 .campo input,body.nIo1 .campo select,body.nIo1 .campo-et,body.nIo1 .item,body.nIo1 .item-ico,body.nIo1 .resultado.error,body.nIo1 .resultado.ok,body.nIo1 .resultado.info{color:#FFFFFF}
+body.nIo1 .asa,body.nIo1 .sw-bola,body.nIo1 .toast,body.nIo1 .viejo-banner,body.nIo1 .paso,body.nIo1 .deslizador{background-color:#FFFFFF}
+body.nIo1 .chip-outline,body.nIo1 .seg,body.nIo1 .campo input,body.nIo1 .campo select,body.nIo1 .sw-pista,body.nIo1 .item,body.nIo1 .tarjeta,body.nIo1 .muestra.on,body.nIo1 .preset{border-color:#FFFFFF}
+body.nIo1 .toast,body.nIo1 .viejo-banner{color:#000000}
+body.nIo1 .graf-rejilla,body.nIo1 .graf-linea{stroke:#FFFFFF}
+body.nIo1 .graf-eje,body.nIo1 .gauge-et,body.nIo1 .gauge-marca{fill:#FFFFFF}
+body.nIo1 .gauge-marca{stroke:#000000}
+body.nIo1 .spark-banda{fill:#333333}
+body.nIo1 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E")}
+body.nIo1:not(.puntero) button:focus,body.nIo1:not(.puntero) input:focus,body.nIo1:not(.puntero) select:focus{outline:4px solid #FFFFFF}
+body.e-material.tEo1ub .hero,body.e-material.tEo1ub .chip-tonal,body.e-material.tEo1ub .btn-tonal,body.e-material.tEo1ub .seg.on,body.e-material.tEo1ub .sw.on .sw-bola{background-color:#000000}
+body.e-material.tEo1ub .hero,body.e-ios.tEo1ub .hero,body.tEo1ub .btn-outlined,body.tEo1ub .btn-text,body.tEo1ub .desl-valor,body.e-material.tEo1ub .seccion-tit,body.tEo1ub .marca-txt,body.tEo1ub .tarjeta-ico,body.tEo1ub .item-check{color:#FFC6C8}
+body.tEo1ub .hero,body.e-material.tEo1ub .sw.on .sw-pista,body.tEo1ub .campo input:focus,body.tEo1ub .campo select:focus{border-color:#FFC6C8}
+body.tEo1ub .tachado{background-color:#FFFFFF}
+body.tEo1ub .chip-rango,body.tEo1ub .btn-filled,body.tEo1ub .paso.on,body.e-material.tEo1ub .sw.on .sw-pista,body.tEo1ub .deslizador::-webkit-slider-thumb{background-color:#FFC6C8}
+body.tEo1ub .chip-rango,body.tEo1ub .btn-filled{color:#000000}
+body.e-material.tEo1ub .chip-tonal,body.e-material.tEo1ub .btn-tonal,body.e-material.tEo1ub .seg.on{color:#FFFFFF}
+body.tEo1ub .spark-curva{stroke:#FFC6C8}
+body.e-material.tEo1ub .gauge-marca{stroke:#000000}
+body.tEo1ub .deslizador{background-image:linear-gradient(#FFC6C8,#FFC6C8)}
+body.tEo1ub:not(.puntero) button:focus,body.tEo1ub:not(.puntero) input:focus,body.tEo1ub:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFC6C8}
+body.e-material.tEo1b .hero,body.e-material.tEo1b .chip-tonal,body.e-material.tEo1b .btn-tonal,body.e-material.tEo1b .seg.on,body.e-material.tEo1b .sw.on .sw-bola{background-color:#000000}
+body.e-material.tEo1b .hero,body.e-ios.tEo1b .hero,body.tEo1b .btn-outlined,body.tEo1b .btn-text,body.tEo1b .desl-valor,body.e-material.tEo1b .seccion-tit,body.tEo1b .marca-txt,body.tEo1b .tarjeta-ico,body.tEo1b .item-check{color:#FFCAA0}
+body.tEo1b .hero,body.e-material.tEo1b .sw.on .sw-pista,body.tEo1b .campo input:focus,body.tEo1b .campo select:focus{border-color:#FFCAA0}
+body.tEo1b .tachado{background-color:#FFFFFF}
+body.tEo1b .chip-rango,body.tEo1b .btn-filled,body.tEo1b .paso.on,body.e-material.tEo1b .sw.on .sw-pista,body.tEo1b .deslizador::-webkit-slider-thumb{background-color:#FFCAA0}
+body.tEo1b .chip-rango,body.tEo1b .btn-filled{color:#000000}
+body.e-material.tEo1b .chip-tonal,body.e-material.tEo1b .btn-tonal,body.e-material.tEo1b .seg.on{color:#FFFFFF}
+body.tEo1b .spark-curva{stroke:#FFCAA0}
+body.e-material.tEo1b .gauge-marca{stroke:#000000}
+body.tEo1b .deslizador{background-image:linear-gradient(#FFCAA0,#FFCAA0)}
+body.tEo1b:not(.puntero) button:focus,body.tEo1b:not(.puntero) input:focus,body.tEo1b:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFCAA0}
+body.e-material.tEo1ok .hero,body.e-material.tEo1ok .chip-tonal,body.e-material.tEo1ok .btn-tonal,body.e-material.tEo1ok .seg.on,body.e-material.tEo1ok .sw.on .sw-bola{background-color:#000000}
+body.e-material.tEo1ok .hero,body.e-ios.tEo1ok .hero,body.tEo1ok .btn-outlined,body.tEo1ok .btn-text,body.tEo1ok .desl-valor,body.e-material.tEo1ok .seccion-tit,body.tEo1ok .marca-txt,body.tEo1ok .tarjeta-ico,body.tEo1ok .item-check{color:#54EEA8}
+body.tEo1ok .hero,body.e-material.tEo1ok .sw.on .sw-pista,body.tEo1ok .campo input:focus,body.tEo1ok .campo select:focus{border-color:#54EEA8}
+body.tEo1ok .tachado{background-color:#FFFFFF}
+body.tEo1ok .chip-rango,body.tEo1ok .btn-filled,body.tEo1ok .paso.on,body.e-material.tEo1ok .sw.on .sw-pista,body.tEo1ok .deslizador::-webkit-slider-thumb{background-color:#54EEA8}
+body.tEo1ok .chip-rango,body.tEo1ok .btn-filled{color:#000000}
+body.e-material.tEo1ok .chip-tonal,body.e-material.tEo1ok .btn-tonal,body.e-material.tEo1ok .seg.on{color:#FFFFFF}
+body.tEo1ok .spark-curva{stroke:#54EEA8}
+body.e-material.tEo1ok .gauge-marca{stroke:#000000}
+body.tEo1ok .deslizador{background-image:linear-gradient(#54EEA8,#54EEA8)}
+body.tEo1ok:not(.puntero) button:focus,body.tEo1ok:not(.puntero) input:focus,body.tEo1ok:not(.puntero) select:focus{box-shadow:0 0 0 12px #54EEA8}
+body.e-material.tEo1a .hero,body.e-material.tEo1a .chip-tonal,body.e-material.tEo1a .btn-tonal,body.e-material.tEo1a .seg.on,body.e-material.tEo1a .sw.on .sw-bola{background-color:#000000}
+body.e-material.tEo1a .hero,body.e-ios.tEo1a .hero,body.tEo1a .btn-outlined,body.tEo1a .btn-text,body.tEo1a .desl-valor,body.e-material.tEo1a .seccion-tit,body.tEo1a .marca-txt,body.tEo1a .tarjeta-ico,body.tEo1a .item-check{color:#F7D147}
+body.tEo1a .hero,body.e-material.tEo1a .sw.on .sw-pista,body.tEo1a .campo input:focus,body.tEo1a .campo select:focus{border-color:#F7D147}
+body.tEo1a .tachado{background-color:#FFFFFF}
+body.tEo1a .chip-rango,body.tEo1a .btn-filled,body.tEo1a .paso.on,body.e-material.tEo1a .sw.on .sw-pista,body.tEo1a .deslizador::-webkit-slider-thumb{background-color:#F7D147}
+body.tEo1a .chip-rango,body.tEo1a .btn-filled{color:#000000}
+body.e-material.tEo1a .chip-tonal,body.e-material.tEo1a .btn-tonal,body.e-material.tEo1a .seg.on{color:#FFFFFF}
+body.tEo1a .spark-curva{stroke:#F7D147}
+body.e-material.tEo1a .gauge-marca{stroke:#000000}
+body.tEo1a .deslizador{background-image:linear-gradient(#F7D147,#F7D147)}
+body.tEo1a:not(.puntero) button:focus,body.tEo1a:not(.puntero) input:focus,body.tEo1a:not(.puntero) select:focus{box-shadow:0 0 0 12px #F7D147}
+body.e-material.tEo1ua .hero,body.e-material.tEo1ua .chip-tonal,body.e-material.tEo1ua .btn-tonal,body.e-material.tEo1ua .seg.on,body.e-material.tEo1ua .sw.on .sw-bola{background-color:#000000}
+body.e-material.tEo1ua .hero,body.e-ios.tEo1ua .hero,body.tEo1ua .btn-outlined,body.tEo1ua .btn-text,body.tEo1ua .desl-valor,body.e-material.tEo1ua .seccion-tit,body.tEo1ua .marca-txt,body.tEo1ua .tarjeta-ico,body.tEo1ua .item-check{color:#E6C9FF}
+body.tEo1ua .hero,body.e-material.tEo1ua .sw.on .sw-pista,body.tEo1ua .campo input:focus,body.tEo1ua .campo select:focus{border-color:#E6C9FF}
+body.tEo1ua .tachado{background-color:#FFFFFF}
+body.tEo1ua .chip-rango,body.tEo1ua .btn-filled,body.tEo1ua .paso.on,body.e-material.tEo1ua .sw.on .sw-pista,body.tEo1ua .deslizador::-webkit-slider-thumb{background-color:#E6C9FF}
+body.tEo1ua .chip-rango,body.tEo1ua .btn-filled{color:#000000}
+body.e-material.tEo1ua .chip-tonal,body.e-material.tEo1ua .btn-tonal,body.e-material.tEo1ua .seg.on{color:#FFFFFF}
+body.tEo1ua .spark-curva{stroke:#E6C9FF}
+body.e-material.tEo1ua .gauge-marca{stroke:#000000}
+body.tEo1ua .deslizador{background-image:linear-gradient(#E6C9FF,#E6C9FF)}
+body.tEo1ua:not(.puntero) button:focus,body.tEo1ua:not(.puntero) input:focus,body.tEo1ua:not(.puntero) select:focus{box-shadow:0 0 0 12px #E6C9FF}
+body.fEo1 .r-ub{fill:#FFB3B5;stroke:#FFB3B5}
+body.fEo1 .fondo-ub{background-color:#FFB3B5}
+body.fEo1 .r-b{fill:#FFB77B;stroke:#FFB77B}
+body.fEo1 .fondo-b{background-color:#FFB77B}
+body.fEo1 .r-ok{fill:#42E09A;stroke:#42E09A}
+body.fEo1 .fondo-ok{background-color:#42E09A}
+body.fEo1 .r-a{fill:#E8C338;stroke:#E8C338}
+body.fEo1 .fondo-a{background-color:#E8C338}
+body.fEo1 .r-ua{fill:#DDB8FF;stroke:#DDB8FF}
+body.fEo1 .fondo-ua{background-color:#DDB8FF}
+body.e-material.tDo1ub .hero,body.e-material.tDo1ub .chip-tonal,body.e-material.tDo1ub .btn-tonal,body.e-material.tDo1ub .seg.on,body.e-material.tDo1ub .sw.on .sw-bola{background-color:#000000}
+body.e-material.tDo1ub .hero,body.e-ios.tDo1ub .hero,body.tDo1ub .btn-outlined,body.tDo1ub .btn-text,body.tDo1ub .desl-valor,body.e-material.tDo1ub .seccion-tit,body.tDo1ub .marca-txt,body.tDo1ub .tarjeta-ico,body.tDo1ub .item-check{color:#FFC9AB}
+body.tDo1ub .hero,body.e-material.tDo1ub .sw.on .sw-pista,body.tDo1ub .campo input:focus,body.tDo1ub .campo select:focus{border-color:#FFC9AB}
+body.tDo1ub .tachado{background-color:#FFFFFF}
+body.tDo1ub .chip-rango,body.tDo1ub .btn-filled,body.tDo1ub .paso.on,body.e-material.tDo1ub .sw.on .sw-pista,body.tDo1ub .deslizador::-webkit-slider-thumb{background-color:#FFC9AB}
+body.tDo1ub .chip-rango,body.tDo1ub .btn-filled{color:#000000}
+body.e-material.tDo1ub .chip-tonal,body.e-material.tDo1ub .btn-tonal,body.e-material.tDo1ub .seg.on{color:#FFFFFF}
+body.tDo1ub .spark-curva{stroke:#FFC9AB}
+body.e-material.tDo1ub .gauge-marca{stroke:#000000}
+body.tDo1ub .deslizador{background-image:linear-gradient(#FFC9AB,#FFC9AB)}
+body.tDo1ub:not(.puntero) button:focus,body.tDo1ub:not(.puntero) input:focus,body.tDo1ub:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFC9AB}
+body.e-material.tDo1b .hero,body.e-material.tDo1b .chip-tonal,body.e-material.tDo1b .btn-tonal,body.e-material.tDo1b .seg.on,body.e-material.tDo1b .sw.on .sw-bola{background-color:#000000}
+body.e-material.tDo1b .hero,body.e-ios.tDo1b .hero,body.tDo1b .btn-outlined,body.tDo1b .btn-text,body.tDo1b .desl-valor,body.e-material.tDo1b .seccion-tit,body.tDo1b .marca-txt,body.tDo1b .tarjeta-ico,body.tDo1b .item-check{color:#FFCC83}
+body.tDo1b .hero,body.e-material.tDo1b .sw.on .sw-pista,body.tDo1b .campo input:focus,body.tDo1b .campo select:focus{border-color:#FFCC83}
+body.tDo1b .tachado{background-color:#FFFFFF}
+body.tDo1b .chip-rango,body.tDo1b .btn-filled,body.tDo1b .paso.on,body.e-material.tDo1b .sw.on .sw-pista,body.tDo1b .deslizador::-webkit-slider-thumb{background-color:#FFCC83}
+body.tDo1b .chip-rango,body.tDo1b .btn-filled{color:#000000}
+body.e-material.tDo1b .chip-tonal,body.e-material.tDo1b .btn-tonal,body.e-material.tDo1b .seg.on{color:#FFFFFF}
+body.tDo1b .spark-curva{stroke:#FFCC83}
+body.e-material.tDo1b .gauge-marca{stroke:#000000}
+body.tDo1b .deslizador{background-image:linear-gradient(#FFCC83,#FFCC83)}
+body.tDo1b:not(.puntero) button:focus,body.tDo1b:not(.puntero) input:focus,body.tDo1b:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFCC83}
+body.e-material.tDo1ok .hero,body.e-material.tDo1ok .chip-tonal,body.e-material.tDo1ok .btn-tonal,body.e-material.tDo1ok .seg.on,body.e-material.tDo1ok .sw.on .sw-bola{background-color:#000000}
+body.e-material.tDo1ok .hero,body.e-ios.tDo1ok .hero,body.tDo1ok .btn-outlined,body.tDo1ok .btn-text,body.tDo1ok .desl-valor,body.e-material.tDo1ok .seccion-tit,body.tDo1ok .marca-txt,body.tDo1ok .tarjeta-ico,body.tDo1ok .item-check{color:#6EEABB}
+body.tDo1ok .hero,body.e-material.tDo1ok .sw.on .sw-pista,body.tDo1ok .campo input:focus,body.tDo1ok .campo select:focus{border-color:#6EEABB}
+body.tDo1ok .tachado{background-color:#FFFFFF}
+body.tDo1ok .chip-rango,body.tDo1ok .btn-filled,body.tDo1ok .paso.on,body.e-material.tDo1ok .sw.on .sw-pista,body.tDo1ok .deslizador::-webkit-slider-thumb{background-color:#6EEABB}
+body.tDo1ok .chip-rango,body.tDo1ok .btn-filled{color:#000000}
+body.e-material.tDo1ok .chip-tonal,body.e-material.tDo1ok .btn-tonal,body.e-material.tDo1ok .seg.on{color:#FFFFFF}
+body.tDo1ok .spark-curva{stroke:#6EEABB}
+body.e-material.tDo1ok .gauge-marca{stroke:#000000}
+body.tDo1ok .deslizador{background-image:linear-gradient(#6EEABB,#6EEABB)}
+body.tDo1ok:not(.puntero) button:focus,body.tDo1ok:not(.puntero) input:focus,body.tDo1ok:not(.puntero) select:focus{box-shadow:0 0 0 12px #6EEABB}
+body.e-material.tDo1a .hero,body.e-material.tDo1a .chip-tonal,body.e-material.tDo1a .btn-tonal,body.e-material.tDo1a .seg.on,body.e-material.tDo1a .sw.on .sw-bola{background-color:#000000}
+body.e-material.tDo1a .hero,body.e-ios.tDo1a .hero,body.tDo1a .btn-outlined,body.tDo1a .btn-text,body.tDo1a .desl-valor,body.e-material.tDo1a .seccion-tit,body.tDo1a .marca-txt,body.tDo1a .tarjeta-ico,body.tDo1a .item-check{color:#E4D848}
+body.tDo1a .hero,body.e-material.tDo1a .sw.on .sw-pista,body.tDo1a .campo input:focus,body.tDo1a .campo select:focus{border-color:#E4D848}
+body.tDo1a .tachado{background-color:#FFFFFF}
+body.tDo1a .chip-rango,body.tDo1a .btn-filled,body.tDo1a .paso.on,body.e-material.tDo1a .sw.on .sw-pista,body.tDo1a .deslizador::-webkit-slider-thumb{background-color:#E4D848}
+body.tDo1a .chip-rango,body.tDo1a .btn-filled{color:#000000}
+body.e-material.tDo1a .chip-tonal,body.e-material.tDo1a .btn-tonal,body.e-material.tDo1a .seg.on{color:#FFFFFF}
+body.tDo1a .spark-curva{stroke:#E4D848}
+body.e-material.tDo1a .gauge-marca{stroke:#000000}
+body.tDo1a .deslizador{background-image:linear-gradient(#E4D848,#E4D848)}
+body.tDo1a:not(.puntero) button:focus,body.tDo1a:not(.puntero) input:focus,body.tDo1a:not(.puntero) select:focus{box-shadow:0 0 0 12px #E4D848}
+body.e-material.tDo1ua .hero,body.e-material.tDo1ua .chip-tonal,body.e-material.tDo1ua .btn-tonal,body.e-material.tDo1ua .seg.on,body.e-material.tDo1ua .sw.on .sw-bola{background-color:#000000}
+body.e-material.tDo1ua .hero,body.e-ios.tDo1ua .hero,body.tDo1ua .btn-outlined,body.tDo1ua .btn-text,body.tDo1ua .desl-valor,body.e-material.tDo1ua .seccion-tit,body.tDo1ua .marca-txt,body.tDo1ua .tarjeta-ico,body.tDo1ua .item-check{color:#FFC3E2}
+body.tDo1ua .hero,body.e-material.tDo1ua .sw.on .sw-pista,body.tDo1ua .campo input:focus,body.tDo1ua .campo select:focus{border-color:#FFC3E2}
+body.tDo1ua .tachado{background-color:#FFFFFF}
+body.tDo1ua .chip-rango,body.tDo1ua .btn-filled,body.tDo1ua .paso.on,body.e-material.tDo1ua .sw.on .sw-pista,body.tDo1ua .deslizador::-webkit-slider-thumb{background-color:#FFC3E2}
+body.tDo1ua .chip-rango,body.tDo1ua .btn-filled{color:#000000}
+body.e-material.tDo1ua .chip-tonal,body.e-material.tDo1ua .btn-tonal,body.e-material.tDo1ua .seg.on{color:#FFFFFF}
+body.tDo1ua .spark-curva{stroke:#FFC3E2}
+body.e-material.tDo1ua .gauge-marca{stroke:#000000}
+body.tDo1ua .deslizador{background-image:linear-gradient(#FFC3E2,#FFC3E2)}
+body.tDo1ua:not(.puntero) button:focus,body.tDo1ua:not(.puntero) input:focus,body.tDo1ua:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFC3E2}
+body.fDo1 .r-ub{fill:#FFB68D;stroke:#FFB68D}
+body.fDo1 .fondo-ub{background-color:#FFB68D}
+body.fDo1 .r-b{fill:#FFBA44;stroke:#FFBA44}
+body.fDo1 .fondo-b{background-color:#FFBA44}
+body.fDo1 .r-ok{fill:#5FDCAD;stroke:#5FDCAD}
+body.fDo1 .fondo-ok{background-color:#5FDCAD}
+body.fDo1 .r-a{fill:#D5CA39;stroke:#D5CA39}
+body.fDo1 .fondo-a{background-color:#D5CA39}
+body.fDo1 .r-ua{fill:#FFAEDA;stroke:#FFAEDA}
+body.fDo1 .fondo-ua{background-color:#FFAEDA}
+body.e-material.tPo1ub .hero,body.e-material.tPo1ub .chip-tonal,body.e-material.tPo1ub .btn-tonal,body.e-material.tPo1ub .seg.on,body.e-material.tPo1ub .sw.on .sw-bola{background-color:#000000}
+body.e-material.tPo1ub .hero,body.e-ios.tPo1ub .hero,body.tPo1ub .btn-outlined,body.tPo1ub .btn-text,body.tPo1ub .desl-valor,body.e-material.tPo1ub .seccion-tit,body.tPo1ub .marca-txt,body.tPo1ub .tarjeta-ico,body.tPo1ub .item-check{color:#FFC6CC}
+body.tPo1ub .hero,body.e-material.tPo1ub .sw.on .sw-pista,body.tPo1ub .campo input:focus,body.tPo1ub .campo select:focus{border-color:#FFC6CC}
+body.tPo1ub .tachado{background-color:#FFFFFF}
+body.tPo1ub .chip-rango,body.tPo1ub .btn-filled,body.tPo1ub .paso.on,body.e-material.tPo1ub .sw.on .sw-pista,body.tPo1ub .deslizador::-webkit-slider-thumb{background-color:#FFC6CC}
+body.tPo1ub .chip-rango,body.tPo1ub .btn-filled{color:#000000}
+body.e-material.tPo1ub .chip-tonal,body.e-material.tPo1ub .btn-tonal,body.e-material.tPo1ub .seg.on{color:#FFFFFF}
+body.tPo1ub .spark-curva{stroke:#FFC6CC}
+body.e-material.tPo1ub .gauge-marca{stroke:#000000}
+body.tPo1ub .deslizador{background-image:linear-gradient(#FFC6CC,#FFC6CC)}
+body.tPo1ub:not(.puntero) button:focus,body.tPo1ub:not(.puntero) input:focus,body.tPo1ub:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFC6CC}
+body.e-material.tPo1b .hero,body.e-material.tPo1b .chip-tonal,body.e-material.tPo1b .btn-tonal,body.e-material.tPo1b .seg.on,body.e-material.tPo1b .sw.on .sw-bola{background-color:#000000}
+body.e-material.tPo1b .hero,body.e-ios.tPo1b .hero,body.tPo1b .btn-outlined,body.tPo1b .btn-text,body.tPo1b .desl-valor,body.e-material.tPo1b .seccion-tit,body.tPo1b .marca-txt,body.tPo1b .tarjeta-ico,body.tPo1b .item-check{color:#FFCAA3}
+body.tPo1b .hero,body.e-material.tPo1b .sw.on .sw-pista,body.tPo1b .campo input:focus,body.tPo1b .campo select:focus{border-color:#FFCAA3}
+body.tPo1b .tachado{background-color:#FFFFFF}
+body.tPo1b .chip-rango,body.tPo1b .btn-filled,body.tPo1b .paso.on,body.e-material.tPo1b .sw.on .sw-pista,body.tPo1b .deslizador::-webkit-slider-thumb{background-color:#FFCAA3}
+body.tPo1b .chip-rango,body.tPo1b .btn-filled{color:#000000}
+body.e-material.tPo1b .chip-tonal,body.e-material.tPo1b .btn-tonal,body.e-material.tPo1b .seg.on{color:#FFFFFF}
+body.tPo1b .spark-curva{stroke:#FFCAA3}
+body.e-material.tPo1b .gauge-marca{stroke:#000000}
+body.tPo1b .deslizador{background-image:linear-gradient(#FFCAA3,#FFCAA3)}
+body.tPo1b:not(.puntero) button:focus,body.tPo1b:not(.puntero) input:focus,body.tPo1b:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFCAA3}
+body.e-material.tPo1ok .hero,body.e-material.tPo1ok .chip-tonal,body.e-material.tPo1ok .btn-tonal,body.e-material.tPo1ok .seg.on,body.e-material.tPo1ok .sw.on .sw-bola{background-color:#000000}
+body.e-material.tPo1ok .hero,body.e-ios.tPo1ok .hero,body.tPo1ok .btn-outlined,body.tPo1ok .btn-text,body.tPo1ok .desl-valor,body.e-material.tPo1ok .seccion-tit,body.tPo1ok .marca-txt,body.tPo1ok .tarjeta-ico,body.tPo1ok .item-check{color:#9EE3C2}
+body.tPo1ok .hero,body.e-material.tPo1ok .sw.on .sw-pista,body.tPo1ok .campo input:focus,body.tPo1ok .campo select:focus{border-color:#9EE3C2}
+body.tPo1ok .tachado{background-color:#FFFFFF}
+body.tPo1ok .chip-rango,body.tPo1ok .btn-filled,body.tPo1ok .paso.on,body.e-material.tPo1ok .sw.on .sw-pista,body.tPo1ok .deslizador::-webkit-slider-thumb{background-color:#9EE3C2}
+body.tPo1ok .chip-rango,body.tPo1ok .btn-filled{color:#000000}
+body.e-material.tPo1ok .chip-tonal,body.e-material.tPo1ok .btn-tonal,body.e-material.tPo1ok .seg.on{color:#FFFFFF}
+body.tPo1ok .spark-curva{stroke:#9EE3C2}
+body.e-material.tPo1ok .gauge-marca{stroke:#000000}
+body.tPo1ok .deslizador{background-image:linear-gradient(#9EE3C2,#9EE3C2)}
+body.tPo1ok:not(.puntero) button:focus,body.tPo1ok:not(.puntero) input:focus,body.tPo1ok:not(.puntero) select:focus{box-shadow:0 0 0 12px #9EE3C2}
+body.e-material.tPo1a .hero,body.e-material.tPo1a .chip-tonal,body.e-material.tPo1a .btn-tonal,body.e-material.tPo1a .seg.on,body.e-material.tPo1a .sw.on .sw-bola{background-color:#000000}
+body.e-material.tPo1a .hero,body.e-ios.tPo1a .hero,body.tPo1a .btn-outlined,body.tPo1a .btn-text,body.tPo1a .desl-valor,body.e-material.tPo1a .seccion-tit,body.tPo1a .marca-txt,body.tPo1a .tarjeta-ico,body.tPo1a .item-check{color:#E3D49C}
+body.tPo1a .hero,body.e-material.tPo1a .sw.on .sw-pista,body.tPo1a .campo input:focus,body.tPo1a .campo select:focus{border-color:#E3D49C}
+body.tPo1a .tachado{background-color:#FFFFFF}
+body.tPo1a .chip-rango,body.tPo1a .btn-filled,body.tPo1a .paso.on,body.e-material.tPo1a .sw.on .sw-pista,body.tPo1a .deslizador::-webkit-slider-thumb{background-color:#E3D49C}
+body.tPo1a .chip-rango,body.tPo1a .btn-filled{color:#000000}
+body.e-material.tPo1a .chip-tonal,body.e-material.tPo1a .btn-tonal,body.e-material.tPo1a .seg.on{color:#FFFFFF}
+body.tPo1a .spark-curva{stroke:#E3D49C}
+body.e-material.tPo1a .gauge-marca{stroke:#000000}
+body.tPo1a .deslizador{background-image:linear-gradient(#E3D49C,#E3D49C)}
+body.tPo1a:not(.puntero) button:focus,body.tPo1a:not(.puntero) input:focus,body.tPo1a:not(.puntero) select:focus{box-shadow:0 0 0 12px #E3D49C}
+body.e-material.tPo1ua .hero,body.e-material.tPo1ua .chip-tonal,body.e-material.tPo1ua .btn-tonal,body.e-material.tPo1ua .seg.on,body.e-material.tPo1ua .sw.on .sw-bola{background-color:#000000}
+body.e-material.tPo1ua .hero,body.e-ios.tPo1ua .hero,body.tPo1ua .btn-outlined,body.tPo1ua .btn-text,body.tPo1ua .desl-valor,body.e-material.tPo1ua .seccion-tit,body.tPo1ua .marca-txt,body.tPo1ua .tarjeta-ico,body.tPo1ua .item-check{color:#DFCCFF}
+body.tPo1ua .hero,body.e-material.tPo1ua .sw.on .sw-pista,body.tPo1ua .campo input:focus,body.tPo1ua .campo select:focus{border-color:#DFCCFF}
+body.tPo1ua .tachado{background-color:#FFFFFF}
+body.tPo1ua .chip-rango,body.tPo1ua .btn-filled,body.tPo1ua .paso.on,body.e-material.tPo1ua .sw.on .sw-pista,body.tPo1ua .deslizador::-webkit-slider-thumb{background-color:#DFCCFF}
+body.tPo1ua .chip-rango,body.tPo1ua .btn-filled{color:#000000}
+body.e-material.tPo1ua .chip-tonal,body.e-material.tPo1ua .btn-tonal,body.e-material.tPo1ua .seg.on{color:#FFFFFF}
+body.tPo1ua .spark-curva{stroke:#DFCCFF}
+body.e-material.tPo1ua .gauge-marca{stroke:#000000}
+body.tPo1ua .deslizador{background-image:linear-gradient(#DFCCFF,#DFCCFF)}
+body.tPo1ua:not(.puntero) button:focus,body.tPo1ua:not(.puntero) input:focus,body.tPo1ua:not(.puntero) select:focus{box-shadow:0 0 0 12px #DFCCFF}
+body.fPo1 .r-ub{fill:#FFB2BC;stroke:#FFB2BC}
+body.fPo1 .fondo-ub{background-color:#FFB2BC}
+body.fPo1 .r-b{fill:#F0BC95;stroke:#F0BC95}
+body.fPo1 .fondo-b{background-color:#F0BC95}
+body.fPo1 .r-ok{fill:#90D5B4;stroke:#90D5B4}
+body.fPo1 .fondo-ok{background-color:#90D5B4}
+body.fPo1 .r-a{fill:#D5C68F;stroke:#D5C68F}
+body.fPo1 .fondo-a{background-color:#D5C68F}
+body.fPo1 .r-ua{fill:#D2BDF4;stroke:#D2BDF4}
+body.fPo1 .fondo-ua{background-color:#D2BDF4}
+body.e-material.tVo1 .hero,body.e-material.tVo1 .chip-tonal,body.e-material.tVo1 .btn-tonal,body.e-material.tVo1 .seg.on,body.e-material.tVo1 .sw.on .sw-bola{background-color:#000000}
+body.e-material.tVo1 .hero,body.e-ios.tVo1 .hero,body.e-material.tVo1 .chip-tonal,body.e-material.tVo1 .btn-tonal,body.tVo1 .btn-outlined,body.tVo1 .btn-text,body.tVo1 .desl-valor,body.e-material.tVo1 .seccion-tit,body.tVo1 .marca-txt,body.tVo1 .tarjeta-ico,body.tVo1 .item-check,body.e-material.tVo1 .seg.on{color:#FFFFFF}
+body.tVo1 .hero,body.e-material.tVo1 .sw.on .sw-pista,body.tVo1 .campo input:focus,body.tVo1 .campo select:focus{border-color:#FFFFFF}
+body.tVo1 .tachado,body.tVo1 .chip-rango,body.tVo1 .btn-filled,body.tVo1 .paso.on,body.e-material.tVo1 .sw.on .sw-pista,body.tVo1 .deslizador::-webkit-slider-thumb{background-color:#FFFFFF}
+body.tVo1 .chip-rango,body.tVo1 .btn-filled{color:#000000}
+body.tVo1 .spark-curva{stroke:#FFFFFF}
+body.e-material.tVo1 .gauge-marca{stroke:#000000}
+body.tVo1 .deslizador{background-image:linear-gradient(#FFFFFF,#FFFFFF)}
+body.tVo1:not(.puntero) button:focus,body.tVo1:not(.puntero) input:focus,body.tVo1:not(.puntero) select:focus{box-shadow:0 0 0 12px #FFFFFF}
+body.tVo1 .gauge .r-ub,body.tVo1 .gauge .r-b,body.tVo1 .gauge .r-ok,body.tVo1 .gauge .r-a,body.tVo1 .gauge .r-ua{fill:#C3C6CE;stroke:#C3C6CE}
+body.nMc0{background-color:#F7F9FF}
+body.nMc0,body.nMc0 .dialogo,body.nMc0 .icon-btn,body.nMc0 .seg,body.nMc0 .campo input,body.nMc0 .campo select,body.nMc0 .item{color:#191C21}
+body.nMc0 .card,body.nMc0 .seccion{background-color:#EBEEF5}
+body.nMc0 .card-tit,body.nMc0 .tenue,body.nMc0 .supporting,body.nMc0 .chip-outline,body.nMc0 .campo-et,body.nMc0 .item-ico{color:#414753}
+body.nMc0 .dialogo{background-color:#E5E8F0}
+body.nMc0 .icon-btn,body.nMc0 .sw-pista,body.nMc0 .stat{background-color:#DFE2EA}
+body.nMc0 .asa,body.nMc0 .sw-bola{background-color:#717784}
+body.nMc0 .chip-outline,body.nMc0 .seg,body.nMc0 .campo input,body.nMc0 .campo select,body.nMc0 .sw-pista{border-color:#717784}
+body.nMc0 .campo input,body.nMc0 .campo select,body.nMc0 .campo-et,body.nMc0 .tarjeta{background-color:#F0F4FB}
+body.nMc0 .item,body.nMc0 .tarjeta,body.nMc0 .preset{border-color:#C0C7D5}
+body.nMc0 .toast,body.nMc0 .viejo-banner{background-color:#2E3036}
+body.nMc0 .toast,body.nMc0 .viejo-banner{color:#EDF1F8}
+body.nMc0 .paso,body.nMc0 .deslizador{background-color:#C0C7D5}
+body.nMc0 .graf-rejilla{stroke:#C0C7D5}
+body.nMc0 .graf-eje,body.nMc0 .gauge-et{fill:#414753}
+body.nMc0 .graf-linea{stroke:#414753}
+body.nMc0 .gauge-marca{fill:#191C21}
+body.nMc0 .gauge-marca{stroke:#EBEEF5}
+body.nMc0 .spark-banda{fill:#DFE2EA}
+body.nMc0 .resultado.error{background-color:#FFDAD6}
+body.nMc0 .resultado.error{color:#410002}
+body.nMc0 .resultado.ok{background-color:#C8F2DC}
+body.nMc0 .resultado.ok{color:#002114}
+body.nMc0 .resultado.info{background-color:#D1E4FF}
+body.nMc0 .resultado.info{color:#001D36}
+body.nMc0 .muestra.on{border-color:#191C21}
+body.nMc0 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23414753' stroke-width='2'/%3E%3C/svg%3E")}
+body.nMc0:not(.puntero) button:focus,body.nMc0:not(.puntero) input:focus,body.nMc0:not(.puntero) select:focus{outline:3px solid #000000}
+body.nIc0,body.nIc0 .dialogo{background-color:#F2F2F7}
+body.nIc0,body.nIc0 .dialogo,body.nIc0 .icon-btn,body.nIc0 .seg,body.nIc0 .campo input,body.nIc0 .campo select,body.nIc0 .item,body.e-ios.nIc0 .chip-tonal,body.e-ios.nIc0 .btn-tonal,body.e-ios.nIc0 .seg.on{color:#000000}
+body.nIc0 .card,body.nIc0 .seccion,body.nIc0 .campo input,body.nIc0 .campo select,body.nIc0 .campo-et,body.nIc0 .stat,body.nIc0 .tarjeta,body.e-ios.nIc0 .hero,body.e-ios.nIc0 .seg.on{background-color:#FFFFFF}
+body.nIc0 .card-tit,body.nIc0 .tenue,body.nIc0 .supporting,body.nIc0 .chip-outline,body.nIc0 .campo-et,body.nIc0 .item-ico,body.e-ios.nIc0 .seccion-tit{color:#5C5C61}
+body.nIc0 .icon-btn,body.e-ios.nIc0 .chip-tonal,body.e-ios.nIc0 .btn-tonal{background-color:#E5E5EA}
+body.nIc0 .asa,body.nIc0 .sw-bola{background-color:#8A8A8E}
+body.nIc0 .chip-outline,body.nIc0 .seg,body.nIc0 .campo input,body.nIc0 .campo select,body.nIc0 .sw-pista{border-color:#8A8A8E}
+body.nIc0 .sw-pista{background-color:#E9E9EA}
+body.nIc0 .item{border-color:#C6C6C8}
+body.nIc0 .toast,body.nIc0 .viejo-banner{background-color:#1C1C1E}
+body.nIc0 .toast,body.nIc0 .viejo-banner{color:#FFFFFF}
+body.nIc0 .paso,body.nIc0 .deslizador{background-color:#D1D1D6}
+body.nIc0 .tarjeta,body.nIc0 .preset{border-color:#D1D1D6}
+body.nIc0 .graf-rejilla{stroke:#D1D1D6}
+body.nIc0 .graf-eje,body.nIc0 .gauge-et{fill:#5C5C61}
+body.nIc0 .graf-linea{stroke:#5C5C61}
+body.nIc0 .gauge-marca{fill:#000000}
+body.nIc0 .gauge-marca{stroke:#FFFFFF}
+body.nIc0 .spark-banda{fill:#E5E5EA}
+body.nIc0 .resultado.error{background-color:#FFE5E3}
+body.nIc0 .resultado.error{color:#8A1C12}
+body.nIc0 .resultado.ok{background-color:#DDF5E4}
+body.nIc0 .resultado.ok{color:#0B5323}
+body.nIc0 .resultado.info{background-color:#E1EEFF}
+body.nIc0 .resultado.info{color:#0A3D7A}
+body.nIc0 .muestra.on{border-color:#000000}
+body.e-ios.nIc0 .segmentado{background-color:#E3E3E8}
+body.e-ios.nIc0 .sw.on .sw-pista{background-color:#34C759}
+body.e-ios.nIc0 .sw.on .sw-pista{border-color:#34C759}
+body.nIc0 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%235C5C61' stroke-width='2'/%3E%3C/svg%3E")}
+body.nIc0:not(.puntero) button:focus,body.nIc0:not(.puntero) input:focus,body.nIc0:not(.puntero) select:focus{outline:3px solid #000000}
+body.e-material.tEc0ub .hero,body.e-material.tEc0ub .chip-tonal,body.e-material.tEc0ub .btn-tonal,body.e-material.tEc0ub .seg.on{background-color:#FFDADA}
+body.e-material.tEc0ub .hero{color:#40000D}
+body.e-ios.tEc0ub .hero,body.tEc0ub .btn-outlined,body.tEc0ub .btn-text,body.tEc0ub .desl-valor,body.e-material.tEc0ub .seccion-tit,body.tEc0ub .marca-txt,body.tEc0ub .tarjeta-ico,body.tEc0ub .item-check{color:#BE003D}
+body.tEc0ub .hero{border-color:#FFDADA}
+body.tEc0ub .tachado{background-color:#604E4E}
+body.tEc0ub .chip-rango,body.tEc0ub .btn-filled,body.tEc0ub .paso.on,body.e-material.tEc0ub .sw.on .sw-pista,body.tEc0ub .deslizador::-webkit-slider-thumb{background-color:#BE003D}
+body.tEc0ub .chip-rango,body.tEc0ub .btn-filled{color:#FFFFFF}
+body.e-material.tEc0ub .chip-tonal,body.e-material.tEc0ub .btn-tonal,body.e-material.tEc0ub .seg.on{color:#340F13}
+body.e-material.tEc0ub .sw.on .sw-pista,body.tEc0ub .campo input:focus,body.tEc0ub .campo select:focus{border-color:#BE003D}
+body.e-material.tEc0ub .sw.on .sw-bola{background-color:#FFFFFF}
+body.tEc0ub .spark-curva{stroke:#BE003D}
+body.e-material.tEc0ub{background-color:#FFF8F8}
+body.e-material.tEc0ub .card,body.e-material.tEc0ub .seccion{background-color:#FBEAEA}
+body.e-material.tEc0ub .dialogo{background-color:#F5E4E4}
+body.e-material.tEc0ub .gauge-marca{stroke:#FBEAEA}
+body.tEc0ub .deslizador{background-image:linear-gradient(#BE003D,#BE003D)}
+body.tEc0ub:not(.puntero) button:focus,body.tEc0ub:not(.puntero) input:focus,body.tEc0ub:not(.puntero) select:focus{box-shadow:0 0 0 9px #BE003D}
+body.e-material.tEc0b .hero{background-color:#FFDCC2}
+body.e-material.tEc0b .hero,body.e-material.tEc0b .chip-tonal,body.e-material.tEc0b .btn-tonal,body.e-material.tEc0b .seg.on{color:#2B1700}
+body.e-ios.tEc0b .hero,body.tEc0b .btn-outlined,body.tEc0b .btn-text,body.tEc0b .desl-valor,body.e-material.tEc0b .seccion-tit,body.tEc0b .marca-txt,body.tEc0b .tarjeta-ico,body.tEc0b .item-check{color:#904D00}
+body.tEc0b .hero{border-color:#FFDCC2}
+body.tEc0b .tachado{background-color:#5C5047}
+body.tEc0b .chip-rango,body.tEc0b .btn-filled,body.tEc0b .paso.on,body.e-material.tEc0b .sw.on .sw-pista,body.tEc0b .deslizador::-webkit-slider-thumb{background-color:#904D00}
+body.tEc0b .chip-rango,body.tEc0b .btn-filled{color:#FFFFFF}
+body.e-material.tEc0b .chip-tonal,body.e-material.tEc0b .btn-tonal,body.e-material.tEc0b .seg.on{background-color:#FBDDC7}
+body.e-material.tEc0b .sw.on .sw-pista,body.tEc0b .campo input:focus,body.tEc0b .campo select:focus{border-color:#904D00}
+body.e-material.tEc0b .sw.on .sw-bola{background-color:#FFFFFF}
+body.tEc0b .spark-curva{stroke:#904D00}
+body.e-material.tEc0b{background-color:#FFF8F3}
+body.e-material.tEc0b .card,body.e-material.tEc0b .seccion{background-color:#F8ECE3}
+body.e-material.tEc0b .dialogo{background-color:#F2E6DE}
+body.e-material.tEc0b .gauge-marca{stroke:#F8ECE3}
+body.tEc0b .deslizador{background-image:linear-gradient(#904D00,#904D00)}
+body.tEc0b:not(.puntero) button:focus,body.tEc0b:not(.puntero) input:focus,body.tEc0b:not(.puntero) select:focus{box-shadow:0 0 0 9px #904D00}
+body.e-material.tEc0ok .hero{background-color:#A3F3C8}
+body.e-material.tEc0ok .hero,body.e-material.tEc0ok .chip-tonal,body.e-material.tEc0ok .btn-tonal,body.e-material.tEc0ok .seg.on{color:#002112}
+body.e-ios.tEc0ok .hero,body.tEc0ok .btn-outlined,body.tEc0ok .btn-text,body.tEc0ok .desl-valor,body.e-material.tEc0ok .seccion-tit,body.tEc0ok .marca-txt,body.tEc0ok .tarjeta-ico,body.tEc0ok .item-check{color:#006C45}
+body.tEc0ok .hero{border-color:#A3F3C8}
+body.tEc0ok .tachado{background-color:#47564D}
+body.tEc0ok .chip-rango,body.tEc0ok .btn-filled,body.tEc0ok .paso.on,body.e-material.tEc0ok .sw.on .sw-pista,body.tEc0ok .deslizador::-webkit-slider-thumb{background-color:#006C45}
+body.tEc0ok .chip-rango,body.tEc0ok .btn-filled{color:#FFFFFF}
+body.e-material.tEc0ok .chip-tonal,body.e-material.tEc0ok .btn-tonal,body.e-material.tEc0ok .seg.on{background-color:#C8EAD7}
+body.e-material.tEc0ok .sw.on .sw-pista,body.tEc0ok .campo input:focus,body.tEc0ok .campo select:focus{border-color:#006C45}
+body.e-material.tEc0ok .sw.on .sw-bola{background-color:#FFFFFF}
+body.tEc0ok .spark-curva{stroke:#006C45}
+body.e-material.tEc0ok{background-color:#F0FCF5}
+body.e-material.tEc0ok .card,body.e-material.tEc0ok .seccion{background-color:#E4F1E9}
+body.e-material.tEc0ok .dialogo{background-color:#DFEBE4}
+body.e-material.tEc0ok .gauge-marca{stroke:#E4F1E9}
+body.tEc0ok .deslizador{background-image:linear-gradient(#006C45,#006C45)}
+body.tEc0ok:not(.puntero) button:focus,body.tEc0ok:not(.puntero) input:focus,body.tEc0ok:not(.puntero) select:focus{box-shadow:0 0 0 9px #006C45}
+body.e-material.tEc0a .hero{background-color:#FAE09D}
+body.e-material.tEc0a .hero,body.e-material.tEc0a .chip-tonal,body.e-material.tEc0a .btn-tonal,body.e-material.tEc0a .seg.on{color:#231B00}
+body.e-ios.tEc0a .hero,body.tEc0a .btn-outlined,body.tEc0a .btn-text,body.tEc0a .desl-valor,body.e-material.tEc0a .seccion-tit,body.tEc0a .marca-txt,body.tEc0a .tarjeta-ico,body.tEc0a .item-check{color:#715D00}
+body.tEc0a .hero{border-color:#FAE09D}
+body.tEc0a .tachado{background-color:#575246}
+body.tEc0a .chip-rango,body.tEc0a .btn-filled,body.tEc0a .paso.on,body.e-material.tEc0a .sw.on .sw-pista,body.tEc0a .deslizador::-webkit-slider-thumb{background-color:#715D00}
+body.tEc0a .chip-rango,body.tEc0a .btn-filled{color:#FFFFFF}
+body.e-material.tEc0a .chip-tonal,body.e-material.tEc0a .btn-tonal,body.e-material.tEc0a .seg.on{background-color:#EFE1C4}
+body.e-material.tEc0a .sw.on .sw-pista,body.tEc0a .campo input:focus,body.tEc0a .campo select:focus{border-color:#715D00}
+body.e-material.tEc0a .sw.on .sw-bola{background-color:#FFFFFF}
+body.tEc0a .spark-curva{stroke:#715D00}
+body.e-material.tEc0a{background-color:#FEF9EE}
+body.e-material.tEc0a .card,body.e-material.tEc0a .seccion{background-color:#F3EDE2}
+body.e-material.tEc0a .dialogo{background-color:#EDE8DD}
+body.e-material.tEc0a .gauge-marca{stroke:#F3EDE2}
+body.tEc0a .deslizador{background-image:linear-gradient(#715D00,#715D00)}
+body.tEc0a:not(.puntero) button:focus,body.tEc0a:not(.puntero) input:focus,body.tEc0a:not(.puntero) select:focus{box-shadow:0 0 0 9px #715D00}
+body.e-material.tEc0ua .hero{background-color:#EFDBFF}
+body.e-material.tEc0ua .hero{color:#260059}
+body.e-ios.tEc0ua .hero,body.tEc0ua .btn-outlined,body.tEc0ua .btn-text,body.tEc0ua .desl-valor,body.e-material.tEc0ua .seccion-tit,body.tEc0ua .marca-txt,body.tEc0ua .tarjeta-ico,body.tEc0ua .item-check{color:#7744B1}
+body.tEc0ua .hero{border-color:#EFDBFF}
+body.tEc0ua .tachado{background-color:#56505C}
+body.tEc0ua .chip-rango,body.tEc0ua .btn-filled,body.tEc0ua .paso.on,body.e-material.tEc0ua .sw.on .sw-pista,body.tEc0ua .deslizador::-webkit-slider-thumb{background-color:#7744B1}
+body.tEc0ua .chip-rango,body.tEc0ua .btn-filled{color:#FFFFFF}
+body.e-material.tEc0ua .chip-tonal,body.e-material.tEc0ua .btn-tonal,body.e-material.tEc0ua .seg.on{background-color:#ECDDF9}
+body.e-material.tEc0ua .chip-tonal,body.e-material.tEc0ua .btn-tonal,body.e-material.tEc0ua .seg.on{color:#231630}
+body.e-material.tEc0ua .sw.on .sw-pista,body.tEc0ua .campo input:focus,body.tEc0ua .campo select:focus{border-color:#7744B1}
+body.e-material.tEc0ua .sw.on .sw-bola{background-color:#FFFFFF}
+body.tEc0ua .spark-curva{stroke:#7744B1}
+body.e-material.tEc0ua{background-color:#FCF8FF}
+body.e-material.tEc0ua .card,body.e-material.tEc0ua .seccion{background-color:#F2ECF6}
+body.e-material.tEc0ua .dialogo{background-color:#ECE6F1}
+body.e-material.tEc0ua .gauge-marca{stroke:#F2ECF6}
+body.tEc0ua .deslizador{background-image:linear-gradient(#7744B1,#7744B1)}
+body.tEc0ua:not(.puntero) button:focus,body.tEc0ua:not(.puntero) input:focus,body.tEc0ua:not(.puntero) select:focus{box-shadow:0 0 0 9px #7744B1}
+body.fEc0 .r-ub{fill:#E43959;stroke:#E43959}
+body.fEc0 .fondo-ub{background-color:#E43959}
+body.fEc0 .r-b{fill:#BB6601;stroke:#BB6601}
+body.fEc0 .fondo-b{background-color:#BB6601}
+body.fEc0 .r-ok{fill:#008E5C;stroke:#008E5C}
+body.fEc0 .fondo-ok{background-color:#008E5C}
+body.fEc0 .r-a{fill:#937A00;stroke:#937A00}
+body.fEc0 .fondo-a{background-color:#937A00}
+body.fEc0 .r-ua{fill:#9862D2;stroke:#9862D2}
+body.fEc0 .fondo-ua{background-color:#9862D2}
+body.e-material.tDc0ub .hero{background-color:#FFDBC8}
+body.e-material.tDc0ub .hero,body.e-material.tDc0ub .chip-tonal,body.e-material.tDc0ub .btn-tonal,body.e-material.tDc0ub .seg.on{color:#2E1500}
+body.e-ios.tDc0ub .hero,body.tDc0ub .btn-outlined,body.tDc0ub .btn-text,body.tDc0ub .desl-valor,body.e-material.tDc0ub .seccion-tit,body.tDc0ub .marca-txt,body.tDc0ub .tarjeta-ico,body.tDc0ub .item-check{color:#9D4300}
+body.tDc0ub .hero{border-color:#FFDBC8}
+body.tDc0ub .tachado{background-color:#5E5048}
+body.tDc0ub .chip-rango,body.tDc0ub .btn-filled,body.tDc0ub .paso.on,body.e-material.tDc0ub .sw.on .sw-pista,body.tDc0ub .deslizador::-webkit-slider-thumb{background-color:#9D4300}
+body.tDc0ub .chip-rango,body.tDc0ub .btn-filled{color:#FFFFFF}
+body.e-material.tDc0ub .chip-tonal,body.e-material.tDc0ub .btn-tonal,body.e-material.tDc0ub .seg.on{background-color:#FEDCCA}
+body.e-material.tDc0ub .sw.on .sw-pista,body.tDc0ub .campo input:focus,body.tDc0ub .campo select:focus{border-color:#9D4300}
+body.e-material.tDc0ub .sw.on .sw-bola{background-color:#FFFFFF}
+body.tDc0ub .spark-curva{stroke:#9D4300}
+body.e-material.tDc0ub{background-color:#FFF8F4}
+body.e-material.tDc0ub .card,body.e-material.tDc0ub .seccion{background-color:#F9EBE4}
+body.e-material.tDc0ub .dialogo{background-color:#F3E6DF}
+body.e-material.tDc0ub .gauge-marca{stroke:#F9EBE4}
+body.tDc0ub .deslizador{background-image:linear-gradient(#9D4300,#9D4300)}
+body.tDc0ub:not(.puntero) button:focus,body.tDc0ub:not(.puntero) input:focus,body.tDc0ub:not(.puntero) select:focus{box-shadow:0 0 0 9px #9D4300}
+body.e-material.tDc0b .hero{background-color:#FFDDB2}
+body.e-material.tDc0b .hero,body.e-material.tDc0b .chip-tonal,body.e-material.tDc0b .btn-tonal,body.e-material.tDc0b .seg.on{color:#271900}
+body.e-ios.tDc0b .hero,body.tDc0b .btn-outlined,body.tDc0b .btn-text,body.tDc0b .desl-valor,body.e-material.tDc0b .seccion-tit,body.tDc0b .marca-txt,body.tDc0b .tarjeta-ico,body.tDc0b .item-check{color:#805600}
+body.tDc0b .hero{border-color:#FFDDB2}
+body.tDc0b .tachado{background-color:#5A5146}
+body.tDc0b .chip-rango,body.tDc0b .btn-filled,body.tDc0b .paso.on,body.e-material.tDc0b .sw.on .sw-pista,body.tDc0b .deslizador::-webkit-slider-thumb{background-color:#805600}
+body.tDc0b .chip-rango,body.tDc0b .btn-filled{color:#FFFFFF}
+body.e-material.tDc0b .chip-tonal,body.e-material.tDc0b .btn-tonal,body.e-material.tDc0b .seg.on{background-color:#F5DFC5}
+body.e-material.tDc0b .sw.on .sw-pista,body.tDc0b .campo input:focus,body.tDc0b .campo select:focus{border-color:#805600}
+body.e-material.tDc0b .sw.on .sw-bola{background-color:#FFFFFF}
+body.tDc0b .spark-curva{stroke:#805600}
+body.e-material.tDc0b{background-color:#FFF8F1}
+body.e-material.tDc0b .card,body.e-material.tDc0b .seccion{background-color:#F5ECE3}
+body.e-material.tDc0b .dialogo{background-color:#F0E7DD}
+body.e-material.tDc0b .gauge-marca{stroke:#F5ECE3}
+body.tDc0b .deslizador{background-image:linear-gradient(#805600,#805600)}
+body.tDc0b:not(.puntero) button:focus,body.tDc0b:not(.puntero) input:focus,body.tDc0b:not(.puntero) select:focus{box-shadow:0 0 0 9px #805600}
+body.e-material.tDc0ok .hero{background-color:#9BF4CF}
+body.e-material.tDc0ok .hero,body.e-material.tDc0ok .chip-tonal,body.e-material.tDc0ok .btn-tonal,body.e-material.tDc0ok .seg.on{color:#002115}
+body.e-ios.tDc0ok .hero,body.tDc0ok .btn-outlined,body.tDc0ok .btn-text,body.tDc0ok .desl-valor,body.e-material.tDc0ok .seccion-tit,body.tDc0ok .marca-txt,body.tDc0ok .tarjeta-ico,body.tDc0ok .item-check{color:#006C4D}
+body.tDc0ok .hero{border-color:#9BF4CF}
+body.tDc0ok .tachado{background-color:#46564F}
+body.tDc0ok .chip-rango,body.tDc0ok .btn-filled,body.tDc0ok .paso.on,body.e-material.tDc0ok .sw.on .sw-pista,body.tDc0ok .deslizador::-webkit-slider-thumb{background-color:#006C4D}
+body.tDc0ok .chip-rango,body.tDc0ok .btn-filled{color:#FFFFFF}
+body.e-material.tDc0ok .chip-tonal,body.e-material.tDc0ok .btn-tonal,body.e-material.tDc0ok .seg.on{background-color:#C6EBDA}
+body.e-material.tDc0ok .sw.on .sw-pista,body.tDc0ok .campo input:focus,body.tDc0ok .campo select:focus{border-color:#006C4D}
+body.e-material.tDc0ok .sw.on .sw-bola{background-color:#FFFFFF}
+body.tDc0ok .spark-curva{stroke:#006C4D}
+body.e-material.tDc0ok{background-color:#EFFDF6}
+body.e-material.tDc0ok .card,body.e-material.tDc0ok .seccion{background-color:#E3F1EA}
+body.e-material.tDc0ok .dialogo{background-color:#DEEBE5}
+body.e-material.tDc0ok .gauge-marca{stroke:#E3F1EA}
+body.tDc0ok .deslizador{background-image:linear-gradient(#006C4D,#006C4D)}
+body.tDc0ok:not(.puntero) button:focus,body.tDc0ok:not(.puntero) input:focus,body.tDc0ok:not(.puntero) select:focus{box-shadow:0 0 0 9px #006C4D}
+body.e-material.tDc0a .hero{background-color:#EFE49E}
+body.e-material.tDc0a .hero,body.e-material.tDc0a .chip-tonal,body.e-material.tDc0a .btn-tonal,body.e-material.tDc0a .seg.on{color:#201C00}
+body.e-ios.tDc0a .hero,body.tDc0a .btn-outlined,body.tDc0a .btn-text,body.tDc0a .desl-valor,body.e-material.tDc0a .seccion-tit,body.tDc0a .marca-txt,body.tDc0a .tarjeta-ico,body.tDc0a .item-check{color:#656100}
+body.tDc0a .hero{border-color:#EFE49E}
+body.tDc0a .tachado{background-color:#555346}
+body.tDc0a .chip-rango,body.tDc0a .btn-filled,body.tDc0a .paso.on,body.e-material.tDc0a .sw.on .sw-pista,body.tDc0a .deslizador::-webkit-slider-thumb{background-color:#656100}
+body.tDc0a .chip-rango,body.tDc0a .btn-filled{color:#FFFFFF}
+body.e-material.tDc0a .chip-tonal,body.e-material.tDc0a .btn-tonal,body.e-material.tDc0a .seg.on{background-color:#E9E3C4}
+body.e-material.tDc0a .sw.on .sw-pista,body.tDc0a .campo input:focus,body.tDc0a .campo select:focus{border-color:#656100}
+body.e-material.tDc0a .sw.on .sw-bola{background-color:#FFFFFF}
+body.tDc0a .spark-curva{stroke:#656100}
+body.e-material.tDc0a{background-color:#FCF9EE}
+body.e-material.tDc0a .card,body.e-material.tDc0a .seccion{background-color:#F1EEE2}
+body.e-material.tDc0a .dialogo{background-color:#EBE8DD}
+body.e-material.tDc0a .gauge-marca{stroke:#F1EEE2}
+body.tDc0a .deslizador{background-image:linear-gradient(#656100,#656100)}
+body.tDc0a:not(.puntero) button:focus,body.tDc0a:not(.puntero) input:focus,body.tDc0a:not(.puntero) select:focus{box-shadow:0 0 0 9px #656100}
+body.e-material.tDc0ua .hero{background-color:#FFD8EC}
+body.e-material.tDc0ua .hero{color:#3D0028}
+body.e-ios.tDc0ua .hero,body.tDc0ua .btn-outlined,body.tDc0ua .btn-text,body.tDc0ua .desl-valor,body.e-material.tDc0ua .seccion-tit,body.tDc0ua .marca-txt,body.tDc0ua .tarjeta-ico,body.tDc0ua .item-check{color:#914370}
+body.tDc0ua .hero{border-color:#FFD8EC}
+body.tDc0ua .tachado{background-color:#5D4E56}
+body.tDc0ua .chip-rango,body.tDc0ua .btn-filled,body.tDc0ua .paso.on,body.e-material.tDc0ua .sw.on .sw-pista,body.tDc0ua .deslizador::-webkit-slider-thumb{background-color:#914370}
+body.tDc0ua .chip-rango,body.tDc0ua .btn-filled{color:#FFFFFF}
+body.e-material.tDc0ua .chip-tonal,body.e-material.tDc0ua .btn-tonal,body.e-material.tDc0ua .seg.on{background-color:#FDD9EB}
+body.e-material.tDc0ua .chip-tonal,body.e-material.tDc0ua .btn-tonal,body.e-material.tDc0ua .seg.on{color:#301023}
+body.e-material.tDc0ua .sw.on .sw-pista,body.tDc0ua .campo input:focus,body.tDc0ua .campo select:focus{border-color:#914370}
+body.e-material.tDc0ua .sw.on .sw-bola{background-color:#FFFFFF}
+body.tDc0ua .spark-curva{stroke:#914370}
+body.e-material.tDc0ua{background-color:#FFF7FB}
+body.e-material.tDc0ua .card,body.e-material.tDc0ua .seccion{background-color:#F8EAF1}
+body.e-material.tDc0ua .dialogo{background-color:#F2E5EB}
+body.e-material.tDc0ua .gauge-marca{stroke:#F8EAF1}
+body.tDc0ua .deslizador{background-image:linear-gradient(#914370,#914370)}
+body.tDc0ua:not(.puntero) button:focus,body.tDc0ua:not(.puntero) input:focus,body.tDc0ua:not(.puntero) select:focus{box-shadow:0 0 0 9px #914370}
+body.fDc0 .r-ub{fill:#C95C0F;stroke:#C95C0F}
+body.fDc0 .fondo-ub{background-color:#C95C0F}
+body.fDc0 .r-b{fill:#A67200;stroke:#A67200}
+body.fDc0 .fondo-b{background-color:#A67200}
+body.fDc0 .r-ok{fill:#008D67;stroke:#008D67}
+body.fDc0 .fondo-ok{background-color:#008D67}
+body.fDc0 .r-a{fill:#857F00;stroke:#857F00}
+body.fDc0 .fondo-a{background-color:#857F00}
+body.fDc0 .r-ua{fill:#B2628F;stroke:#B2628F}
+body.fDc0 .fondo-ua{background-color:#B2628F}
+body.e-material.tPc0ub .hero,body.e-material.tPc0ub .chip-tonal,body.e-material.tPc0ub .btn-tonal,body.e-material.tPc0ub .seg.on{background-color:#FFD9DD}
+body.e-material.tPc0ub .hero{color:#3E0214}
+body.e-ios.tPc0ub .hero,body.tPc0ub .btn-outlined,body.tPc0ub .btn-text,body.tPc0ub .desl-valor,body.e-material.tPc0ub .seccion-tit,body.tPc0ub .marca-txt,body.tPc0ub .tarjeta-ico,body.tPc0ub .item-check{color:#8D4A55}
+body.tPc0ub .hero{border-color:#FFD9DD}
+body.tPc0ub .tachado{background-color:#604E50}
+body.tPc0ub .chip-rango,body.tPc0ub .btn-filled,body.tPc0ub .paso.on,body.e-material.tPc0ub .sw.on .sw-pista,body.tPc0ub .deslizador::-webkit-slider-thumb{background-color:#8D4A55}
+body.tPc0ub .chip-rango,body.tPc0ub .btn-filled{color:#FFFFFF}
+body.e-material.tPc0ub .chip-tonal,body.e-material.tPc0ub .btn-tonal,body.e-material.tPc0ub .seg.on{color:#340F17}
+body.e-material.tPc0ub .sw.on .sw-pista,body.tPc0ub .campo input:focus,body.tPc0ub .campo select:focus{border-color:#8D4A55}
+body.e-material.tPc0ub .sw.on .sw-bola{background-color:#FFFFFF}
+body.tPc0ub .spark-curva{stroke:#8D4A55}
+body.e-material.tPc0ub{background-color:#FFF8F8}
+body.e-material.tPc0ub .card,body.e-material.tPc0ub .seccion{background-color:#FBEAEC}
+body.e-material.tPc0ub .dialogo{background-color:#F5E4E6}
+body.e-material.tPc0ub .gauge-marca{stroke:#FBEAEC}
+body.tPc0ub .deslizador{background-image:linear-gradient(#8D4A55,#8D4A55)}
+body.tPc0ub:not(.puntero) button:focus,body.tPc0ub:not(.puntero) input:focus,body.tPc0ub:not(.puntero) select:focus{box-shadow:0 0 0 9px #8D4A55}
+body.e-material.tPc0b .hero{background-color:#FFDCC3}
+body.e-material.tPc0b .hero,body.e-material.tPc0b .chip-tonal,body.e-material.tPc0b .btn-tonal,body.e-material.tPc0b .seg.on{color:#2B1700}
+body.e-ios.tPc0b .hero,body.tPc0b .btn-outlined,body.tPc0b .btn-text,body.tPc0b .desl-valor,body.e-material.tPc0b .seccion-tit,body.tPc0b .marca-txt,body.tPc0b .tarjeta-ico,body.tPc0b .item-check{color:#7F5533}
+body.tPc0b .hero{border-color:#FFDCC3}
+body.tPc0b .tachado{background-color:#5D5047}
+body.tPc0b .chip-rango,body.tPc0b .btn-filled,body.tPc0b .paso.on,body.e-material.tPc0b .sw.on .sw-pista,body.tPc0b .deslizador::-webkit-slider-thumb{background-color:#7F5533}
+body.tPc0b .chip-rango,body.tPc0b .btn-filled{color:#FFFFFF}
+body.e-material.tPc0b .chip-tonal,body.e-material.tPc0b .btn-tonal,body.e-material.tPc0b .seg.on{background-color:#FBDDC8}
+body.e-material.tPc0b .sw.on .sw-pista,body.tPc0b .campo input:focus,body.tPc0b .campo select:focus{border-color:#7F5533}
+body.e-material.tPc0b .sw.on .sw-bola{background-color:#FFFFFF}
+body.tPc0b .spark-curva{stroke:#7F5533}
+body.e-material.tPc0b{background-color:#FFF8F3}
+body.e-material.tPc0b .card,body.e-material.tPc0b .seccion{background-color:#F8ECE4}
+body.e-material.tPc0b .dialogo{background-color:#F2E6DE}
+body.e-material.tPc0b .gauge-marca{stroke:#F8ECE4}
+body.tPc0b .deslizador{background-image:linear-gradient(#7F5533,#7F5533)}
+body.tPc0b:not(.puntero) button:focus,body.tPc0b:not(.puntero) input:focus,body.tPc0b:not(.puntero) select:focus{box-shadow:0 0 0 9px #7F5533}
+body.e-material.tPc0ok .hero{background-color:#ACF1D0}
+body.e-material.tPc0ok .hero,body.e-material.tPc0ok .chip-tonal,body.e-material.tPc0ok .btn-tonal,body.e-material.tPc0ok .seg.on{color:#002114}
+body.e-ios.tPc0ok .hero,body.tPc0ok .btn-outlined,body.tPc0ok .btn-text,body.tPc0ok .desl-valor,body.e-material.tPc0ok .seccion-tit,body.tPc0ok .marca-txt,body.tPc0ok .tarjeta-ico,body.tPc0ok .item-check{color:#266A4E}
+body.tPc0ok .hero{border-color:#ACF1D0}
+body.tPc0ok .tachado{background-color:#47564E}
+body.tPc0ok .chip-rango,body.tPc0ok .btn-filled,body.tPc0ok .paso.on,body.e-material.tPc0ok .sw.on .sw-pista,body.tPc0ok .deslizador::-webkit-slider-thumb{background-color:#266A4E}
+body.tPc0ok .chip-rango,body.tPc0ok .btn-filled{color:#FFFFFF}
+body.e-material.tPc0ok .chip-tonal,body.e-material.tPc0ok .btn-tonal,body.e-material.tPc0ok .seg.on{background-color:#C7EBD8}
+body.e-material.tPc0ok .sw.on .sw-pista,body.tPc0ok .campo input:focus,body.tPc0ok .campo select:focus{border-color:#266A4E}
+body.e-material.tPc0ok .sw.on .sw-bola{background-color:#FFFFFF}
+body.tPc0ok .spark-curva{stroke:#266A4E}
+body.e-material.tPc0ok{background-color:#EFFDF5}
+body.e-material.tPc0ok .card,body.e-material.tPc0ok .seccion{background-color:#E4F1EA}
+body.e-material.tPc0ok .dialogo{background-color:#DEEBE4}
+body.e-material.tPc0ok .gauge-marca{stroke:#E4F1EA}
+body.tPc0ok .deslizador{background-image:linear-gradient(#266A4E,#266A4E)}
+body.tPc0ok:not(.puntero) button:focus,body.tPc0ok:not(.puntero) input:focus,body.tPc0ok:not(.puntero) select:focus{box-shadow:0 0 0 9px #266A4E}
+body.e-material.tPc0a .hero{background-color:#F2E2A9}
+body.e-material.tPc0a .hero,body.e-material.tPc0a .chip-tonal,body.e-material.tPc0a .btn-tonal,body.e-material.tPc0a .seg.on{color:#211B00}
+body.e-ios.tPc0a .hero,body.tPc0a .btn-outlined,body.tPc0a .btn-text,body.tPc0a .desl-valor,body.e-material.tPc0a .seccion-tit,body.tPc0a .marca-txt,body.tPc0a .tarjeta-ico,body.tPc0a .item-check{color:#695E2C}
+body.tPc0a .hero{border-color:#F2E2A9}
+body.tPc0a .tachado{background-color:#565246}
+body.tPc0a .chip-rango,body.tPc0a .btn-filled,body.tPc0a .paso.on,body.e-material.tPc0a .sw.on .sw-pista,body.tPc0a .deslizador::-webkit-slider-thumb{background-color:#695E2C}
+body.tPc0a .chip-rango,body.tPc0a .btn-filled{color:#FFFFFF}
+body.e-material.tPc0a .chip-tonal,body.e-material.tPc0a .btn-tonal,body.e-material.tPc0a .seg.on{background-color:#ECE2C4}
+body.e-material.tPc0a .sw.on .sw-pista,body.tPc0a .campo input:focus,body.tPc0a .campo select:focus{border-color:#695E2C}
+body.e-material.tPc0a .sw.on .sw-bola{background-color:#FFFFFF}
+body.tPc0a .spark-curva{stroke:#695E2C}
+body.e-material.tPc0a{background-color:#FDF9EE}
+body.e-material.tPc0a .card,body.e-material.tPc0a .seccion{background-color:#F2EEE2}
+body.e-material.tPc0a .dialogo{background-color:#ECE8DD}
+body.e-material.tPc0a .gauge-marca{stroke:#F2EEE2}
+body.tPc0a .deslizador{background-image:linear-gradient(#695E2C,#695E2C)}
+body.tPc0a:not(.puntero) button:focus,body.tPc0a:not(.puntero) input:focus,body.tPc0a:not(.puntero) select:focus{box-shadow:0 0 0 9px #695E2C}
+body.e-material.tPc0ua .hero{background-color:#EADDFF}
+body.e-material.tPc0ua .hero{color:#1F143D}
+body.e-ios.tPc0ua .hero,body.tPc0ua .btn-outlined,body.tPc0ua .btn-text,body.tPc0ua .desl-valor,body.e-material.tPc0ua .seccion-tit,body.tPc0ua .marca-txt,body.tPc0ua .tarjeta-ico,body.tPc0ua .item-check{color:#675686}
+body.tPc0ua .hero{border-color:#EADDFF}
+body.tPc0ua .tachado{background-color:#55505D}
+body.tPc0ua .chip-rango,body.tPc0ua .btn-filled,body.tPc0ua .paso.on,body.e-material.tPc0ua .sw.on .sw-pista,body.tPc0ua .deslizador::-webkit-slider-thumb{background-color:#675686}
+body.tPc0ua .chip-rango,body.tPc0ua .btn-filled{color:#FFFFFF}
+body.e-material.tPc0ua .chip-tonal,body.e-material.tPc0ua .btn-tonal,body.e-material.tPc0ua .seg.on{background-color:#E9DDFB}
+body.e-material.tPc0ua .chip-tonal,body.e-material.tPc0ua .btn-tonal,body.e-material.tPc0ua .seg.on{color:#1F1731}
+body.e-material.tPc0ua .sw.on .sw-pista,body.tPc0ua .campo input:focus,body.tPc0ua .campo select:focus{border-color:#675686}
+body.e-material.tPc0ua .sw.on .sw-bola{background-color:#FFFFFF}
+body.tPc0ua .spark-curva{stroke:#675686}
+body.e-material.tPc0ua{background-color:#FBF8FF}
+body.e-material.tPc0ua .card,body.e-material.tPc0ua .seccion{background-color:#F0ECF7}
+body.e-material.tPc0ua .dialogo{background-color:#EBE6F1}
+body.e-material.tPc0ua .gauge-marca{stroke:#F0ECF7}
+body.tPc0ua .deslizador{background-image:linear-gradient(#675686,#675686)}
+body.tPc0ua:not(.puntero) button:focus,body.tPc0ua:not(.puntero) input:focus,body.tPc0ua:not(.puntero) select:focus{box-shadow:0 0 0 9px #675686}
+body.fPc0 .r-ub{fill:#AE6872;stroke:#AE6872}
+body.fPc0 .fondo-ub{background-color:#AE6872}
+body.fPc0 .r-b{fill:#A0724F;stroke:#A0724F}
+body.fPc0 .fondo-b{background-color:#A0724F}
+body.fPc0 .r-ok{fill:#46896B;stroke:#46896B}
+body.fPc0 .fondo-ok{background-color:#46896B}
+body.fPc0 .r-a{fill:#887C48;stroke:#887C48}
+body.fPc0 .fondo-a{background-color:#887C48}
+body.fPc0 .r-ua{fill:#8673A6;stroke:#8673A6}
+body.fPc0 .fondo-ua{background-color:#8673A6}
+body.e-material.tVc0 .hero,body.e-material.tVc0 .chip-tonal,body.e-material.tVc0 .btn-tonal,body.e-material.tVc0 .seg.on{background-color:#DFE2EA}
+body.e-material.tVc0 .hero,body.e-material.tVc0 .chip-tonal,body.e-material.tVc0 .btn-tonal,body.e-material.tVc0 .seg.on{color:#191C21}
+body.e-ios.tVc0 .hero,body.tVc0 .btn-outlined,body.tVc0 .btn-text,body.tVc0 .desl-valor,body.e-material.tVc0 .seccion-tit,body.tVc0 .marca-txt,body.tVc0 .tarjeta-ico,body.tVc0 .item-check{color:#5C5E65}
+body.tVc0 .hero{border-color:#DFE2EA}
+body.tVc0 .tachado{background-color:#4D535F}
+body.tVc0 .chip-rango,body.tVc0 .btn-filled,body.tVc0 .paso.on,body.e-material.tVc0 .sw.on .sw-pista,body.tVc0 .deslizador::-webkit-slider-thumb{background-color:#5C5E65}
+body.tVc0 .chip-rango,body.tVc0 .btn-filled{color:#FFFFFF}
+body.e-material.tVc0 .sw.on .sw-pista,body.tVc0 .campo input:focus,body.tVc0 .campo select:focus{border-color:#5C5E65}
+body.e-material.tVc0 .sw.on .sw-bola{background-color:#FFFFFF}
+body.tVc0 .spark-curva{stroke:#5C5E65}
+body.e-material.tVc0{background-color:#F7F9FF}
+body.e-material.tVc0 .card,body.e-material.tVc0 .seccion{background-color:#EBEEF5}
+body.e-material.tVc0 .dialogo{background-color:#E5E8F0}
+body.e-material.tVc0 .gauge-marca{stroke:#EBEEF5}
+body.tVc0 .deslizador{background-image:linear-gradient(#5C5E65,#5C5E65)}
+body.tVc0:not(.puntero) button:focus,body.tVc0:not(.puntero) input:focus,body.tVc0:not(.puntero) select:focus{box-shadow:0 0 0 9px #5C5E65}
+body.tVc0 .gauge .r-ub,body.tVc0 .gauge .r-b,body.tVc0 .gauge .r-ok,body.tVc0 .gauge .r-a,body.tVc0 .gauge .r-ua{fill:#797C83;stroke:#797C83}
+body.nMc1,body.nMc1 .card,body.nMc1 .dialogo,body.nMc1 .seccion,body.nMc1 .icon-btn,body.nMc1 .campo input,body.nMc1 .campo select,body.nMc1 .campo-et,body.nMc1 .sw-pista,body.nMc1 .stat,body.nMc1 .tarjeta,body.nMc1 .resultado.error,body.nMc1 .resultado.ok,body.nMc1 .resultado.info{background-color:#FFFFFF}
+body.nMc1,body.nMc1 .card-tit,body.nMc1 .dialogo,body.nMc1 .icon-btn,body.nMc1 .tenue,body.nMc1 .supporting,body.nMc1 .chip-outline,body.nMc1 .seg,body.nMc1 .campo input,body.nMc1 .campo select,body.nMc1 .campo-et,body.nMc1 .item,body.nMc1 .item-ico,body.nMc1 .resultado.error,body.nMc1 .resultado.ok,body.nMc1 .resultado.info{color:#000000}
+body.nMc1 .asa,body.nMc1 .sw-bola,body.nMc1 .toast,body.nMc1 .viejo-banner,body.nMc1 .paso,body.nMc1 .deslizador{background-color:#000000}
+body.nMc1 .chip-outline,body.nMc1 .seg,body.nMc1 .campo input,body.nMc1 .campo select,body.nMc1 .sw-pista,body.nMc1 .item,body.nMc1 .tarjeta,body.nMc1 .muestra.on,body.nMc1 .preset{border-color:#000000}
+body.nMc1 .toast,body.nMc1 .viejo-banner{color:#FFFFFF}
+body.nMc1 .graf-rejilla,body.nMc1 .graf-linea{stroke:#000000}
+body.nMc1 .graf-eje,body.nMc1 .gauge-et,body.nMc1 .gauge-marca{fill:#000000}
+body.nMc1 .gauge-marca{stroke:#FFFFFF}
+body.nMc1 .spark-banda{fill:#D6D6D6}
+body.nMc1 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23000000' stroke-width='2'/%3E%3C/svg%3E")}
+body.nMc1:not(.puntero) button:focus,body.nMc1:not(.puntero) input:focus,body.nMc1:not(.puntero) select:focus{outline:4px solid #000000}
+body.nIc1,body.nIc1 .card,body.nIc1 .dialogo,body.nIc1 .seccion,body.nIc1 .icon-btn,body.nIc1 .campo input,body.nIc1 .campo select,body.nIc1 .campo-et,body.nIc1 .sw-pista,body.nIc1 .stat,body.nIc1 .tarjeta,body.nIc1 .resultado.error,body.nIc1 .resultado.ok,body.nIc1 .resultado.info{background-color:#FFFFFF}
+body.nIc1,body.nIc1 .card-tit,body.nIc1 .dialogo,body.nIc1 .icon-btn,body.nIc1 .tenue,body.nIc1 .supporting,body.nIc1 .chip-outline,body.nIc1 .seg,body.nIc1 .campo input,body.nIc1 .campo select,body.nIc1 .campo-et,body.nIc1 .item,body.nIc1 .item-ico,body.nIc1 .resultado.error,body.nIc1 .resultado.ok,body.nIc1 .resultado.info{color:#000000}
+body.nIc1 .asa,body.nIc1 .sw-bola,body.nIc1 .toast,body.nIc1 .viejo-banner,body.nIc1 .paso,body.nIc1 .deslizador{background-color:#000000}
+body.nIc1 .chip-outline,body.nIc1 .seg,body.nIc1 .campo input,body.nIc1 .campo select,body.nIc1 .sw-pista,body.nIc1 .item,body.nIc1 .tarjeta,body.nIc1 .muestra.on,body.nIc1 .preset{border-color:#000000}
+body.nIc1 .toast,body.nIc1 .viejo-banner{color:#FFFFFF}
+body.nIc1 .graf-rejilla,body.nIc1 .graf-linea{stroke:#000000}
+body.nIc1 .graf-eje,body.nIc1 .gauge-et,body.nIc1 .gauge-marca{fill:#000000}
+body.nIc1 .gauge-marca{stroke:#FFFFFF}
+body.nIc1 .spark-banda{fill:#D6D6D6}
+body.nIc1 .campo select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%23000000' stroke-width='2'/%3E%3C/svg%3E")}
+body.nIc1:not(.puntero) button:focus,body.nIc1:not(.puntero) input:focus,body.nIc1:not(.puntero) select:focus{outline:4px solid #000000}
+body.e-material.tEc1ub .hero,body.e-material.tEc1ub .chip-tonal,body.e-material.tEc1ub .btn-tonal,body.e-material.tEc1ub .seg.on,body.e-material.tEc1ub .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tEc1ub .hero,body.e-ios.tEc1ub .hero,body.tEc1ub .btn-outlined,body.tEc1ub .btn-text,body.tEc1ub .desl-valor,body.e-material.tEc1ub .seccion-tit,body.tEc1ub .marca-txt,body.tEc1ub .tarjeta-ico,body.tEc1ub .item-check{color:#89002A}
+body.tEc1ub .hero,body.e-material.tEc1ub .sw.on .sw-pista,body.tEc1ub .campo input:focus,body.tEc1ub .campo select:focus{border-color:#89002A}
+body.tEc1ub .tachado{background-color:#000000}
+body.tEc1ub .chip-rango,body.tEc1ub .btn-filled,body.tEc1ub .paso.on,body.e-material.tEc1ub .sw.on .sw-pista,body.tEc1ub .deslizador::-webkit-slider-thumb{background-color:#89002A}
+body.tEc1ub .chip-rango,body.tEc1ub .btn-filled{color:#FFFFFF}
+body.e-material.tEc1ub .chip-tonal,body.e-material.tEc1ub .btn-tonal,body.e-material.tEc1ub .seg.on{color:#000000}
+body.tEc1ub .spark-curva{stroke:#89002A}
+body.e-material.tEc1ub .gauge-marca{stroke:#FFFFFF}
+body.tEc1ub .deslizador{background-image:linear-gradient(#89002A,#89002A)}
+body.tEc1ub:not(.puntero) button:focus,body.tEc1ub:not(.puntero) input:focus,body.tEc1ub:not(.puntero) select:focus{box-shadow:0 0 0 12px #89002A}
+body.e-material.tEc1b .hero,body.e-material.tEc1b .chip-tonal,body.e-material.tEc1b .btn-tonal,body.e-material.tEc1b .seg.on,body.e-material.tEc1b .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tEc1b .hero,body.e-ios.tEc1b .hero,body.tEc1b .btn-outlined,body.tEc1b .btn-text,body.tEc1b .desl-valor,body.e-material.tEc1b .seccion-tit,body.tEc1b .marca-txt,body.tEc1b .tarjeta-ico,body.tEc1b .item-check{color:#673600}
+body.tEc1b .hero,body.e-material.tEc1b .sw.on .sw-pista,body.tEc1b .campo input:focus,body.tEc1b .campo select:focus{border-color:#673600}
+body.tEc1b .tachado{background-color:#000000}
+body.tEc1b .chip-rango,body.tEc1b .btn-filled,body.tEc1b .paso.on,body.e-material.tEc1b .sw.on .sw-pista,body.tEc1b .deslizador::-webkit-slider-thumb{background-color:#673600}
+body.tEc1b .chip-rango,body.tEc1b .btn-filled{color:#FFFFFF}
+body.e-material.tEc1b .chip-tonal,body.e-material.tEc1b .btn-tonal,body.e-material.tEc1b .seg.on{color:#000000}
+body.tEc1b .spark-curva{stroke:#673600}
+body.e-material.tEc1b .gauge-marca{stroke:#FFFFFF}
+body.tEc1b .deslizador{background-image:linear-gradient(#673600,#673600)}
+body.tEc1b:not(.puntero) button:focus,body.tEc1b:not(.puntero) input:focus,body.tEc1b:not(.puntero) select:focus{box-shadow:0 0 0 12px #673600}
+body.e-material.tEc1ok .hero,body.e-material.tEc1ok .chip-tonal,body.e-material.tEc1ok .btn-tonal,body.e-material.tEc1ok .seg.on,body.e-material.tEc1ok .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tEc1ok .hero,body.e-ios.tEc1ok .hero,body.tEc1ok .btn-outlined,body.tEc1ok .btn-text,body.tEc1ok .desl-valor,body.e-material.tEc1ok .seccion-tit,body.tEc1ok .marca-txt,body.tEc1ok .tarjeta-ico,body.tEc1ok .item-check{color:#004D2F}
+body.tEc1ok .hero,body.e-material.tEc1ok .sw.on .sw-pista,body.tEc1ok .campo input:focus,body.tEc1ok .campo select:focus{border-color:#004D2F}
+body.tEc1ok .tachado{background-color:#000000}
+body.tEc1ok .chip-rango,body.tEc1ok .btn-filled,body.tEc1ok .paso.on,body.e-material.tEc1ok .sw.on .sw-pista,body.tEc1ok .deslizador::-webkit-slider-thumb{background-color:#004D2F}
+body.tEc1ok .chip-rango,body.tEc1ok .btn-filled{color:#FFFFFF}
+body.e-material.tEc1ok .chip-tonal,body.e-material.tEc1ok .btn-tonal,body.e-material.tEc1ok .seg.on{color:#000000}
+body.tEc1ok .spark-curva{stroke:#004D2F}
+body.e-material.tEc1ok .gauge-marca{stroke:#FFFFFF}
+body.tEc1ok .deslizador{background-image:linear-gradient(#004D2F,#004D2F)}
+body.tEc1ok:not(.puntero) button:focus,body.tEc1ok:not(.puntero) input:focus,body.tEc1ok:not(.puntero) select:focus{box-shadow:0 0 0 12px #004D2F}
+body.e-material.tEc1a .hero,body.e-material.tEc1a .chip-tonal,body.e-material.tEc1a .btn-tonal,body.e-material.tEc1a .seg.on,body.e-material.tEc1a .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tEc1a .hero,body.e-ios.tEc1a .hero,body.tEc1a .btn-outlined,body.tEc1a .btn-text,body.tEc1a .desl-valor,body.e-material.tEc1a .seccion-tit,body.tEc1a .marca-txt,body.tEc1a .tarjeta-ico,body.tEc1a .item-check{color:#504100}
+body.tEc1a .hero,body.e-material.tEc1a .sw.on .sw-pista,body.tEc1a .campo input:focus,body.tEc1a .campo select:focus{border-color:#504100}
+body.tEc1a .tachado{background-color:#000000}
+body.tEc1a .chip-rango,body.tEc1a .btn-filled,body.tEc1a .paso.on,body.e-material.tEc1a .sw.on .sw-pista,body.tEc1a .deslizador::-webkit-slider-thumb{background-color:#504100}
+body.tEc1a .chip-rango,body.tEc1a .btn-filled{color:#FFFFFF}
+body.e-material.tEc1a .chip-tonal,body.e-material.tEc1a .btn-tonal,body.e-material.tEc1a .seg.on{color:#000000}
+body.tEc1a .spark-curva{stroke:#504100}
+body.e-material.tEc1a .gauge-marca{stroke:#FFFFFF}
+body.tEc1a .deslizador{background-image:linear-gradient(#504100,#504100)}
+body.tEc1a:not(.puntero) button:focus,body.tEc1a:not(.puntero) input:focus,body.tEc1a:not(.puntero) select:focus{box-shadow:0 0 0 12px #504100}
+body.e-material.tEc1ua .hero,body.e-material.tEc1ua .chip-tonal,body.e-material.tEc1ua .btn-tonal,body.e-material.tEc1ua .seg.on,body.e-material.tEc1ua .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tEc1ua .hero,body.e-ios.tEc1ua .hero,body.tEc1ua .btn-outlined,body.tEc1ua .btn-text,body.tEc1ua .desl-valor,body.e-material.tEc1ua .seccion-tit,body.tEc1ua .marca-txt,body.tEc1ua .tarjeta-ico,body.tEc1ua .item-check{color:#562790}
+body.tEc1ua .hero,body.e-material.tEc1ua .sw.on .sw-pista,body.tEc1ua .campo input:focus,body.tEc1ua .campo select:focus{border-color:#562790}
+body.tEc1ua .tachado{background-color:#000000}
+body.tEc1ua .chip-rango,body.tEc1ua .btn-filled,body.tEc1ua .paso.on,body.e-material.tEc1ua .sw.on .sw-pista,body.tEc1ua .deslizador::-webkit-slider-thumb{background-color:#562790}
+body.tEc1ua .chip-rango,body.tEc1ua .btn-filled{color:#FFFFFF}
+body.e-material.tEc1ua .chip-tonal,body.e-material.tEc1ua .btn-tonal,body.e-material.tEc1ua .seg.on{color:#000000}
+body.tEc1ua .spark-curva{stroke:#562790}
+body.e-material.tEc1ua .gauge-marca{stroke:#FFFFFF}
+body.tEc1ua .deslizador{background-image:linear-gradient(#562790,#562790)}
+body.tEc1ua:not(.puntero) button:focus,body.tEc1ua:not(.puntero) input:focus,body.tEc1ua:not(.puntero) select:focus{box-shadow:0 0 0 12px #562790}
+body.fEc1 .r-ub{fill:#A70035;stroke:#A70035}
+body.fEc1 .fondo-ub{background-color:#A70035}
+body.fEc1 .r-b{fill:#7F4300;stroke:#7F4300}
+body.fEc1 .fondo-b{background-color:#7F4300}
+body.fEc1 .r-ok{fill:#005F3C;stroke:#005F3C}
+body.fEc1 .fondo-ok{background-color:#005F3C}
+body.fEc1 .r-a{fill:#635100;stroke:#635100}
+body.fEc1 .fondo-a{background-color:#635100}
+body.fEc1 .r-ua{fill:#6938A3;stroke:#6938A3}
+body.fEc1 .fondo-ua{background-color:#6938A3}
+body.e-material.tDc1ub .hero,body.e-material.tDc1ub .chip-tonal,body.e-material.tDc1ub .btn-tonal,body.e-material.tDc1ub .seg.on,body.e-material.tDc1ub .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tDc1ub .hero,body.e-ios.tDc1ub .hero,body.tDc1ub .btn-outlined,body.tDc1ub .btn-text,body.tDc1ub .desl-valor,body.e-material.tDc1ub .seccion-tit,body.tDc1ub .marca-txt,body.tDc1ub .tarjeta-ico,body.tDc1ub .item-check{color:#702F00}
+body.tDc1ub .hero,body.e-material.tDc1ub .sw.on .sw-pista,body.tDc1ub .campo input:focus,body.tDc1ub .campo select:focus{border-color:#702F00}
+body.tDc1ub .tachado{background-color:#000000}
+body.tDc1ub .chip-rango,body.tDc1ub .btn-filled,body.tDc1ub .paso.on,body.e-material.tDc1ub .sw.on .sw-pista,body.tDc1ub .deslizador::-webkit-slider-thumb{background-color:#702F00}
+body.tDc1ub .chip-rango,body.tDc1ub .btn-filled{color:#FFFFFF}
+body.e-material.tDc1ub .chip-tonal,body.e-material.tDc1ub .btn-tonal,body.e-material.tDc1ub .seg.on{color:#000000}
+body.tDc1ub .spark-curva{stroke:#702F00}
+body.e-material.tDc1ub .gauge-marca{stroke:#FFFFFF}
+body.tDc1ub .deslizador{background-image:linear-gradient(#702F00,#702F00)}
+body.tDc1ub:not(.puntero) button:focus,body.tDc1ub:not(.puntero) input:focus,body.tDc1ub:not(.puntero) select:focus{box-shadow:0 0 0 12px #702F00}
+body.e-material.tDc1b .hero,body.e-material.tDc1b .chip-tonal,body.e-material.tDc1b .btn-tonal,body.e-material.tDc1b .seg.on,body.e-material.tDc1b .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tDc1b .hero,body.e-ios.tDc1b .hero,body.tDc1b .btn-outlined,body.tDc1b .btn-text,body.tDc1b .desl-valor,body.e-material.tDc1b .seccion-tit,body.tDc1b .marca-txt,body.tDc1b .tarjeta-ico,body.tDc1b .item-check{color:#5B3C00}
+body.tDc1b .hero,body.e-material.tDc1b .sw.on .sw-pista,body.tDc1b .campo input:focus,body.tDc1b .campo select:focus{border-color:#5B3C00}
+body.tDc1b .tachado{background-color:#000000}
+body.tDc1b .chip-rango,body.tDc1b .btn-filled,body.tDc1b .paso.on,body.e-material.tDc1b .sw.on .sw-pista,body.tDc1b .deslizador::-webkit-slider-thumb{background-color:#5B3C00}
+body.tDc1b .chip-rango,body.tDc1b .btn-filled{color:#FFFFFF}
+body.e-material.tDc1b .chip-tonal,body.e-material.tDc1b .btn-tonal,body.e-material.tDc1b .seg.on{color:#000000}
+body.tDc1b .spark-curva{stroke:#5B3C00}
+body.e-material.tDc1b .gauge-marca{stroke:#FFFFFF}
+body.tDc1b .deslizador{background-image:linear-gradient(#5B3C00,#5B3C00)}
+body.tDc1b:not(.puntero) button:focus,body.tDc1b:not(.puntero) input:focus,body.tDc1b:not(.puntero) select:focus{box-shadow:0 0 0 12px #5B3C00}
+body.e-material.tDc1ok .hero,body.e-material.tDc1ok .chip-tonal,body.e-material.tDc1ok .btn-tonal,body.e-material.tDc1ok .seg.on,body.e-material.tDc1ok .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tDc1ok .hero,body.e-ios.tDc1ok .hero,body.tDc1ok .btn-outlined,body.tDc1ok .btn-text,body.tDc1ok .desl-valor,body.e-material.tDc1ok .seccion-tit,body.tDc1ok .marca-txt,body.tDc1ok .tarjeta-ico,body.tDc1ok .item-check{color:#004C36}
+body.tDc1ok .hero,body.e-material.tDc1ok .sw.on .sw-pista,body.tDc1ok .campo input:focus,body.tDc1ok .campo select:focus{border-color:#004C36}
+body.tDc1ok .tachado{background-color:#000000}
+body.tDc1ok .chip-rango,body.tDc1ok .btn-filled,body.tDc1ok .paso.on,body.e-material.tDc1ok .sw.on .sw-pista,body.tDc1ok .deslizador::-webkit-slider-thumb{background-color:#004C36}
+body.tDc1ok .chip-rango,body.tDc1ok .btn-filled{color:#FFFFFF}
+body.e-material.tDc1ok .chip-tonal,body.e-material.tDc1ok .btn-tonal,body.e-material.tDc1ok .seg.on{color:#000000}
+body.tDc1ok .spark-curva{stroke:#004C36}
+body.e-material.tDc1ok .gauge-marca{stroke:#FFFFFF}
+body.tDc1ok .deslizador{background-image:linear-gradient(#004C36,#004C36)}
+body.tDc1ok:not(.puntero) button:focus,body.tDc1ok:not(.puntero) input:focus,body.tDc1ok:not(.puntero) select:focus{box-shadow:0 0 0 12px #004C36}
+body.e-material.tDc1a .hero,body.e-material.tDc1a .chip-tonal,body.e-material.tDc1a .btn-tonal,body.e-material.tDc1a .seg.on,body.e-material.tDc1a .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tDc1a .hero,body.e-ios.tDc1a .hero,body.tDc1a .btn-outlined,body.tDc1a .btn-text,body.tDc1a .desl-valor,body.e-material.tDc1a .seccion-tit,body.tDc1a .marca-txt,body.tDc1a .tarjeta-ico,body.tDc1a .item-check{color:#474400}
+body.tDc1a .hero,body.e-material.tDc1a .sw.on .sw-pista,body.tDc1a .campo input:focus,body.tDc1a .campo select:focus{border-color:#474400}
+body.tDc1a .tachado{background-color:#000000}
+body.tDc1a .chip-rango,body.tDc1a .btn-filled,body.tDc1a .paso.on,body.e-material.tDc1a .sw.on .sw-pista,body.tDc1a .deslizador::-webkit-slider-thumb{background-color:#474400}
+body.tDc1a .chip-rango,body.tDc1a .btn-filled{color:#FFFFFF}
+body.e-material.tDc1a .chip-tonal,body.e-material.tDc1a .btn-tonal,body.e-material.tDc1a .seg.on{color:#000000}
+body.tDc1a .spark-curva{stroke:#474400}
+body.e-material.tDc1a .gauge-marca{stroke:#FFFFFF}
+body.tDc1a .deslizador{background-image:linear-gradient(#474400,#474400)}
+body.tDc1a:not(.puntero) button:focus,body.tDc1a:not(.puntero) input:focus,body.tDc1a:not(.puntero) select:focus{box-shadow:0 0 0 12px #474400}
+body.e-material.tDc1ua .hero,body.e-material.tDc1ua .chip-tonal,body.e-material.tDc1ua .btn-tonal,body.e-material.tDc1ua .seg.on,body.e-material.tDc1ua .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tDc1ua .hero,body.e-ios.tDc1ua .hero,body.tDc1ua .btn-outlined,body.tDc1ua .btn-text,body.tDc1ua .desl-valor,body.e-material.tDc1ua .seccion-tit,body.tDc1ua .marca-txt,body.tDc1ua .tarjeta-ico,body.tDc1ua .item-check{color:#712553}
+body.tDc1ua .hero,body.e-material.tDc1ua .sw.on .sw-pista,body.tDc1ua .campo input:focus,body.tDc1ua .campo select:focus{border-color:#712553}
+body.tDc1ua .tachado{background-color:#000000}
+body.tDc1ua .chip-rango,body.tDc1ua .btn-filled,body.tDc1ua .paso.on,body.e-material.tDc1ua .sw.on .sw-pista,body.tDc1ua .deslizador::-webkit-slider-thumb{background-color:#712553}
+body.tDc1ua .chip-rango,body.tDc1ua .btn-filled{color:#FFFFFF}
+body.e-material.tDc1ua .chip-tonal,body.e-material.tDc1ua .btn-tonal,body.e-material.tDc1ua .seg.on{color:#000000}
+body.tDc1ua .spark-curva{stroke:#712553}
+body.e-material.tDc1ua .gauge-marca{stroke:#FFFFFF}
+body.tDc1ua .deslizador{background-image:linear-gradient(#712553,#712553)}
+body.tDc1ua:not(.puntero) button:focus,body.tDc1ua:not(.puntero) input:focus,body.tDc1ua:not(.puntero) select:focus{box-shadow:0 0 0 12px #712553}
+body.fDc1 .r-ub{fill:#8A3A00;stroke:#8A3A00}
+body.fDc1 .fondo-ub{background-color:#8A3A00}
+body.fDc1 .r-b{fill:#704B00;stroke:#704B00}
+body.fDc1 .fondo-b{background-color:#704B00}
+body.fDc1 .r-ok{fill:#005E43;stroke:#005E43}
+body.fDc1 .fondo-ok{background-color:#005E43}
+body.fDc1 .r-a{fill:#595400;stroke:#595400}
+body.fDc1 .fondo-a{background-color:#595400}
+body.fDc1 .r-ua{fill:#843764;stroke:#843764}
+body.fDc1 .fondo-ua{background-color:#843764}
+body.e-material.tPc1ub .hero,body.e-material.tPc1ub .chip-tonal,body.e-material.tPc1ub .btn-tonal,body.e-material.tPc1ub .seg.on,body.e-material.tPc1ub .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tPc1ub .hero,body.e-ios.tPc1ub .hero,body.tPc1ub .btn-outlined,body.tPc1ub .btn-text,body.tPc1ub .desl-valor,body.e-material.tPc1ub .seccion-tit,body.tPc1ub .marca-txt,body.tPc1ub .tarjeta-ico,body.tPc1ub .item-check{color:#6D2E3A}
+body.tPc1ub .hero,body.e-material.tPc1ub .sw.on .sw-pista,body.tPc1ub .campo input:focus,body.tPc1ub .campo select:focus{border-color:#6D2E3A}
+body.tPc1ub .tachado{background-color:#000000}
+body.tPc1ub .chip-rango,body.tPc1ub .btn-filled,body.tPc1ub .paso.on,body.e-material.tPc1ub .sw.on .sw-pista,body.tPc1ub .deslizador::-webkit-slider-thumb{background-color:#6D2E3A}
+body.tPc1ub .chip-rango,body.tPc1ub .btn-filled{color:#FFFFFF}
+body.e-material.tPc1ub .chip-tonal,body.e-material.tPc1ub .btn-tonal,body.e-material.tPc1ub .seg.on{color:#000000}
+body.tPc1ub .spark-curva{stroke:#6D2E3A}
+body.e-material.tPc1ub .gauge-marca{stroke:#FFFFFF}
+body.tPc1ub .deslizador{background-image:linear-gradient(#6D2E3A,#6D2E3A)}
+body.tPc1ub:not(.puntero) button:focus,body.tPc1ub:not(.puntero) input:focus,body.tPc1ub:not(.puntero) select:focus{box-shadow:0 0 0 12px #6D2E3A}
+body.e-material.tPc1b .hero,body.e-material.tPc1b .chip-tonal,body.e-material.tPc1b .btn-tonal,body.e-material.tPc1b .seg.on,body.e-material.tPc1b .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tPc1b .hero,body.e-ios.tPc1b .hero,body.tPc1b .btn-outlined,body.tPc1b .btn-text,body.tPc1b .desl-valor,body.e-material.tPc1b .seccion-tit,body.tPc1b .marca-txt,body.tPc1b .tarjeta-ico,body.tPc1b .item-check{color:#5F3918}
+body.tPc1b .hero,body.e-material.tPc1b .sw.on .sw-pista,body.tPc1b .campo input:focus,body.tPc1b .campo select:focus{border-color:#5F3918}
+body.tPc1b .tachado{background-color:#000000}
+body.tPc1b .chip-rango,body.tPc1b .btn-filled,body.tPc1b .paso.on,body.e-material.tPc1b .sw.on .sw-pista,body.tPc1b .deslizador::-webkit-slider-thumb{background-color:#5F3918}
+body.tPc1b .chip-rango,body.tPc1b .btn-filled{color:#FFFFFF}
+body.e-material.tPc1b .chip-tonal,body.e-material.tPc1b .btn-tonal,body.e-material.tPc1b .seg.on{color:#000000}
+body.tPc1b .spark-curva{stroke:#5F3918}
+body.e-material.tPc1b .gauge-marca{stroke:#FFFFFF}
+body.tPc1b .deslizador{background-image:linear-gradient(#5F3918,#5F3918)}
+body.tPc1b:not(.puntero) button:focus,body.tPc1b:not(.puntero) input:focus,body.tPc1b:not(.puntero) select:focus{box-shadow:0 0 0 12px #5F3918}
+body.e-material.tPc1ok .hero,body.e-material.tPc1ok .chip-tonal,body.e-material.tPc1ok .btn-tonal,body.e-material.tPc1ok .seg.on,body.e-material.tPc1ok .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tPc1ok .hero,body.e-ios.tPc1ok .hero,body.tPc1ok .btn-outlined,body.tPc1ok .btn-text,body.tPc1ok .desl-valor,body.e-material.tPc1ok .seccion-tit,body.tPc1ok .marca-txt,body.tPc1ok .tarjeta-ico,body.tPc1ok .item-check{color:#004C33}
+body.tPc1ok .hero,body.e-material.tPc1ok .sw.on .sw-pista,body.tPc1ok .campo input:focus,body.tPc1ok .campo select:focus{border-color:#004C33}
+body.tPc1ok .tachado{background-color:#000000}
+body.tPc1ok .chip-rango,body.tPc1ok .btn-filled,body.tPc1ok .paso.on,body.e-material.tPc1ok .sw.on .sw-pista,body.tPc1ok .deslizador::-webkit-slider-thumb{background-color:#004C33}
+body.tPc1ok .chip-rango,body.tPc1ok .btn-filled{color:#FFFFFF}
+body.e-material.tPc1ok .chip-tonal,body.e-material.tPc1ok .btn-tonal,body.e-material.tPc1ok .seg.on{color:#000000}
+body.tPc1ok .spark-curva{stroke:#004C33}
+body.e-material.tPc1ok .gauge-marca{stroke:#FFFFFF}
+body.tPc1ok .deslizador{background-image:linear-gradient(#004C33,#004C33)}
+body.tPc1ok:not(.puntero) button:focus,body.tPc1ok:not(.puntero) input:focus,body.tPc1ok:not(.puntero) select:focus{box-shadow:0 0 0 12px #004C33}
+body.e-material.tPc1a .hero,body.e-material.tPc1a .chip-tonal,body.e-material.tPc1a .btn-tonal,body.e-material.tPc1a .seg.on,body.e-material.tPc1a .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tPc1a .hero,body.e-ios.tPc1a .hero,body.tPc1a .btn-outlined,body.tPc1a .btn-text,body.tPc1a .desl-valor,body.e-material.tPc1a .seccion-tit,body.tPc1a .marca-txt,body.tPc1a .tarjeta-ico,body.tPc1a .item-check{color:#4B4211}
+body.tPc1a .hero,body.e-material.tPc1a .sw.on .sw-pista,body.tPc1a .campo input:focus,body.tPc1a .campo select:focus{border-color:#4B4211}
+body.tPc1a .tachado{background-color:#000000}
+body.tPc1a .chip-rango,body.tPc1a .btn-filled,body.tPc1a .paso.on,body.e-material.tPc1a .sw.on .sw-pista,body.tPc1a .deslizador::-webkit-slider-thumb{background-color:#4B4211}
+body.tPc1a .chip-rango,body.tPc1a .btn-filled{color:#FFFFFF}
+body.e-material.tPc1a .chip-tonal,body.e-material.tPc1a .btn-tonal,body.e-material.tPc1a .seg.on{color:#000000}
+body.tPc1a .spark-curva{stroke:#4B4211}
+body.e-material.tPc1a .gauge-marca{stroke:#FFFFFF}
+body.tPc1a .deslizador{background-image:linear-gradient(#4B4211,#4B4211)}
+body.tPc1a:not(.puntero) button:focus,body.tPc1a:not(.puntero) input:focus,body.tPc1a:not(.puntero) select:focus{box-shadow:0 0 0 12px #4B4211}
+body.e-material.tPc1ua .hero,body.e-material.tPc1ua .chip-tonal,body.e-material.tPc1ua .btn-tonal,body.e-material.tPc1ua .seg.on,body.e-material.tPc1ua .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tPc1ua .hero,body.e-ios.tPc1ua .hero,body.tPc1ua .btn-outlined,body.tPc1ua .btn-text,body.tPc1ua .desl-valor,body.e-material.tPc1ua .seccion-tit,body.tPc1ua .marca-txt,body.tPc1ua .tarjeta-ico,body.tPc1ua .item-check{color:#493A68}
+body.tPc1ua .hero,body.e-material.tPc1ua .sw.on .sw-pista,body.tPc1ua .campo input:focus,body.tPc1ua .campo select:focus{border-color:#493A68}
+body.tPc1ua .tachado{background-color:#000000}
+body.tPc1ua .chip-rango,body.tPc1ua .btn-filled,body.tPc1ua .paso.on,body.e-material.tPc1ua .sw.on .sw-pista,body.tPc1ua .deslizador::-webkit-slider-thumb{background-color:#493A68}
+body.tPc1ua .chip-rango,body.tPc1ua .btn-filled{color:#FFFFFF}
+body.e-material.tPc1ua .chip-tonal,body.e-material.tPc1ua .btn-tonal,body.e-material.tPc1ua .seg.on{color:#000000}
+body.tPc1ua .spark-curva{stroke:#493A68}
+body.e-material.tPc1ua .gauge-marca{stroke:#FFFFFF}
+body.tPc1ua .deslizador{background-image:linear-gradient(#493A68,#493A68)}
+body.tPc1ua:not(.puntero) button:focus,body.tPc1ua:not(.puntero) input:focus,body.tPc1ua:not(.puntero) select:focus{box-shadow:0 0 0 12px #493A68}
+body.fPc1 .r-ub{fill:#7F3E49;stroke:#7F3E49}
+body.fPc1 .fondo-ub{background-color:#7F3E49}
+body.fPc1 .r-b{fill:#724928;stroke:#724928}
+body.fPc1 .fondo-b{background-color:#724928}
+body.fPc1 .r-ok{fill:#185D43;stroke:#185D43}
+body.fPc1 .fondo-ok{background-color:#185D43}
+body.fPc1 .r-a{fill:#5C5321;stroke:#5C5321}
+body.fPc1 .fondo-a{background-color:#5C5321}
+body.fPc1 .r-ua{fill:#5A4A79;stroke:#5A4A79}
+body.fPc1 .fondo-ua{background-color:#5A4A79}
+body.e-material.tVc1 .hero,body.e-material.tVc1 .chip-tonal,body.e-material.tVc1 .btn-tonal,body.e-material.tVc1 .seg.on,body.e-material.tVc1 .sw.on .sw-bola{background-color:#FFFFFF}
+body.e-material.tVc1 .hero,body.e-ios.tVc1 .hero,body.e-material.tVc1 .chip-tonal,body.e-material.tVc1 .btn-tonal,body.tVc1 .btn-outlined,body.tVc1 .btn-text,body.tVc1 .desl-valor,body.e-material.tVc1 .seccion-tit,body.tVc1 .marca-txt,body.tVc1 .tarjeta-ico,body.tVc1 .item-check,body.e-material.tVc1 .seg.on{color:#000000}
+body.tVc1 .hero,body.e-material.tVc1 .sw.on .sw-pista,body.tVc1 .campo input:focus,body.tVc1 .campo select:focus{border-color:#000000}
+body.tVc1 .tachado,body.tVc1 .chip-rango,body.tVc1 .btn-filled,body.tVc1 .paso.on,body.e-material.tVc1 .sw.on .sw-pista,body.tVc1 .deslizador::-webkit-slider-thumb{background-color:#000000}
+body.tVc1 .chip-rango,body.tVc1 .btn-filled{color:#FFFFFF}
+body.tVc1 .spark-curva{stroke:#000000}
+body.e-material.tVc1 .gauge-marca{stroke:#FFFFFF}
+body.tVc1 .deslizador{background-image:linear-gradient(#000000,#000000)}
+body.tVc1:not(.puntero) button:focus,body.tVc1:not(.puntero) input:focus,body.tVc1:not(.puntero) select:focus{box-shadow:0 0 0 12px #000000}
+body.tVc1 .gauge .r-ub,body.tVc1 .gauge .r-b,body.tVc1 .gauge .r-ok,body.tVc1 .gauge .r-a,body.tVc1 .gauge .r-ua{fill:#505259;stroke:#505259}

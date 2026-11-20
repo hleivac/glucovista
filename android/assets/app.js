@@ -8,7 +8,8 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.1.0';
+  var VERSION = '2.2.0';
+  var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
   var DESPLAZAMIENTOS = [[0, 0], [5, 3], [-4, 5], [6, -3], [-5, -4], [3, -6], [-6, 2]];
@@ -37,8 +38,18 @@
     tema: 'viejo',
     estado: 'cargando',
     minutos: 0,
-    paso: 1
+    paso: 1,
+    apPrev: null,        // apariencia en edición (vista previa en vivo)
+    apExtra: null,       // extras de un tema predefinido (p. ej. Velador atenúa la pantalla)
+    estadoPrev: null,    // rango que se está previsualizando
+    sistemaOscuro: null, // modo oscuro del sistema (Android 10+), lo informa el código nativo
+    cssPersClave: ''
   };
+  var CAMPOS_AP = ['appearanceMode', 'lightFrom', 'lightTo', 'style', 'palette', 'customColors', 'highContrast', 'numberSize', 'units'];
+  var AP_DEFECTO = { appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
+    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl' };
+  var NOMBRES_CORTOS = { ub: 'Urgente baja', b: 'Baja', ok: 'En rango', a: 'Alta', ua: 'Urgente alta' };
+  var MUESTRA_PREVIA = { ub: [48, -2], b: [63, -1], ok: [112, 0], a: [214, 1], ua: [292, 2], viejo: [131, 0] };
 
   var NOMBRES_RANGO = { ub: 'URGENTE BAJA', b: 'BAJA', ok: 'EN RANGO', a: 'ALTA', ua: 'URGENTE ALTA' };
   var FUENTES = { llu: 'LibreLinkUp', ns: 'Nightscout', demo: 'DEMO' };
@@ -141,11 +152,59 @@
   // ---------------------------------------------------------------------------
   // Tema (color dinámico Material You por clase estática)
   // ---------------------------------------------------------------------------
+  /** Apariencia vigente: la que se está editando (vista previa) o la guardada. */
+  function ap() {
+    var a = E.apPrev || cfg(), out = {};
+    for (var i = 0; i < CAMPOS_AP.length; i++) {
+      var k = CAMPOS_AP[i];
+      out[k] = a[k] == null ? AP_DEFECTO[k] : a[k];
+    }
+    return out;
+  }
+  function unidad() { return ap().units === 'mmol' ? 'mmol' : 'mgdl'; }
+  function txtValor(mg) { return GVL.textoValor(mg, unidad()); }
+  function esOscuroAhora() {
+    var a = ap(), d = new Date();
+    return GVL.esOscuro(a.appearanceMode, E.plat.sdk || 0, E.sistemaOscuro, d.getHours() * 60 + d.getMinutes(), a.lightFrom, a.lightTo);
+  }
+  function codigoPaleta(a) {
+    if (a.palette === 'personalizada') return 'X';
+    return GVL.PALETAS[a.palette] ? GVL.PALETAS[a.palette].codigo : 'E';
+  }
+  /** La paleta propia no puede estar precalculada: se generan sus reglas con la MISMA lógica del generador. */
+  function asegurarCssPersonalizado(a, oscuro, ac) {
+    if (a.palette !== 'personalizada') return;
+    var sem = GVL.semillasDe(a), clave = sem.semillas.join(',') + oscuro + ac;
+    if (E.cssPersClave === clave) return;
+    var el = $('temaPers');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'temaPers';
+      document.getElementsByTagName('head')[0].appendChild(el);
+    }
+    el.textContent = GVL.cssPaleta('X', sem.semillas, sem.croma, oscuro, ac);
+    E.cssPersClave = clave;
+  }
+
   function aplicarClasesCuerpo() {
-    var c = 't-' + E.tema;
-    if (E.compactoNativo || esPantallaMini()) c += ' compacto';
-    if (E.puntero) c += ' puntero';
-    if (cuerpo.className !== c) cuerpo.className = c;
+    var a = ap(), oscuro = esOscuroAhora(), ac = !!a.highContrast;
+    var estilo = a.style === 'ios' ? 'ios' : 'material', cod = codigoPaleta(a);
+    asegurarCssPersonalizado(a, oscuro, ac);
+    var est = E.estadoPrev || E.tema;
+    var c = ['e-' + estilo, GVL.claseNeutra(estilo, oscuro, ac), GVL.claseAcento(cod, oscuro, ac, est), GVL.claseFijos(cod, oscuro, ac)];
+    if (!oscuro) c.push('claro');
+    if (ac) c.push('ac');
+    if (ac || a.palette === 'daltonismo') c.push('con-iconos');
+    c.push('num-' + a.numberSize);
+    if (a.units === 'mmol') c.push('u-mmol');
+    if (E.compactoNativo || esPantallaMini()) c.push('compacto');
+    if (E.puntero) c.push('puntero');
+    var nueva = c.join(' ');
+    if (cuerpo.className !== nueva) cuerpo.className = nueva;
+  }
+
+  function ponerIcono(use, estado) {
+    use.setAttributeNS('http://www.w3.org/1999/xlink', 'href', '#i-r-' + (NOMBRES_CORTOS[estado] ? estado : 'ok'));
   }
   function esPantallaMini() { return window.innerHeight <= 260 && window.innerWidth <= 640; }
 
@@ -177,8 +236,9 @@
     var ancho100 = lec.scrollWidth;
     if (!ancho100) return;
     var porAncho = 100 * anchoDisp * 0.97 / ancho100;
-    var porAlto = altoDisp / 0.92;
-    var tam = Math.max(24, Math.min(porAncho, porAlto, window.innerHeight * 0.62));
+    var porAlto = altoDisp / (unidad() === 'mmol' ? 1.08 : 0.92);
+    var tope = { auto: 0.62, grande: 0.72, enorme: 0.82 }[ap().numberSize] || 0.62;
+    var tam = Math.max(24, Math.min(porAncho, porAlto, window.innerHeight * tope));
     lec.style.fontSize = Math.floor(tam) + 'px';
   }
 
@@ -223,7 +283,7 @@
     var umbrales = [c.urgLow, c.low, c.high, c.urgHigh];
     for (var j = 0; j < umbrales.length; j++) {
       var q = punto(s(umbrales[j]), 54);
-      h += '<text class="gauge-et" x="' + q[0].toFixed(1) + '" y="' + (q[1] + 5).toFixed(1) + '" text-anchor="middle">' + umbrales[j] + '</text>';
+      h += '<text class="gauge-et" x="' + q[0].toFixed(1) + '" y="' + (q[1] + 5).toFixed(1) + '" text-anchor="middle">' + txtValor(umbrales[j]) + '</text>';
     }
     if (valor != null) {
       var m = punto(s(valor), R);
@@ -272,7 +332,9 @@
     var m = edadMin(r, t);
     var compacto = cuerpo.className.indexOf('compacto') >= 0;
 
-    texto('valor', r && r.mgdl != null ? r.mgdl : '---');
+    texto('valor', txtValor(r && r.mgdl != null ? r.mgdl : null));
+    texto('unidad', GVL.nombreUnidad(unidad()));
+    ponerIcono($('rangoIco'), estado);
     $('flecha').innerHTML = normal ? svgFlecha(r.trend) : '';
     texto('tendTxt', normal && r.trend != null && r.trendText ? ' · ' + r.trendText : '');
     texto('rango', normal ? NOMBRES_RANGO[estado] : (estado === 'cargando' ? 'Cargando…' : ''));
@@ -281,7 +343,7 @@
 
     var aviso = '', titulo = 'Sin datos recientes';
     if (estado === 'viejo' && compacto) aviso = 'Sin datos · ' + (m == null ? 'hora desconocida' : textoEdad(m));
-    else if (estado === 'viejo') aviso = (m == null ? 'no se pudo leer la hora de la última lectura' : 'última lectura ' + textoEdad(m)) + ' · ' + r.mgdl + ' mg/dL';
+    else if (estado === 'viejo') aviso = (m == null ? 'no se pudo leer la hora de la última lectura' : 'última lectura ' + textoEdad(m)) + ' · ' + txtValor(r.mgdl) + ' ' + GVL.nombreUnidad(unidad());
     else if (estado === 'vacio') { titulo = 'Sin datos'; aviso = E.error || 'Esperando la primera lectura…'; }
     texto('avisoViejoTit', titulo);
     texto('avisoViejoTxt', aviso);
@@ -300,7 +362,7 @@
 
     if (c.urgLow != null) pintarIndicador(c, normal ? r.mgdl : null);
     pintarSpark(r, c, t);
-    document.title = normal ? r.mgdl + ' ' + (r.arrow || '') + ' · GlucoVista' : 'GlucoVista';
+    document.title = normal ? txtValor(r.mgdl) + ' ' + (r.arrow || '') + ' · GlucoVista' : 'GlucoVista';
     ajustarValor();
     programarCambioAViejo();
   }
@@ -318,6 +380,7 @@
   function cadaMinuto() {
     texto('reloj', horaTxt(new Date()));
     aplicarNoche();
+    aplicarClasesCuerpo();   // modo automático por horario
     E.minutos++;
     if (E.minutos % QUEMADO_CADA_MIN === 0) moverContraQuemado();
     if (E.lectura) render();
@@ -405,6 +468,13 @@
   function cerrar() {
     var id = E.pila.pop();
     if (id) $(id).hidden = true;
+    if (id === 'dlgApariencia' && E.apPrev) {   // cancelar: volver a la apariencia guardada
+      E.apPrev = null;
+      E.apExtra = null;
+      E.estadoPrev = null;
+      aplicarClasesCuerpo();
+      render();
+    }
     var prev = E.focoPrevio.pop();
     if (E.pila.length) {
       var top = $(E.pila[E.pila.length - 1]);
@@ -458,7 +528,39 @@
     var min = parseFloat(inp.min), max = parseFloat(inp.max), v = parseFloat(inp.value);
     inp.style.backgroundSize = (((v - min) / (max - min)) * 100).toFixed(1) + '% 100%';
     var et = $('v' + inp.id.substring(2));
-    if (et) et.textContent = v + (inp.getAttribute('data-sufijo') || '');
+    var txt = inp.getAttribute('data-orig') != null && unidad() === 'mmol' ? (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') : String(v);
+    if (et) et.textContent = txt + (inp.getAttribute('data-sufijo') || '');
+  }
+  // [min, max, paso] en mg/dL y [min, max] en mmol/L
+  var RANGOS_DESL = { ajUB: [40, 90, 1, 2.2, 5.0], ajB: [55, 120, 1, 3.0, 6.7], ajA: [120, 300, 5, 6.7, 16.7], ajUA: [160, 400, 5, 8.9, 22.2] };
+  function ponerRango(id, mg) {
+    var inp = $(id), d = RANGOS_DESL[id];
+    inp.setAttribute('data-orig', mg);
+    if (unidad() === 'mmol') {
+      var v = GVL.aMmol(mg);
+      inp.step = '0.1';
+      inp.min = Math.min(d[3], v);
+      inp.max = Math.max(d[4], v);
+      inp.value = v;
+    } else {
+      inp.step = d[2];
+      inp.min = Math.min(d[0], mg);
+      inp.max = Math.max(d[1], mg);
+      inp.value = mg;
+    }
+    actualizarDeslizador(inp);
+  }
+  function leerRango(id) {
+    var inp = $(id);
+    return GVL.rangoAMgdl(parseFloat(inp.value), unidad(), parseInt(inp.getAttribute('data-orig'), 10));
+  }
+  function ponerRangos() {
+    var c = cfg();
+    texto('tRangos', 'Rangos (' + GVL.nombreUnidad(unidad()) + ')');
+    ponerRango('ajUB', num(c.urgLow, 55));
+    ponerRango('ajB', num(c.low, 70));
+    ponerRango('ajA', num(c.high, 180));
+    ponerRango('ajUA', num(c.urgHigh, 250));
   }
   function ponerDeslizador(id, valor) {
     var inp = $(id);
@@ -643,6 +745,7 @@
   function accionMenu(a) {
     if (a === 'grafico') { abrir('dlgGrafico', document.querySelector('#segHoras [data-horas="' + E.horas + '"]')); dibujarGrafico(); }
     else if (a === 'ajustes') abrirAjustes();
+    else if (a === 'apariencia') abrirApariencia();
     else if (a === 'mini') { cerrarTodo(); datos.modoMiniatura(); }
     else if (a === 'notif') {
       var nuevo = !E.plat.notifEnabled;
@@ -711,10 +814,7 @@
     elegirFuenteAjustes(c.source || 'llu');
     $('ajNombre').value = c.patientName || '';
     ponerDeslizador('ajViejo', num(c.staleMin, 5));
-    ponerDeslizador('ajUB', num(c.urgLow, 55));
-    ponerDeslizador('ajB', num(c.low, 70));
-    ponerDeslizador('ajA', num(c.high, 180));
-    ponerDeslizador('ajUA', num(c.urgHigh, 250));
+    ponerRangos();
     ponerDeslizador('ajNivel', num(c.nightLevel, 60));
     ponerSwitch($('ajBurn'), c.burnIn !== false);
     ponerSwitch($('ajBoot'), !!c.openOnBoot);
@@ -736,10 +836,10 @@
     cambios.source = E.ajFuente;
     cambios.patientName = $('ajNombre').value;
     cambios.staleMin = num($('ajViejo').value, c.staleMin);
-    cambios.urgLow = num($('ajUB').value, c.urgLow);
-    cambios.low = num($('ajB').value, c.low);
-    cambios.high = num($('ajA').value, c.high);
-    cambios.urgHigh = num($('ajUA').value, c.urgHigh);
+    cambios.urgLow = leerRango('ajUB');
+    cambios.low = leerRango('ajB');
+    cambios.high = leerRango('ajA');
+    cambios.urgHigh = leerRango('ajUA');
     cambios.nightMode = leerSwitch($('ajNocheSw')) ? E.ajNoche : 'off';
     cambios.nightFrom = $('ajDesde').value;
     cambios.nightTo = $('ajHasta').value;
@@ -810,7 +910,7 @@
     var lims = [c.urgLow, c.low, c.high, c.urgHigh];
     for (i = 0; i < lims.length; i++) {
       h += '<line class="graf-rejilla" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(lims[i]).toFixed(1) + '" y2="' + Y(lims[i]).toFixed(1) + '"/>';
-      h += '<text class="graf-eje" x="' + (L - 10) + '" y="' + (Y(lims[i]) + 7).toFixed(1) + '" text-anchor="end">' + lims[i] + '</text>';
+      h += '<text class="graf-eje" x="' + (L - 10) + '" y="' + (Y(lims[i]) + 7).toFixed(1) + '" text-anchor="end">' + txtValor(lims[i]) + '</text>';
     }
     var paso = horas <= 3 ? 1800 : (horas <= 6 ? 3600 : 7200);
     for (var x = Math.ceil(t0 / paso) * paso; x <= t; x += paso) {
@@ -845,11 +945,165 @@
       if (v < c.low) bajo++; else if (v > c.high) alto++; else en++;
     }
     function pc(n) { return Math.round((n / pts.length) * 100) + ' %'; }
-    var tiles = [['Promedio', Math.round(suma / pts.length)], ['Mínimo', mn], ['Máximo', mx],
-      ['En rango', pc(en)], ['Bajo ' + c.low, pc(bajo)], ['Sobre ' + c.high, pc(alto)]];
+    var tiles = [['Promedio', txtValor(Math.round(suma / pts.length))], ['Mínimo', txtValor(mn)], ['Máximo', txtValor(mx)],
+      ['En rango', pc(en)], ['Bajo ' + txtValor(c.low), pc(bajo)], ['Sobre ' + txtValor(c.high), pc(alto)]];
     var sh = '';
     for (i = 0; i < tiles.length; i++) sh += '<div class="stat"><b>' + tiles[i][1] + '</b><span class="tenue">' + esc(tiles[i][0]) + '</span></div>';
     st.innerHTML = sh;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Apariencia (vista previa en vivo)
+  // ---------------------------------------------------------------------------
+  function abrirApariencia() {
+    E.plat = datos.plataforma() || {};
+    E.apPrev = ap();
+    E.apExtra = null;
+    E.estadoPrev = E.tema && (NOMBRES_CORTOS[E.tema] || E.tema === 'viejo') ? E.tema : 'ok';
+    llenarHoras($('apDesde'), E.apPrev.lightFrom);
+    llenarHoras($('apHasta'), E.apPrev.lightTo);
+    var h = '';
+    for (var i = 0; i < GVL.PRESETS.length; i++) {
+      var t = GVL.PRESETS[i], a = t.ap;
+      h += '<button type="button" class="preset" data-preset="' + i + '"><b>' + esc(t.nombre) + '</b><small class="tenue">' +
+        (a.style === 'ios' ? 'iPhone' : 'Material') + ' · ' + (a.appearanceMode === 'claro' ? 'claro' : 'oscuro') +
+        (a.highContrast ? ' · alto contraste' : '') + (a.palette !== 'estandar' ? ' · ' + GVL.PALETAS[a.palette].nombre.toLowerCase() : '') +
+        (a.nightMode === 'on' ? ' · muy tenue' : '') + '</small></button>';
+    }
+    $('presets').innerHTML = h;
+    $('apResultado').hidden = true;
+    refrescarApariencia(false);
+    abrir('dlgApariencia', document.querySelector('#segPrev .seg.on'));
+  }
+
+  function refrescarApariencia(conservarEditor) {
+    var p = E.apPrev;
+    marcarSegmento($('segModo'), 'data-modo', p.appearanceMode);
+    marcarSegmento($('segEstilo'), 'data-estilo', p.style);
+    marcarSegmento($('segPaleta'), 'data-paleta', p.palette);
+    marcarSegmento($('segTam'), 'data-tam', p.numberSize);
+    marcarSegmento($('segUnid'), 'data-unid', p.units);
+    marcarSegmento($('segPrev'), 'data-prev', E.estadoPrev);
+    ponerSwitch($('apContraste'), !!p.highContrast);
+    $('apAuto').hidden = p.appearanceMode !== 'auto';
+    texto('apAutoTxt', (E.plat.sdk || 0) >= 29 ?
+      'Este equipo (Android 10 o superior) sigue el modo oscuro del sistema. Estas horas se usan solo si el sistema no lo informa.' :
+      'Este equipo no informa el modo del sistema: se usa el modo claro entre estas horas.');
+    if (p.palette !== 'personalizada') $('apPers').innerHTML = '';
+    else if (!conservarEditor) pintarEditorPaleta();
+    else actualizarAvisosPaleta();
+    $('apCodigo').value = GVL.exportarTema(p);
+    // Vista previa del rango elegido
+    var mp = MUESTRA_PREVIA[E.estadoPrev] || MUESTRA_PREVIA.ok, viejo = E.estadoPrev === 'viejo';
+    texto('prevValor', txtValor(mp[0]));
+    $('prevFlecha').innerHTML = viejo ? '' : svgFlecha(mp[1]);
+    texto('prevSub', GVL.nombreUnidad(unidad()) + (viejo ? ' · sin datos recientes' : ' · ' + ['bajando', 'bajando lento', 'estable', 'subiendo lento', 'subiendo'][mp[1] + 2]));
+    texto('prevRango', viejo ? 'SIN DATOS' : NOMBRES_RANGO[E.estadoPrev]);
+    ponerIcono($('prevIco'), E.estadoPrev);
+    clase(document.querySelector('.vista-previa'), 'previa-viejo', viejo);
+    aplicarClasesCuerpo();
+    render();
+  }
+
+  function coloresPropios() {
+    var p = E.apPrev;
+    var lista = (p.customColors || '').split(',');
+    if (lista.length !== 5 || GVL.semillasDe({ palette: 'personalizada', customColors: p.customColors }).semillas[0] !== lista[0].toUpperCase()) {
+      lista = GVL.semillasDe({ palette: 'estandar' }).semillas.slice(0);
+    }
+    return lista;
+  }
+
+  function avisoColor(cols, i) {
+    var p = E.apPrev, oscuro = esOscuroAhora();
+    var fondo = GVL.esquemaNeutro(p.style === 'ios' ? 'ios' : 'material', oscuro, !!p.highContrast).bg;
+    var r = GVL.contraste(cols[i], fondo), msgs = [];
+    if (r < 3) msgs.push('Poco contraste con el fondo (' + r.toFixed(1).replace('.', ',') + ':1): GlucoVista ajusta el tono del texto y de las tarjetas para que se lea bien.');
+    var claves = ['ub', 'b', 'ok', 'a', 'ua'];
+    for (var j = 0; j < 5; j++) {
+      if (j !== i && GVL.deltaE(cols[i], cols[j]) < 15) msgs.push('Se parece mucho a «' + NOMBRES_CORTOS[claves[j]] + '».');
+    }
+    return msgs.join(' ');
+  }
+
+  function pintarEditorPaleta() {
+    var cols = coloresPropios(), claves = ['ub', 'b', 'ok', 'a', 'ua'], h = '';
+    for (var i = 0; i < 5; i++) {
+      h += '<div class="pers-fila"><div class="pers-cab"><span class="pers-nombre"><i class="pt" id="ptPers' + i + '" style="background-color:' + cols[i] + '"></i>' +
+        NOMBRES_CORTOS[claves[i]] + '</span>' + campo('Código', '<input class="pers-hex" data-i="' + i + '" type="text" maxlength="7" spellcheck="false" value="' + cols[i] + '">') +
+        '</div><div class="muestras">';
+      for (var k = 0; k < GVL.MUESTRAS.length; k++) {
+        var m = GVL.MUESTRAS[k];
+        h += '<button type="button" class="muestra' + (m === cols[i].toUpperCase() ? ' on' : '') + '" data-i="' + i + '" data-color="' + m +
+          '" style="background-color:' + m + '" aria-label="' + NOMBRES_CORTOS[claves[i]] + ': ' + m + '"></button>';
+      }
+      h += '</div><p class="aviso-color tenue" id="avisoPers' + i + '">' + esc(avisoColor(cols, i)) + '</p></div>';
+    }
+    $('apPers').innerHTML = h;
+  }
+
+  function actualizarAvisosPaleta() {
+    var cols = coloresPropios();
+    for (var i = 0; i < 5; i++) {
+      var av = $('avisoPers' + i), pt = $('ptPers' + i);
+      if (av) av.textContent = avisoColor(cols, i);
+      if (pt) pt.style.backgroundColor = cols[i];
+    }
+    var ms = document.querySelectorAll('#apPers .muestra');
+    for (var k = 0; k < ms.length; k++) clase(ms[k], 'on', ms[k].getAttribute('data-color') === cols[parseInt(ms[k].getAttribute('data-i'), 10)].toUpperCase());
+  }
+
+  function ponerColorPropio(i, color, conservarEditor) {
+    var cols = coloresPropios();
+    cols[i] = color.toUpperCase();
+    E.apPrev.customColors = cols.join(',');
+    refrescarApariencia(conservarEditor);
+  }
+
+  function aplicarPreset(i) {
+    var t = GVL.PRESETS[i], a = t.ap;
+    for (var k in a) if (a.hasOwnProperty(k) && k !== 'nightMode' && k !== 'nightLevel') E.apPrev[k] = a[k];
+    if (!a.numberSize) E.apPrev.numberSize = 'auto';
+    E.apExtra = a.nightMode ? { nightMode: a.nightMode, nightLevel: a.nightLevel } : null;
+    refrescarApariencia(false);
+    toast('Tema «' + t.nombre + '» en vista previa. Toca Guardar para conservarlo.', 2500);
+  }
+
+  function guardarApariencia() {
+    var cambios = {}, p = E.apPrev;
+    for (var i = 0; i < CAMPOS_AP.length; i++) cambios[CAMPOS_AP[i]] = p[CAMPOS_AP[i]];
+    if (p.palette !== 'personalizada') delete cambios.customColors;
+    if (E.apExtra) { cambios.nightMode = E.apExtra.nightMode; cambios.nightLevel = E.apExtra.nightLevel; }
+    var res = datos.guardarConfig(cambios);
+    if (!res || !res.ok) { mostrarResultado($('apResultado'), 'error', esc((res && res.error) || 'No se pudo guardar.')); return; }
+    E.config = res.config;
+    E.apPrev = null;
+    E.apExtra = null;
+    E.estadoPrev = null;
+    cerrar();
+    if (E.pila.indexOf('dlgAjustes') >= 0) ponerRangos();
+    aplicarClasesCuerpo();
+    aplicarNoche();
+    render();
+    toast('Apariencia guardada');
+  }
+
+  function copiarCodigo() {
+    var inp = $('apCodigo');
+    inp.focus();
+    inp.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    toast(ok ? 'Código copiado' : 'Código seleccionado: anótalo o cópialo manteniéndolo presionado', 3000);
+  }
+
+  function aplicarCodigo() {
+    var r = GVL.importarTema($('impCodigo').value);
+    if (!r.ok) { mostrarResultado($('impResultado'), 'error', esc(r.error)); return; }
+    for (var k in r.apariencia) if (r.apariencia.hasOwnProperty(k)) E.apPrev[k] = r.apariencia[k];
+    cerrar();
+    refrescarApariencia(false);
+    toast('Tema importado en vista previa. Toca Guardar para conservarlo.', 3000);
   }
 
   // ---------------------------------------------------------------------------
@@ -876,6 +1130,7 @@
       if (E.polling && !antes) { pedir(false); programarSondeo(); }
     },
     nativeEvent: function (n) {
+      if (n === 'modo-sistema') { E.sistemaOscuro = arguments.length > 1 ? arguments[1] : null; aplicarClasesCuerpo(); return; }
       if (n === 'overlay-permiso') { cerrarTodo(); abrir('dlgPermiso', $('btnAbrirPermiso')); }
       else if (n === 'notif-denegada') toast('Sin permiso de notificaciones: actívalo en los ajustes del sistema para ver la glucosa en la barra.', 6000);
     }
@@ -937,6 +1192,38 @@
       on(desl[i], 'change', function () { actualizarDeslizador(this); });
     }
     on($('btnGuardar'), 'click', guardarAjustes);
+    on($('ajApariencia'), 'click', abrirApariencia);
+    function segmento(id, attr, fn) {
+      on($(id), 'click', function (e) { var b = ancestro(e.target, attr); if (b) fn(b.getAttribute(attr)); });
+    }
+    segmento('segModo', 'data-modo', function (v) { E.apPrev.appearanceMode = v; refrescarApariencia(true); });
+    segmento('segEstilo', 'data-estilo', function (v) { E.apPrev.style = v; refrescarApariencia(true); });
+    segmento('segPaleta', 'data-paleta', function (v) { E.apPrev.palette = v; refrescarApariencia(false); });
+    segmento('segTam', 'data-tam', function (v) { E.apPrev.numberSize = v; refrescarApariencia(true); });
+    segmento('segUnid', 'data-unid', function (v) { E.apPrev.units = v; refrescarApariencia(true); });
+    segmento('segPrev', 'data-prev', function (v) { E.estadoPrev = v; refrescarApariencia(true); });
+    segmento('presets', 'data-preset', function (v) { aplicarPreset(parseInt(v, 10)); });
+    on($('apContraste'), 'click', function () { E.apPrev.highContrast = !E.apPrev.highContrast; refrescarApariencia(true); });
+    on($('apDesde'), 'change', function () { E.apPrev.lightFrom = this.value; refrescarApariencia(true); });
+    on($('apHasta'), 'change', function () { E.apPrev.lightTo = this.value; refrescarApariencia(true); });
+    on($('apPers'), 'click', function (e) {
+      var b = ancestro(e.target, 'data-color');
+      if (!b) return;
+      var i = parseInt(b.getAttribute('data-i'), 10), col = b.getAttribute('data-color');
+      ponerColorPropio(i, col, false);
+      enfocar(document.querySelector('#apPers .muestra[data-i="' + i + '"][data-color="' + col + '"]'));
+    });
+    on($('apPers'), 'input', function (e) {
+      var t = e.target;
+      if (!t.getAttribute || t.getAttribute('data-i') == null) return;
+      var v = t.value.replace(/\s+/g, '');
+      if (v.charAt(0) !== '#') v = '#' + v;
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) ponerColorPropio(parseInt(t.getAttribute('data-i'), 10), v, true);
+    });
+    on($('btnGuardarAp'), 'click', guardarApariencia);
+    on($('btnCopiar'), 'click', copiarCodigo);
+    on($('btnImportar'), 'click', function () { $('impCodigo').value = ''; $('impResultado').hidden = true; abrir('dlgImportar', $('impCodigo')); });
+    on($('btnAplicarCod'), 'click', aplicarCodigo);
     on($('btnAbrirPermiso'), 'click', function () { datos.abrirPermisoVentana(); });
     on($('btnPermSalir'), 'click', function () { datos.salir(); });
     on($('capa'), 'click', function (e) {
@@ -1011,6 +1298,7 @@
     var d = new Date();
     setTimeout(cadaMinuto, (60 - d.getSeconds()) * 1000 - d.getMilliseconds() + 30);
     E.plat = datos.plataforma() || {};
+    E.sistemaOscuro = E.plat.systemDark === true || E.plat.systemDark === false ? E.plat.systemDark : null;
     if (E.plat.inPip) E.compactoNativo = true;
     render();
     if (!datos.disponible) {

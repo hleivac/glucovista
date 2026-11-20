@@ -36,6 +36,13 @@
   <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-pantalla" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 20h6M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-encender" viewBox="0 0 24 24"><path d="M12 3v8M7 6.3a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-r-ub" viewBox="0 0 24 24"><path d="M6 5l6 6 6-6M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-r-b" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-r-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
+  <symbol id="i-r-a" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-r-ua" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 19l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-paleta" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.2-1.6-1.2-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-contraste" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol>
   <symbol id="i-luna" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -56,12 +63,12 @@
           <span class="valor-caja"><span class="valor" id="valor">---</span><i class="tachado" aria-hidden="true"></i></span>
           <span class="flecha" id="flecha" aria-hidden="true"></span>
         </div>
-        <div class="sub" id="sub"><span class="unidad">mg/dL</span><span class="tend" id="tendTxt"></span></div>
+        <div class="sub" id="sub"><span class="unidad" id="unidad">mg/dL</span><span class="tend" id="tendTxt"></span></div>
         <div class="edad-compacta" id="edadCompacta"></div>
         <div class="viejo-banner" id="avisoViejo" role="alert"><strong id="avisoViejoTit">Sin datos recientes</strong><span id="avisoViejoTxt"></span></div>
       </section>
       <div class="chips" id="chips">
-        <span class="chip chip-rango" id="rango"></span>
+        <span class="chip chip-rango" id="rangoChip"><svg class="ico-chip ico-rango"><use id="rangoIco" xlink:href="#i-r-ok"/></svg><span id="rango"></span></span>
         <span class="chip chip-tonal" id="edadChip"><svg class="ico-chip"><use xlink:href="#i-reloj"/></svg><span id="edad"></span></span>
         <span class="chip chip-outline" id="fuente"></span>
         <span class="chip chip-outline" id="problema" hidden><svg class="ico-chip"><use xlink:href="#i-alerta"/></svg><span id="problemaTxt"></span></span>
@@ -123,6 +130,7 @@
     <div class="lista lista-2" id="menuItems">
       <button class="item" type="button" data-accion="grafico"><svg class="item-ico"><use xlink:href="#i-graf"/></svg><span class="item-txt"><span class="item-tit">Gráfico</span><span class="supporting">Últimas horas y estadísticas</span></span></button>
       <button class="item" type="button" data-accion="ajustes"><svg class="item-ico"><use xlink:href="#i-ajustes"/></svg><span class="item-txt"><span class="item-tit">Ajustes</span><span class="supporting">Fuente, rangos, pantalla</span></span></button>
+      <button class="item" type="button" data-accion="apariencia"><svg class="item-ico"><use xlink:href="#i-paleta"/></svg><span class="item-txt"><span class="item-tit">Apariencia</span><span class="supporting" id="apSub">Estilo, modo, colores y tamaño</span></span></button>
       <button class="item" type="button" data-accion="mini" id="itemMini"><svg class="item-ico"><use xlink:href="#i-mini"/></svg><span class="item-txt"><span class="item-tit">Modo miniatura</span><span class="supporting" id="miniSub"></span></span></button>
       <button class="item" type="button" data-accion="notif" id="itemNotif" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-notif"/></svg><span class="item-txt"><span class="item-tit">Glucosa en la barra</span><span class="supporting" id="notifSub"></span></span><span class="sw" id="swNotif"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item" type="button" data-accion="escenario" id="itemEscenario"><svg class="item-ico"><use xlink:href="#i-demo"/></svg><span class="item-txt"><span class="item-tit">Escenario DEMO</span><span class="supporting" id="escSub"></span></span></button>
@@ -158,11 +166,12 @@
         <label class="campo"><span class="campo-et">Nombre a mostrar</span><input id="ajNombre" type="text" maxlength="30" placeholder="Nombre del paciente (opcional)" autocomplete="off"></label>
       </div>
       <div class="desl"><div class="desl-cab"><span>Considerar el dato viejo después de</span><span class="desl-valor" id="vViejo"></span></div><input type="range" class="deslizador" id="ajViejo" min="1" max="60" step="1" data-sufijo=" min"></div>
+      <button class="item" type="button" id="ajApariencia"><svg class="item-ico"><use xlink:href="#i-paleta"/></svg><span class="item-txt"><span class="item-tit">Apariencia</span><span class="supporting">Estilo, modo claro/oscuro, colores, tamaño y unidades</span></span></button>
       <button class="item item-sw" type="button" id="ajBurn" role="switch" aria-checked="true"><svg class="item-ico"><use xlink:href="#i-pantalla"/></svg><span class="item-txt"><span class="item-tit">Protección contra pantalla quemada</span><span class="supporting">Mueve el contenido unos píxeles cada pocos minutos</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item item-sw" type="button" id="ajBoot" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Abrir GlucoVista al encender el equipo</span><span class="supporting" id="ajBootSub"></span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
     </div>
     <div class="seccion">
-      <div class="seccion-tit">Rangos (mg/dL)</div>
+      <div class="seccion-tit" id="tRangos">Rangos (mg/dL)</div>
       <div class="fila-2">
         <div class="desl"><div class="desl-cab"><span><i class="pt fondo-ub"></i>Urgente baja ≤</span><span class="desl-valor" id="vUB"></span></div><input type="range" class="deslizador" id="ajUB" min="40" max="90" step="1"></div>
         <div class="desl"><div class="desl-cab"><span><i class="pt fondo-b"></i>Baja &lt;</span><span class="desl-valor" id="vB"></span></div><input type="range" class="deslizador" id="ajB" min="55" max="120" step="1"></div>
@@ -193,6 +202,99 @@
     <div class="acciones">
       <button class="btn btn-text" type="button" data-cerrar>Cancelar</button>
       <button class="btn btn-filled" id="btnGuardar" type="button">Guardar</button>
+    </div>
+  </section>
+
+  <section class="dialogo ancho" id="dlgApariencia" role="dialog" aria-labelledby="tApar" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tApar">Apariencia</h1>
+    <div class="vista-previa" aria-hidden="true">
+      <div class="hero hero-mini"><div class="lectura-mini"><span class="valor-caja"><span class="valor" id="prevValor">112</span><i class="tachado"></i></span><span class="flecha" id="prevFlecha"></span></div><div class="sub-mini" id="prevSub">mg/dL</div></div>
+      <div class="prev-lado">
+        <span class="chip chip-rango"><svg class="ico-chip ico-rango"><use id="prevIco" xlink:href="#i-r-ok"/></svg><span id="prevRango">EN RANGO</span></span>
+        <span class="chip chip-tonal"><svg class="ico-chip"><use xlink:href="#i-reloj"/></svg>ahora</span>
+        <div class="prev-barras"><i class="fondo-ub"></i><i class="fondo-b"></i><i class="fondo-ok"></i><i class="fondo-a"></i><i class="fondo-ua"></i></div>
+      </div>
+    </div>
+    <div class="segmentado seg-chico" id="segPrev">
+      <button type="button" class="seg" data-prev="ub">U. baja</button><button type="button" class="seg" data-prev="b">Baja</button>
+      <button type="button" class="seg" data-prev="ok">En rango</button><button type="button" class="seg" data-prev="a">Alta</button>
+      <button type="button" class="seg" data-prev="ua">U. alta</button><button type="button" class="seg" data-prev="viejo">Sin datos</button>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Temas predefinidos</div>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Modo</div>
+      <div class="segmentado" id="segModo">
+        <button type="button" class="seg" data-modo="oscuro"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Oscuro</button>
+        <button type="button" class="seg" data-modo="claro"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Claro</button>
+        <button type="button" class="seg" data-modo="auto"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Automático</button>
+      </div>
+      <div id="apAuto">
+        <p class="ayuda tenue" id="apAutoTxt"></p>
+        <div class="fila-2">
+          <label class="campo"><span class="campo-et">Claro desde</span><select id="apDesde"></select></label>
+          <label class="campo"><span class="campo-et">Claro hasta</span><select id="apHasta"></select></label>
+        </div>
+      </div>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Estilo</div>
+      <div class="segmentado" id="segEstilo">
+        <button type="button" class="seg" data-estilo="material"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Material You</button>
+        <button type="button" class="seg" data-estilo="ios"><svg class="seg-check"><use xlink:href="#i-check"/></svg>iPhone (iOS)</button>
+      </div>
+      <button class="item item-sw" type="button" id="apContraste" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-contraste"/></svg><span class="item-txt"><span class="item-tit">Alto contraste</span><span class="supporting">Fondo negro o blanco puro, bordes gruesos, contraste 7:1</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Colores de los rangos</div>
+      <div class="segmentado" id="segPaleta">
+        <button type="button" class="seg" data-paleta="estandar"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Estándar</button>
+        <button type="button" class="seg" data-paleta="daltonismo"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Daltonismo</button>
+        <button type="button" class="seg" data-paleta="pastel"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Pastel</button>
+        <button type="button" class="seg" data-paleta="personalizada"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Propia</button>
+      </div>
+      <div id="apPers"></div>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Número y unidades</div>
+      <div class="segmentado" id="segTam">
+        <button type="button" class="seg" data-tam="auto"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Automático</button>
+        <button type="button" class="seg" data-tam="grande"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Grande</button>
+        <button type="button" class="seg" data-tam="enorme"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Enorme</button>
+      </div>
+      <div class="segmentado" id="segUnid">
+        <button type="button" class="seg" data-unid="mgdl"><svg class="seg-check"><use xlink:href="#i-check"/></svg>mg/dL</button>
+        <button type="button" class="seg" data-unid="mmol"><svg class="seg-check"><use xlink:href="#i-check"/></svg>mmol/L</button>
+      </div>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Compartir el tema</div>
+      <p class="ayuda tenue">Código corto para copiar la apariencia a otro equipo.</p>
+      <label class="campo"><span class="campo-et">Código de este tema</span><input id="apCodigo" type="text" readonly spellcheck="false"></label>
+      <div class="acciones acciones-izq">
+        <button class="btn btn-tonal" id="btnCopiar" type="button">Copiar</button>
+        <button class="btn btn-outlined" id="btnImportar" type="button">Importar un código…</button>
+      </div>
+    </div>
+    <div class="resultado" id="apResultado" hidden></div>
+    <div class="acciones">
+      <button class="btn btn-text" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-filled" id="btnGuardarAp" type="button">Guardar</button>
+    </div>
+  </section>
+
+  <section class="dialogo" id="dlgImportar" role="dialog" aria-labelledby="tImp" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tImp">Importar tema</h1>
+    <p class="tenue">Pega o escribe el código del tema (empieza con GV1-). Se muestra la vista previa antes de guardar.</p>
+    <label class="campo"><span class="campo-et">Código</span><input id="impCodigo" type="text" spellcheck="false" autocomplete="off" placeholder="GV1-MOE0AG-…"></label>
+    <div class="resultado" id="impResultado" hidden></div>
+    <div class="acciones">
+      <button class="btn btn-text" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-filled" id="btnAplicarCod" type="button">Aplicar</button>
     </div>
   </section>
 
@@ -245,6 +347,7 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
+<script src="logica.js"></script>
 <script src="datos.js"></script>
 <script src="app.js"></script>
 </body>

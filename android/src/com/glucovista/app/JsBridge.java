@@ -103,6 +103,7 @@ public final class JsBridge {
         m.put("notifEnabled", !tv && Gluco.state(app).getBool(GlucoseNotificationService.KEY_ENABLED, false));
         m.put("canExit", true);
         m.put("inPip", act.inPip);
+        m.put("systemDark", Gluco.sistemaOscuro(app));
         return Json.write(m);
     }
 

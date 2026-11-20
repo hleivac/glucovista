@@ -71,7 +71,7 @@ public class CoreTest {
         String[] names = {"json", "trends", "times", "values", "lluRedirect", "lluMinVersion", "lluStatus4", "lluBadLogin",
                 "lluNoPatients", "lluSessionReuse", "lluReauth", "lluLoop", "lluBadTime", "nightscout", "nsNoDate",
                 "staleRules", "cache", "concurrent", "transientError", "settingsMask", "ranges", "demo", "contract",
-                "miniPolicy", "startPolicy", "tonal", "settingsNew"};
+                "miniPolicy", "startPolicy", "tonal", "apariencia", "settingsNew"};
         for (String n : names) {
             int before = failed;
             try {
@@ -516,8 +516,9 @@ public class CoreTest {
     }
 
     static void tonal() throws Exception {
-        List<Object> casos = Json.arr(Json.parse(fx("tonos.json")));
-        check(casos != null && casos.size() >= 15, "archivo de control de tonos");
+        Map<String, Object> ctl = Json.obj(Json.parse(fx("tonos.json")));
+        List<Object> casos = Json.arr(ctl, "tonos");
+        check(casos != null && casos.size() >= 100, "archivo de control de tonos");
         for (Object o : casos) {
             Map<String, Object> c = Json.obj(o);
             int seed = (int) Long.parseLong(Json.str(c, "semilla").substring(1), 16) | 0xFF000000;
@@ -526,11 +527,68 @@ public class CoreTest {
             String hex = String.format("#%06X", got & 0xFFFFFF);
             eq(Json.str(c, "esperado"), hex, "tono " + t + " de " + Json.str(c, "semilla") + " igual que la web");
         }
-        for (int st = 0; st <= Ranges.STALE; st++) {
-            int[] sc = GlucoseViewScheme.of(st);
-            check(Tonal.contrast(sc[1], sc[0]) >= (st == Ranges.STALE ? 4.5 : 7.0), "ventana flotante: valor sobre fondo (AAA; AA si es dato viejo), estado " + st + " (" + Tonal.contrast(sc[1], sc[0]) + ")");
-            check(Tonal.contrast(sc[2], sc[0]) >= 4.5, "ventana flotante: texto AA, estado " + st);
+        // Las paletas de Java son las mismas que las de la web
+        Map<String, Object> pal = Json.obj(ctl, "paletas");
+        String[] nombres = {"estandar", "daltonismo", "pastel"};
+        int[][] java = {Apariencia.ESTANDAR, Apariencia.DALTONISMO, Apariencia.PASTEL};
+        for (int i = 0; i < nombres.length; i++) {
+            List<Object> sem = Json.arr(Json.obj(pal, nombres[i]), "semillas");
+            for (int j = 0; j < 5; j++) eq(sem.get(j), String.format("#%06X", java[i][j] & 0xFFFFFF), "paleta " + nombres[i] + " color " + j);
+            Settings s = new Settings(); s.palette = nombres[i];
+            eq(Json.num(Json.obj(pal, nombres[i]), "croma"), Apariencia.croma(s), "croma de " + nombres[i]);
         }
+        // Ventana flotante: contraste en todas las paletas × modo × alto contraste × estado
+        String[] paletas = {"estandar", "daltonismo", "pastel", "personalizada"};
+        int combos = 0;
+        for (String p : paletas) for (int osc = 0; osc < 2; osc++) for (int ac = 0; ac < 2; ac++) for (int st = 0; st <= Ranges.STALE; st++) {
+            Settings s = new Settings();
+            s.palette = p; s.highContrast = ac == 1;
+            s.customColors = "#808080,#110000,#FFFFEE,#00FF00,#0000FF";
+            int[] sc = GlucoseViewScheme.of(st, s, osc == 1);
+            double minimo = ac == 1 ? 7.0 : (st == Ranges.STALE ? 4.5 : 7.0);
+            double cv = Tonal.contrast(sc[1], sc[0]), ct = Tonal.contrast(sc[2], sc[0]);
+            check(cv >= minimo, "ventana flotante " + p + (osc == 1 ? " oscuro" : " claro") + (ac == 1 ? " AC" : "") + " estado " + st + ": valor " + cv);
+            check(ct >= (ac == 1 ? 7.0 : 4.5), "ventana flotante " + p + (osc == 1 ? " oscuro" : " claro") + (ac == 1 ? " AC" : "") + " estado " + st + ": texto " + ct);
+            combos++;
+        }
+        eq(96, combos, "combinaciones de la ventana flotante (4 paletas × 2 modos × 2 contrastes × 6 estados)");
+    }
+
+    static void apariencia() throws Exception {
+        check(Apariencia.esOscuro("oscuro", 34, false, 720, "07:00", "20:00"), "oscuro fijo");
+        check(!Apariencia.esOscuro("claro", 34, true, 120, "07:00", "20:00"), "claro fijo");
+        check(Apariencia.esOscuro("auto", 29, true, 720, "07:00", "20:00"), "Android 10 sigue al sistema");
+        check(!Apariencia.esOscuro("auto", 33, false, 1380, "07:00", "20:00"), "Android 13 sistema claro de noche");
+        check(!Apariencia.esOscuro("auto", 28, true, 720, "07:00", "20:00"), "Android 9: horario, ignora el sistema");
+        check(Apariencia.esOscuro("auto", 21, null, 21 * 60, "07:00", "20:00"), "Android 5: 21:00 oscuro");
+        check(!Apariencia.esOscuro("auto", 21, null, 7 * 60, "07:00", "20:00"), "07:00 claro");
+        check(Apariencia.esOscuro("auto", 21, null, 20 * 60, "07:00", "20:00"), "20:00 oscuro");
+        check(!Apariencia.esOscuro("auto", 21, null, 23 * 60, "22:00", "06:00"), "horario que cruza medianoche");
+        eq("112", Apariencia.textoValor(112, "mgdl"), "mg/dL");
+        eq("6,2", Apariencia.textoValor(112, "mmol"), "mmol/L con coma");
+        eq("10,0", Apariencia.textoValor(180, "mmol"), "un decimal siempre");
+        eq("3,1", Apariencia.textoValor(55, "mmol"), "55 mg/dL");
+        eq("-,-", Apariencia.textoValor(null, "mmol"), "sin valor");
+        eq("mmol/L", Apariencia.nombreUnidad("mmol"), "nombre de unidad");
+        check(Apariencia.parseColores("#FF0000,#00ff00,#0000FF,#123456,#ABCDEF") != null, "colores válidos");
+        check(Apariencia.parseColores("#FF0000,#00FF00") == null, "faltan colores");
+        check(Apariencia.parseColores("rojo,#00FF00,#0000FF,#123456,#ABCDEF") == null, "color inválido");
+        Settings s = new Settings();
+        s.palette = "personalizada"; s.customColors = "malo";
+        eq(Apariencia.ESTANDAR[0], Apariencia.semillas(s)[0], "personalizada inválida cae a la estándar");
+        eq(Apariencia.NEUTRA, Apariencia.semilla(Ranges.STALE, s), "dato viejo neutro");
+        Settings m = new Settings().merged(Json.obj(Json.parse("{\"style\":\"ios\",\"appearanceMode\":\"auto\",\"palette\":\"daltonismo\",\"highContrast\":true,\"numberSize\":\"enorme\",\"units\":\"mmol\",\"lightFrom\":\"6:30\"}")));
+        check("ios".equals(m.style) && "auto".equals(m.appearanceMode) && "daltonismo".equals(m.palette) && m.highContrast
+                && "enorme".equals(m.numberSize) && "mmol".equals(m.units) && "06:30".equals(m.lightFrom), "ajustes de apariencia");
+        Settings m2 = new Settings().merged(Json.obj(Json.parse("{\"style\":\"windows\",\"units\":\"kg\"}")));
+        check("material".equals(m2.style) && "mgdl".equals(m2.units), "valores desconocidos se ignoran");
+        boolean err = false;
+        try { new Settings().merged(Json.obj(Json.parse("{\"customColors\":\"#FFF\"}"))); } catch (GlucoException e) { err = true; }
+        check(err, "colores personalizados inválidos rechazados");
+        KeyValue kv = new KeyValue.Memory();
+        m.save(kv);
+        Settings l = Settings.load(kv);
+        check("ios".equals(l.style) && l.highContrast && "mmol".equals(l.units), "guardar/cargar apariencia");
     }
 
     static void settingsNew() throws Exception {

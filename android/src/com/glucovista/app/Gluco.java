@@ -15,7 +15,7 @@ import android.os.Build;
 public final class Gluco {
     private Gluco() {}
 
-    public static final String VERSION = "2.1.0";
+    public static final String VERSION = "2.2.0";
     public static final String PREFS_CONFIG = "glucovista_config";
     public static final String PREFS_SESSION = "glucovista_session";
     public static final String PREFS_STATE = "glucovista_estado";
@@ -67,6 +67,22 @@ public final class Gluco {
     /** "pip", "overlay" o "overlay-permiso" (ventana flotante, pero falta el permiso). */
     public static String miniMode(Context ctx) {
         return MiniPolicy.mode(isTv(ctx), Build.VERSION.SDK_INT, hasPipFeature(ctx), canOverlay(ctx));
+    }
+
+    /** Modo oscuro del sistema (Configuration.uiMode); null si el equipo no lo informa. */
+    public static Boolean sistemaOscuro(Context ctx) {
+        if (Build.VERSION.SDK_INT < 29) return null;
+        int m = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        if (m == Configuration.UI_MODE_NIGHT_YES) return Boolean.TRUE;
+        if (m == Configuration.UI_MODE_NIGHT_NO) return Boolean.FALSE;
+        return null;
+    }
+
+    /** ¿Usar tema oscuro ahora? (ventana flotante; la interfaz web decide con la misma regla). */
+    public static boolean esOscuro(Context ctx, Settings s) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        int minuto = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);
+        return Apariencia.esOscuro(s.appearanceMode, Build.VERSION.SDK_INT, sistemaOscuro(ctx), minuto, s.lightFrom, s.lightTo);
     }
 
     public static void ensureChannels(Context ctx) {

@@ -5,12 +5,14 @@
  */
 (function () {
   var M = window.__GV_MOCK || {};
-  var plat = Object.assign({ platform: 'android', version: '2.1.0', sdk: 30, pipFeature: false, isTv: true, pip: false,
+  var plat = Object.assign({ platform: 'android', version: '2.2.0', sdk: 30, pipFeature: false, systemDark: null, isTv: true, pip: false,
     overlayPermission: false, miniMode: 'overlay-permiso', notifSupported: false, notifEnabled: false,
     canExit: true, inPip: false }, M.plat || {});
   var cfg = Object.assign({ source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '',
     patientName: '', urgLow: 55, low: 70, high: 180, urgHigh: 250, staleMin: 5, nightMode: 'off',
-    nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '', burnIn: true, openOnBoot: false }, M.config || {});
+    nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '', burnIn: true, openOnBoot: false,
+    appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
+    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl' }, M.config || {});
   var ui = Object.assign({}, M.ui || {});
   var FLECHAS = { '-3': '⇊', '-2': '↓', '-1': '↘', '0': '→', '1': '↗', '2': '↑', '3': '⇈' };
   var TEXTOS = { '-3': 'bajando muy rápido', '-2': 'bajando', '-1': 'bajando lento', '0': 'estable', '1': 'subiendo lento', '2': 'subiendo', '3': 'subiendo muy rápido' };
@@ -59,6 +61,7 @@
     saveConfig: function (j) {
       var c = JSON.parse(j);
       ['lluPassword', 'nsToken'].forEach(function (k) { if (c[k] === '' || c[k] === '********') delete c[k]; });
+      if (c.customColors != null && !/^(#[0-9A-Fa-f]{6},){4}#[0-9A-Fa-f]{6}$/.test(c.customColors)) return JSON.stringify({ ok: false, error: 'Colores inválidos' });
       Object.assign(cfg, c);
       window.__mockLlamadas.push('saveConfig');
       return JSON.stringify({ ok: true, config: publico() });

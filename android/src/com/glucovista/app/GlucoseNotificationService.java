@@ -153,13 +153,13 @@ public final class GlucoseNotificationService extends Service {
             iconText = "--";
         } else if (fresh) {
             String arrow = Trend.arrow(r.trend);
-            title = r.mgdl + (arrow.length() > 0 ? " " + arrow : "") + "  ·  " + Ranges.SHORT[state];
+            title = Apariencia.textoValor(r.mgdl, s.units) + (arrow.length() > 0 ? " " + arrow : "") + "  ·  " + Ranges.SHORT[state];
             text = Ranges.ageText(r.ageMinutes(now)) + " · " + Reading.sourceName(r.source) + (r.ok ? "" : " · problema de conexión");
-            iconText = String.valueOf(r.mgdl);
+            iconText = Apariencia.textoValor(r.mgdl, s.units);
         } else {
             Integer age = r.ageMinutes(now);
             title = "Sin datos recientes";
-            text = "Última: " + r.mgdl + " mg/dL, " + (age == null ? "hora desconocida" : Ranges.ageText(age));
+            text = "Última: " + Apariencia.textoValor(r.mgdl, s.units) + " " + Apariencia.nombreUnidad(s.units) + ", " + (age == null ? "hora desconocida" : Ranges.ageText(age));
             iconText = "--";
         }
         if (r != null && r.patient != null && r.patient.length() > 0 && fresh) text = r.patient + " · " + text;
@@ -177,7 +177,7 @@ public final class GlucoseNotificationService extends Service {
         }
         b.setContentTitle(title)
                 .setContentText(text)
-                .setColor(Ranges.COLORS[state])
+                .setColor(Apariencia.semilla(state, s))
                 .setContentIntent(pOpen)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

@@ -1,110 +1,696 @@
-[
- {
-  "semilla": "#FF4D6A",
-  "tono": 30,
-  "croma": 70,
-  "esperado": "#91002D"
- },
- {
-  "semilla": "#FF4D6A",
-  "tono": 80,
-  "croma": 70,
-  "esperado": "#FFB3B5"
- },
- {
-  "semilla": "#FF4D6A",
-  "tono": 92,
-  "croma": 70,
-  "esperado": "#FFE1E2"
- },
- {
-  "semilla": "#FF9F45",
-  "tono": 30,
-  "croma": 70,
-  "esperado": "#6D3900"
- },
- {
-  "semilla": "#FF9F45",
-  "tono": 80,
-  "croma": 70,
-  "esperado": "#FFB77B"
- },
- {
-  "semilla": "#FF9F45",
-  "tono": 92,
-  "croma": 70,
-  "esperado": "#FFE3CF"
- },
- {
-  "semilla": "#3DDC97",
-  "tono": 30,
-  "croma": 70,
-  "esperado": "#005233"
- },
- {
-  "semilla": "#3DDC97",
-  "tono": 80,
-  "croma": 70,
-  "esperado": "#42E09A"
- },
- {
-  "semilla": "#3DDC97",
-  "tono": 92,
-  "croma": 70,
-  "esperado": "#88FFC3"
- },
- {
-  "semilla": "#FFD84D",
-  "tono": 30,
-  "croma": 70,
-  "esperado": "#554500"
- },
- {
-  "semilla": "#FFD84D",
-  "tono": 80,
-  "croma": 70,
-  "esperado": "#E8C338"
- },
- {
-  "semilla": "#FFD84D",
-  "tono": 92,
-  "croma": 70,
-  "esperado": "#FFE6A7"
- },
- {
-  "semilla": "#C48BFF",
-  "tono": 30,
-  "croma": 70,
-  "esperado": "#5C2C95"
- },
- {
-  "semilla": "#C48BFF",
-  "tono": 80,
-  "croma": 70,
-  "esperado": "#DDB8FF"
- },
- {
-  "semilla": "#C48BFF",
-  "tono": 92,
-  "croma": 70,
-  "esperado": "#F2E2FF"
- },
- {
-  "semilla": "#8C95A8",
-  "tono": 30,
-  "croma": 70,
-  "esperado": "#3E4758"
- },
- {
-  "semilla": "#8C95A8",
-  "tono": 80,
-  "croma": 70,
-  "esperado": "#BDC7DB"
- },
- {
-  "semilla": "#8C95A8",
-  "tono": 92,
-  "croma": 70,
-  "esperado": "#DFE8FD"
+{
+ "tonos": [
+  {
+   "semilla": "#FF4D6A",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#40000D"
+  },
+  {
+   "semilla": "#FF4D6A",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#91002D"
+  },
+  {
+   "semilla": "#FF4D6A",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#E43959"
+  },
+  {
+   "semilla": "#FF4D6A",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#FF9198"
+  },
+  {
+   "semilla": "#FF4D6A",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#FFB3B5"
+  },
+  {
+   "semilla": "#FF4D6A",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#FFC6C8"
+  },
+  {
+   "semilla": "#FF4D6A",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#FFE1E2"
+  },
+  {
+   "semilla": "#FF9F45",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#2B1700"
+  },
+  {
+   "semilla": "#FF9F45",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#6D3900"
+  },
+  {
+   "semilla": "#FF9F45",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#BB6601"
+  },
+  {
+   "semilla": "#FF9F45",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#F99A40"
+  },
+  {
+   "semilla": "#FF9F45",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#FFB77B"
+  },
+  {
+   "semilla": "#FF9F45",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#FFCAA0"
+  },
+  {
+   "semilla": "#FF9F45",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#FFE3CF"
+  },
+  {
+   "semilla": "#3DDC97",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#002112"
+  },
+  {
+   "semilla": "#3DDC97",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#005233"
+  },
+  {
+   "semilla": "#3DDC97",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#008E5C"
+  },
+  {
+   "semilla": "#3DDC97",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#1CC985"
+  },
+  {
+   "semilla": "#3DDC97",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#42E09A"
+  },
+  {
+   "semilla": "#3DDC97",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#54EEA8"
+  },
+  {
+   "semilla": "#3DDC97",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#88FFC3"
+  },
+  {
+   "semilla": "#FFD84D",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#231B00"
+  },
+  {
+   "semilla": "#FFD84D",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#554500"
+  },
+  {
+   "semilla": "#FFD84D",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#937A00"
+  },
+  {
+   "semilla": "#FFD84D",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#D0AE1D"
+  },
+  {
+   "semilla": "#FFD84D",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#E8C338"
+  },
+  {
+   "semilla": "#FFD84D",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#F7D147"
+  },
+  {
+   "semilla": "#FFD84D",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#FFE6A7"
+  },
+  {
+   "semilla": "#C48BFF",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#260059"
+  },
+  {
+   "semilla": "#C48BFF",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#5C2C95"
+  },
+  {
+   "semilla": "#C48BFF",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#9862D2"
+  },
+  {
+   "semilla": "#C48BFF",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#CD9BFF"
+  },
+  {
+   "semilla": "#C48BFF",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#DDB8FF"
+  },
+  {
+   "semilla": "#C48BFF",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#E6C9FF"
+  },
+  {
+   "semilla": "#C48BFF",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#F2E2FF"
+  },
+  {
+   "semilla": "#D55E00",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#2E1500"
+  },
+  {
+   "semilla": "#D55E00",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#783200"
+  },
+  {
+   "semilla": "#D55E00",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#C95C0F"
+  },
+  {
+   "semilla": "#D55E00",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#FF9656"
+  },
+  {
+   "semilla": "#D55E00",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#FFB68D"
+  },
+  {
+   "semilla": "#D55E00",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#FFC9AB"
+  },
+  {
+   "semilla": "#D55E00",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#FFE3D4"
+  },
+  {
+   "semilla": "#E69F00",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#271900"
+  },
+  {
+   "semilla": "#E69F00",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#614000"
+  },
+  {
+   "semilla": "#E69F00",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#A67200"
+  },
+  {
+   "semilla": "#E69F00",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#E7A427"
+  },
+  {
+   "semilla": "#E69F00",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#FFBA44"
+  },
+  {
+   "semilla": "#E69F00",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#FFCC83"
+  },
+  {
+   "semilla": "#E69F00",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#FFE4C3"
+  },
+  {
+   "semilla": "#009E73",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#002115"
+  },
+  {
+   "semilla": "#009E73",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#005139"
+  },
+  {
+   "semilla": "#009E73",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#008D67"
+  },
+  {
+   "semilla": "#009E73",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#46C598"
+  },
+  {
+   "semilla": "#009E73",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#5FDCAD"
+  },
+  {
+   "semilla": "#009E73",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#6EEABB"
+  },
+  {
+   "semilla": "#009E73",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#83FFCE"
+  },
+  {
+   "semilla": "#F0E442",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#201C00"
+  },
+  {
+   "semilla": "#F0E442",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#4C4800"
+  },
+  {
+   "semilla": "#F0E442",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#857F00"
+  },
+  {
+   "semilla": "#F0E442",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#BDB41F"
+  },
+  {
+   "semilla": "#F0E442",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#D5CA39"
+  },
+  {
+   "semilla": "#F0E442",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#E4D848"
+  },
+  {
+   "semilla": "#F0E442",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#F9EC5C"
+  },
+  {
+   "semilla": "#CC79A7",
+   "tono": 10,
+   "croma": 70,
+   "esperado": "#3D0028"
+  },
+  {
+   "semilla": "#CC79A7",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#762A58"
+  },
+  {
+   "semilla": "#CC79A7",
+   "tono": 52,
+   "croma": 70,
+   "esperado": "#B2628F"
+  },
+  {
+   "semilla": "#CC79A7",
+   "tono": 72,
+   "croma": 70,
+   "esperado": "#EC96C5"
+  },
+  {
+   "semilla": "#CC79A7",
+   "tono": 80,
+   "croma": 70,
+   "esperado": "#FFAEDA"
+  },
+  {
+   "semilla": "#CC79A7",
+   "tono": 85,
+   "croma": 70,
+   "esperado": "#FFC3E2"
+  },
+  {
+   "semilla": "#CC79A7",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#FFE0EF"
+  },
+  {
+   "semilla": "#F28B9B",
+   "tono": 10,
+   "croma": 30,
+   "esperado": "#3E0214"
+  },
+  {
+   "semilla": "#F28B9B",
+   "tono": 30,
+   "croma": 30,
+   "esperado": "#72323E"
+  },
+  {
+   "semilla": "#F28B9B",
+   "tono": 52,
+   "croma": 30,
+   "esperado": "#AE6872"
+  },
+  {
+   "semilla": "#F28B9B",
+   "tono": 72,
+   "croma": 30,
+   "esperado": "#E79CA6"
+  },
+  {
+   "semilla": "#F28B9B",
+   "tono": 80,
+   "croma": 30,
+   "esperado": "#FFB2BC"
+  },
+  {
+   "semilla": "#F28B9B",
+   "tono": 85,
+   "croma": 30,
+   "esperado": "#FFC6CC"
+  },
+  {
+   "semilla": "#F28B9B",
+   "tono": 92,
+   "croma": 30,
+   "esperado": "#FFE1E4"
+  },
+  {
+   "semilla": "#F6B98A",
+   "tono": 10,
+   "croma": 30,
+   "esperado": "#2B1700"
+  },
+  {
+   "semilla": "#F6B98A",
+   "tono": 30,
+   "croma": 30,
+   "esperado": "#643E1D"
+  },
+  {
+   "semilla": "#F6B98A",
+   "tono": 52,
+   "croma": 30,
+   "esperado": "#A0724F"
+  },
+  {
+   "semilla": "#F6B98A",
+   "tono": 72,
+   "croma": 30,
+   "esperado": "#D8A680"
+  },
+  {
+   "semilla": "#F6B98A",
+   "tono": 80,
+   "croma": 30,
+   "esperado": "#F0BC95"
+  },
+  {
+   "semilla": "#F6B98A",
+   "tono": 85,
+   "croma": 30,
+   "esperado": "#FFCAA3"
+  },
+  {
+   "semilla": "#F6B98A",
+   "tono": 92,
+   "croma": 30,
+   "esperado": "#FFE3CF"
+  },
+  {
+   "semilla": "#8FD9B6",
+   "tono": 10,
+   "croma": 30,
+   "esperado": "#002114"
+  },
+  {
+   "semilla": "#8FD9B6",
+   "tono": 30,
+   "croma": 30,
+   "esperado": "#055137"
+  },
+  {
+   "semilla": "#8FD9B6",
+   "tono": 52,
+   "croma": 30,
+   "esperado": "#46896B"
+  },
+  {
+   "semilla": "#8FD9B6",
+   "tono": 72,
+   "croma": 30,
+   "esperado": "#7BBE9F"
+  },
+  {
+   "semilla": "#8FD9B6",
+   "tono": 80,
+   "croma": 30,
+   "esperado": "#90D5B4"
+  },
+  {
+   "semilla": "#8FD9B6",
+   "tono": 85,
+   "croma": 30,
+   "esperado": "#9EE3C2"
+  },
+  {
+   "semilla": "#8FD9B6",
+   "tono": 92,
+   "croma": 30,
+   "esperado": "#B1F7D5"
+  },
+  {
+   "semilla": "#F3E19A",
+   "tono": 10,
+   "croma": 30,
+   "esperado": "#211B00"
+  },
+  {
+   "semilla": "#F3E19A",
+   "tono": 30,
+   "croma": 30,
+   "esperado": "#4F4716"
+  },
+  {
+   "semilla": "#F3E19A",
+   "tono": 52,
+   "croma": 30,
+   "esperado": "#887C48"
+  },
+  {
+   "semilla": "#F3E19A",
+   "tono": 72,
+   "croma": 30,
+   "esperado": "#BFB07A"
+  },
+  {
+   "semilla": "#F3E19A",
+   "tono": 80,
+   "croma": 30,
+   "esperado": "#D5C68F"
+  },
+  {
+   "semilla": "#F3E19A",
+   "tono": 85,
+   "croma": 30,
+   "esperado": "#E3D49C"
+  },
+  {
+   "semilla": "#F3E19A",
+   "tono": 92,
+   "croma": 30,
+   "esperado": "#F8E8AF"
+  },
+  {
+   "semilla": "#C9B2F0",
+   "tono": 10,
+   "croma": 30,
+   "esperado": "#1F143D"
+  },
+  {
+   "semilla": "#C9B2F0",
+   "tono": 30,
+   "croma": 30,
+   "esperado": "#4E3F6D"
+  },
+  {
+   "semilla": "#C9B2F0",
+   "tono": 52,
+   "croma": 30,
+   "esperado": "#8673A6"
+  },
+  {
+   "semilla": "#C9B2F0",
+   "tono": 72,
+   "croma": 30,
+   "esperado": "#BBA8DD"
+  },
+  {
+   "semilla": "#C9B2F0",
+   "tono": 80,
+   "croma": 30,
+   "esperado": "#D2BDF4"
+  },
+  {
+   "semilla": "#C9B2F0",
+   "tono": 85,
+   "croma": 30,
+   "esperado": "#DFCCFF"
+  },
+  {
+   "semilla": "#C9B2F0",
+   "tono": 92,
+   "croma": 30,
+   "esperado": "#EEE4FF"
+  },
+  {
+   "semilla": "#8C95A8",
+   "tono": 24,
+   "croma": 4,
+   "esperado": "#37393F"
+  },
+  {
+   "semilla": "#8C95A8",
+   "tono": 70,
+   "croma": 4,
+   "esperado": "#A8ABB2"
+  },
+  {
+   "semilla": "#8C95A8",
+   "tono": 88,
+   "croma": 6,
+   "esperado": "#D8DDE8"
+  },
+  {
+   "semilla": "#123456",
+   "tono": 30,
+   "croma": 70,
+   "esperado": "#2B486C"
+  },
+  {
+   "semilla": "#FEDCBA",
+   "tono": 92,
+   "croma": 70,
+   "esperado": "#FFE4C9"
+  }
+ ],
+ "paletas": {
+  "estandar": {
+   "semillas": [
+    "#FF4D6A",
+    "#FF9F45",
+    "#3DDC97",
+    "#FFD84D",
+    "#C48BFF"
+   ],
+   "croma": 70
+  },
+  "daltonismo": {
+   "semillas": [
+    "#D55E00",
+    "#E69F00",
+    "#009E73",
+    "#F0E442",
+    "#CC79A7"
+   ],
+   "croma": 70
+  },
+  "pastel": {
+   "semillas": [
+    "#F28B9B",
+    "#F6B98A",
+    "#8FD9B6",
+    "#F3E19A",
+    "#C9B2F0"
+   ],
+   "croma": 30
+  }
  }
-]
+}

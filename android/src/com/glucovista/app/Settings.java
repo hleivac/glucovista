@@ -15,6 +15,12 @@ public final class Settings {
     public static final List<String> REGIONS = Arrays.asList("auto", "us", "eu", "eu2", "de", "fr", "jp", "ap", "au", "ae", "ca", "la");
     public static final List<String> SCENARIOS = Arrays.asList("rango", "baja", "urgbaja", "alta", "urgalta", "sindatos", "ciclo");
     public static final List<String> NIGHT = Arrays.asList("off", "on", "auto");
+    public static final List<String> MODES = Arrays.asList("oscuro", "claro", "auto");
+    public static final List<String> STYLES = Arrays.asList("material", "ios");
+    public static final List<String> PALETTES = Arrays.asList("estandar", "daltonismo", "pastel", "personalizada");
+    public static final List<String> SIZES = Arrays.asList("auto", "grande", "enorme");
+    public static final List<String> UNITS = Arrays.asList("mgdl", "mmol");
+    public static final String DEFAULT_CUSTOM = "#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF";
 
     public String source = "";
     public String lluEmail = "", lluPassword = "", lluRegion = "auto";
@@ -28,6 +34,11 @@ public final class Settings {
     public String timezone = "";
     public boolean burnIn = true;        // protección contra pantalla quemada
     public boolean openOnBoot = false;   // abrir GlucoVista al encender el equipo
+    // Apariencia
+    public String appearanceMode = "oscuro", lightFrom = "07:00", lightTo = "20:00";
+    public String style = "material", palette = "estandar", customColors = DEFAULT_CUSTOM;
+    public boolean highContrast = false;
+    public String numberSize = "auto", units = "mgdl";
 
     public static Settings load(KeyValue kv) {
         Settings s = new Settings();
@@ -51,6 +62,15 @@ public final class Settings {
         s.timezone = kv.get("timezone", "");
         s.burnIn = !"0".equals(kv.get("burnIn", "1"));
         s.openOnBoot = "1".equals(kv.get("openOnBoot", "0"));
+        s.appearanceMode = oneOf(kv.get("appearanceMode", null), MODES, "oscuro");
+        s.lightFrom = kv.get("lightFrom", "07:00");
+        s.lightTo = kv.get("lightTo", "20:00");
+        s.style = oneOf(kv.get("style", null), STYLES, "material");
+        s.palette = oneOf(kv.get("palette", null), PALETTES, "estandar");
+        s.customColors = kv.get("customColors", DEFAULT_CUSTOM);
+        s.highContrast = "1".equals(kv.get("highContrast", "0"));
+        s.numberSize = oneOf(kv.get("numberSize", null), SIZES, "auto");
+        s.units = oneOf(kv.get("units", null), UNITS, "mgdl");
         return s;
     }
 
@@ -75,6 +95,15 @@ public final class Settings {
         kv.put("timezone", timezone);
         kv.put("burnIn", burnIn ? "1" : "0");
         kv.put("openOnBoot", openOnBoot ? "1" : "0");
+        kv.put("appearanceMode", appearanceMode);
+        kv.put("lightFrom", lightFrom);
+        kv.put("lightTo", lightTo);
+        kv.put("style", style);
+        kv.put("palette", palette);
+        kv.put("customColors", customColors);
+        kv.put("highContrast", highContrast ? "1" : "0");
+        kv.put("numberSize", numberSize);
+        kv.put("units", units);
     }
 
     public Settings copy() {
@@ -85,6 +114,9 @@ public final class Settings {
         s.nightMode = nightMode; s.nightFrom = nightFrom; s.nightTo = nightTo; s.nightLevel = nightLevel;
         s.demoScenario = demoScenario; s.timezone = timezone;
         s.burnIn = burnIn; s.openOnBoot = openOnBoot;
+        s.appearanceMode = appearanceMode; s.lightFrom = lightFrom; s.lightTo = lightTo; s.style = style;
+        s.palette = palette; s.customColors = customColors; s.highContrast = highContrast;
+        s.numberSize = numberSize; s.units = units;
         return s;
     }
 
@@ -114,6 +146,15 @@ public final class Settings {
         m.put("timezone", timezone);
         m.put("burnIn", burnIn);
         m.put("openOnBoot", openOnBoot);
+        m.put("appearanceMode", appearanceMode);
+        m.put("lightFrom", lightFrom);
+        m.put("lightTo", lightTo);
+        m.put("style", style);
+        m.put("palette", palette);
+        m.put("customColors", customColors);
+        m.put("highContrast", highContrast);
+        m.put("numberSize", numberSize);
+        m.put("units", units);
         return m;
     }
 
@@ -172,6 +213,19 @@ public final class Settings {
         if (in.containsKey("timezone")) s.timezone = limit(trim(Json.str(in, "timezone")), 60);
         if (in.containsKey("burnIn")) s.burnIn = Json.bool(in, "burnIn");
         if (in.containsKey("openOnBoot")) s.openOnBoot = Json.bool(in, "openOnBoot");
+        if (in.containsKey("appearanceMode")) s.appearanceMode = oneOf(Json.str(in, "appearanceMode"), MODES, s.appearanceMode);
+        if (in.containsKey("lightFrom")) s.lightFrom = hhmm(Json.str(in, "lightFrom"), s.lightFrom);
+        if (in.containsKey("lightTo")) s.lightTo = hhmm(Json.str(in, "lightTo"), s.lightTo);
+        if (in.containsKey("style")) s.style = oneOf(Json.str(in, "style"), STYLES, s.style);
+        if (in.containsKey("palette")) s.palette = oneOf(Json.str(in, "palette"), PALETTES, s.palette);
+        if (in.containsKey("customColors")) {
+            String c = trim(Json.str(in, "customColors")).toUpperCase();
+            if (Apariencia.parseColores(c) == null) throw new GlucoException("Los colores personalizados deben ser 5 códigos #RRGGBB");
+            s.customColors = c;
+        }
+        if (in.containsKey("highContrast")) s.highContrast = Json.bool(in, "highContrast");
+        if (in.containsKey("numberSize")) s.numberSize = oneOf(Json.str(in, "numberSize"), SIZES, s.numberSize);
+        if (in.containsKey("units")) s.units = oneOf(Json.str(in, "units"), UNITS, s.units);
         return s;
     }
 
@@ -210,6 +264,12 @@ public final class Settings {
     }
 
     private static String trim(String s) { return s == null ? "" : s.trim(); }
+
+    private static String oneOf(String v, List<String> ok, String def) {
+        if (v == null) return def;
+        v = v.trim();
+        return ok.contains(v) ? v : def;
+    }
 
     private static String limit(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
 
