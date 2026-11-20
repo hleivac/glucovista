@@ -1,0 +1,87 @@
+package com.glucovista.app;
+
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.os.Build;
+
+/**
+ * Estado compartido del proceso: configuración, cliente de datos único (con su caché)
+ * y utilidades de plataforma. No depende de que exista la Activity.
+ */
+public final class Gluco {
+    private Gluco() {}
+
+    public static final String VERSION = "2.0.0";
+    public static final String PREFS_CONFIG = "glucovista_config";
+    public static final String PREFS_SESSION = "glucovista_session";
+    public static final String PREFS_STATE = "glucovista_estado";
+    public static final String CH_GLUCOSE = "glucosa";
+    public static final String CH_OVERLAY = "ventana";
+
+    private static DataClient client;
+
+    public static synchronized DataClient client(Context ctx) {
+        if (client == null) client = new DataClient(new HttpTransport(), new Prefs(ctx, PREFS_SESSION), null);
+        return client;
+    }
+
+    public static Prefs configStore(Context ctx) { return new Prefs(ctx, PREFS_CONFIG); }
+
+    public static Prefs state(Context ctx) { return new Prefs(ctx, PREFS_STATE); }
+
+    public static Settings settings(Context ctx) { return Settings.load(configStore(ctx)); }
+
+    public static boolean isTv(Context ctx) {
+        PackageManager pm = ctx.getPackageManager();
+        UiModeManager um = (UiModeManager) ctx.getSystemService(Context.UI_MODE_SERVICE);
+        if (um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) return true;
+        return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                || pm.hasSystemFeature("android.software.leanback_only")
+                || pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION);
+    }
+
+    public static boolean hasPip(Context ctx) {
+        return Build.VERSION.SDK_INT >= 26
+                && ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    public static boolean canOverlay(Context ctx) {
+        if (Build.VERSION.SDK_INT < 23) return true;   // en API 22 el permiso se concede al instalar
+        return android.provider.Settings.canDrawOverlays(ctx);
+    }
+
+    /** "pip", "overlay" o "overlay-permiso" (ventana flotante, pero falta el permiso). */
+    public static String miniMode(Context ctx) {
+        if (hasPip(ctx)) return "pip";
+        return canOverlay(ctx) ? "overlay" : "overlay-permiso";
+    }
+
+    public static void ensureChannels(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        NotificationChannel g = new NotificationChannel(CH_GLUCOSE, "Glucosa en la barra", NotificationManager.IMPORTANCE_LOW);
+        g.setDescription("Notificación fija con la última glucosa");
+        g.setSound(null, null);
+        g.enableVibration(false);
+        g.setShowBadge(false);
+        g.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(g);
+        NotificationChannel o = new NotificationChannel(CH_OVERLAY, "Ventana flotante", NotificationManager.IMPORTANCE_MIN);
+        o.setDescription("Aviso obligatorio mientras se muestra la ventana flotante");
+        o.setSound(null, null);
+        o.enableVibration(false);
+        o.setShowBadge(false);
+        nm.createNotificationChannel(o);
+    }
+
+    public static int pendingFlags() {
+        return android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                | (Build.VERSION.SDK_INT >= 23 ? android.app.PendingIntent.FLAG_IMMUTABLE : 0);
+    }
+
+}

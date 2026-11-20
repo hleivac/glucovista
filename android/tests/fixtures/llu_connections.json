@@ -1,0 +1,5 @@
+{"status":0,"data":[
+ {"id":"c-1","patientId":"aaaa1111-0000-4000-8000-000000000001","firstName":"Sin","lastName":"Sensor","glucoseMeasurement":null},
+ {"id":"c-2","patientId":"bbbb2222-0000-4000-8000-000000000002","firstName":"Ana","lastName":"Rojas",
+  "glucoseMeasurement":{"FactoryTimestamp":"11/19/2026 11:04:00 PM","Timestamp":"11/19/2026 8:04:00 PM","type":1,"ValueInMgPerDl":139,"TrendArrow":3,"Value":139,"isHigh":false,"isLow":false}}
+]}

@@ -1,0 +1,9 @@
+{"status":0,"data":{
+ "connection":{"patientId":"bbbb2222-0000-4000-8000-000000000002","firstName":"Ana","lastName":"Rojas",
+   "glucoseMeasurement":{"FactoryTimestamp":"11/19/2026 11:05:00 PM","Timestamp":"11/19/2026 8:05:00 PM","ValueInMgPerDl":142,"TrendArrow":4,"Value":142}},
+ "graphData":[
+   {"FactoryTimestamp":"11/19/2026 10:35:00 PM","Timestamp":"11/19/2026 7:35:00 PM","ValueInMgPerDl":120,"Value":120},
+   {"FactoryTimestamp":"11/19/2026 10:50:00 PM","Timestamp":"11/19/2026 7:50:00 PM","Value":6.1},
+   {"FactoryTimestamp":"no es fecha","ValueInMgPerDl":999},
+   {"FactoryTimestamp":"11/19/2026 10:20:00 PM","ValueInMgPerDl":101}
+ ]}}

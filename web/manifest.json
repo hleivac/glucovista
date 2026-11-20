@@ -1,0 +1,17 @@
+{
+  "name": "GlucoVista",
+  "short_name": "GlucoVista",
+  "description": "Pantalla de glucosa para la casa (herramienta informativa, no es un dispositivo médico).",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#070A12",
+  "theme_color": "#070A12",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

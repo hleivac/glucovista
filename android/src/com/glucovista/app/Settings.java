@@ -1,0 +1,211 @@
+package com.glucovista.app;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Configuración de GlucoVista. Mismo esquema JSON que el backend PHP.
+ * Los secretos (contraseña LibreLinkUp, token Nightscout) nunca se devuelven:
+ * se envía MASK y, al guardar, MASK o vacío significan "no cambiar".
+ */
+public final class Settings {
+    public static final String MASK = "********";
+    public static final List<String> SOURCES = Arrays.asList("llu", "ns", "demo");
+    public static final List<String> REGIONS = Arrays.asList("auto", "us", "eu", "eu2", "de", "fr", "jp", "ap", "au", "ae", "ca", "la");
+    public static final List<String> SCENARIOS = Arrays.asList("rango", "baja", "urgbaja", "alta", "urgalta", "sindatos", "ciclo");
+    public static final List<String> NIGHT = Arrays.asList("off", "on", "auto");
+
+    public String source = "";
+    public String lluEmail = "", lluPassword = "", lluRegion = "auto";
+    public String nsUrl = "", nsToken = "";
+    public String patientName = "";
+    public int urgLow = 55, low = 70, high = 180, urgHigh = 250;
+    public int staleMin = 5;
+    public String nightMode = "off", nightFrom = "22:00", nightTo = "07:00";
+    public int nightLevel = 60;
+    public String demoScenario = "rango";
+    public String timezone = "";
+
+    public static Settings load(KeyValue kv) {
+        Settings s = new Settings();
+        s.source = kv.get("source", "");
+        s.lluEmail = kv.get("lluEmail", "");
+        s.lluPassword = kv.get("lluPassword", "");
+        s.lluRegion = kv.get("lluRegion", "auto");
+        s.nsUrl = kv.get("nsUrl", "");
+        s.nsToken = kv.get("nsToken", "");
+        s.patientName = kv.get("patientName", "");
+        s.urgLow = intOf(kv.get("urgLow", null), 55);
+        s.low = intOf(kv.get("low", null), 70);
+        s.high = intOf(kv.get("high", null), 180);
+        s.urgHigh = intOf(kv.get("urgHigh", null), 250);
+        s.staleMin = intOf(kv.get("staleMin", null), 5);
+        s.nightMode = kv.get("nightMode", "off");
+        s.nightFrom = kv.get("nightFrom", "22:00");
+        s.nightTo = kv.get("nightTo", "07:00");
+        s.nightLevel = intOf(kv.get("nightLevel", null), 60);
+        s.demoScenario = kv.get("demoScenario", "rango");
+        s.timezone = kv.get("timezone", "");
+        return s;
+    }
+
+    public void save(KeyValue kv) {
+        kv.put("source", source);
+        kv.put("lluEmail", lluEmail);
+        kv.put("lluPassword", lluPassword);
+        kv.put("lluRegion", lluRegion);
+        kv.put("nsUrl", nsUrl);
+        kv.put("nsToken", nsToken);
+        kv.put("patientName", patientName);
+        kv.put("urgLow", String.valueOf(urgLow));
+        kv.put("low", String.valueOf(low));
+        kv.put("high", String.valueOf(high));
+        kv.put("urgHigh", String.valueOf(urgHigh));
+        kv.put("staleMin", String.valueOf(staleMin));
+        kv.put("nightMode", nightMode);
+        kv.put("nightFrom", nightFrom);
+        kv.put("nightTo", nightTo);
+        kv.put("nightLevel", String.valueOf(nightLevel));
+        kv.put("demoScenario", demoScenario);
+        kv.put("timezone", timezone);
+    }
+
+    public Settings copy() {
+        Settings s = new Settings();
+        s.source = source; s.lluEmail = lluEmail; s.lluPassword = lluPassword; s.lluRegion = lluRegion;
+        s.nsUrl = nsUrl; s.nsToken = nsToken; s.patientName = patientName;
+        s.urgLow = urgLow; s.low = low; s.high = high; s.urgHigh = urgHigh; s.staleMin = staleMin;
+        s.nightMode = nightMode; s.nightFrom = nightFrom; s.nightTo = nightTo; s.nightLevel = nightLevel;
+        s.demoScenario = demoScenario; s.timezone = timezone;
+        return s;
+    }
+
+    /** Versión para la interfaz: secretos enmascarados. */
+    public Map<String, Object> toPublicMap() {
+        Map<String, Object> m = Json.map();
+        m.put("configured", SOURCES.contains(source));
+        m.put("source", source);
+        m.put("lluEmail", lluEmail);
+        m.put("lluPassword", lluPassword.length() > 0 ? MASK : "");
+        m.put("hasLluPassword", lluPassword.length() > 0);
+        m.put("lluRegion", lluRegion);
+        m.put("nsUrl", nsUrl);
+        m.put("nsToken", nsToken.length() > 0 ? MASK : "");
+        m.put("hasNsToken", nsToken.length() > 0);
+        m.put("patientName", patientName);
+        m.put("urgLow", urgLow);
+        m.put("low", low);
+        m.put("high", high);
+        m.put("urgHigh", urgHigh);
+        m.put("staleMin", staleMin);
+        m.put("nightMode", nightMode);
+        m.put("nightFrom", nightFrom);
+        m.put("nightTo", nightTo);
+        m.put("nightLevel", nightLevel);
+        m.put("demoScenario", demoScenario);
+        m.put("timezone", timezone);
+        return m;
+    }
+
+    /**
+     * Aplica cambios enviados por la interfaz sobre una copia de esta configuración.
+     * Devuelve la nueva configuración o lanza GlucoException con el problema.
+     */
+    public Settings merged(Map<String, Object> in) throws GlucoException {
+        Settings s = copy();
+        if (in == null) throw new GlucoException("Configuración inválida");
+        if (in.containsKey("source")) {
+            String v = trim(Json.str(in, "source"));
+            if (!SOURCES.contains(v)) throw new GlucoException("Elige una fuente de datos");
+            s.source = v;
+        }
+        if (in.containsKey("lluEmail")) s.lluEmail = limit(trim(Json.str(in, "lluEmail")), 200);
+        if (in.containsKey("lluPassword")) {
+            String v = Json.str(in, "lluPassword");
+            if (v != null && v.length() > 0 && !MASK.equals(v)) s.lluPassword = limit(v, 200);
+        }
+        if (in.containsKey("lluRegion")) {
+            String v = trim(Json.str(in, "lluRegion")).toLowerCase();
+            if (v.equals("global") || v.length() == 0) v = "auto";
+            if (!REGIONS.contains(v)) throw new GlucoException("Región de LibreLinkUp desconocida");
+            s.lluRegion = v;
+        }
+        if (in.containsKey("nsUrl")) s.nsUrl = limit(trim(Json.str(in, "nsUrl")), 300);
+        if (in.containsKey("nsToken")) {
+            String v = Json.str(in, "nsToken");
+            if (v != null && !MASK.equals(v)) {
+                v = v.trim();
+                if (v.length() > 0) s.nsToken = limit(v, 200);
+            }
+            if (Json.bool(in, "clearNsToken")) s.nsToken = "";
+        }
+        if (in.containsKey("patientName")) s.patientName = limit(trim(Json.str(in, "patientName")), 30);
+        s.urgLow = clampIn(in, "urgLow", s.urgLow, 30, 150);
+        s.low = clampIn(in, "low", s.low, 40, 200);
+        s.high = clampIn(in, "high", s.high, 100, 400);
+        s.urgHigh = clampIn(in, "urgHigh", s.urgHigh, 120, 500);
+        if (!(s.urgLow < s.low && s.low < s.high && s.high < s.urgHigh)) {
+            throw new GlucoException("Los rangos deben cumplir: urgente baja < baja < alta < urgente alta");
+        }
+        s.staleMin = clampIn(in, "staleMin", s.staleMin, 1, 60);
+        if (in.containsKey("nightMode")) {
+            String v = trim(Json.str(in, "nightMode"));
+            if (NIGHT.contains(v)) s.nightMode = v;
+        }
+        if (in.containsKey("nightFrom")) s.nightFrom = hhmm(Json.str(in, "nightFrom"), s.nightFrom);
+        if (in.containsKey("nightTo")) s.nightTo = hhmm(Json.str(in, "nightTo"), s.nightTo);
+        s.nightLevel = clampIn(in, "nightLevel", s.nightLevel, 10, 90);
+        if (in.containsKey("demoScenario")) {
+            String v = trim(Json.str(in, "demoScenario"));
+            if (SCENARIOS.contains(v)) s.demoScenario = v;
+        }
+        if (in.containsKey("timezone")) s.timezone = limit(trim(Json.str(in, "timezone")), 60);
+        return s;
+    }
+
+    /** Revisa que la fuente elegida tenga lo necesario para conectarse. */
+    public String missingForSource() {
+        if ("llu".equals(source)) {
+            if (lluEmail.length() == 0 || !lluEmail.contains("@")) return "Escribe el correo de la cuenta seguidora de LibreLinkUp";
+            if (lluPassword.length() == 0) return "Escribe la contraseña de LibreLinkUp";
+        } else if ("ns".equals(source)) {
+            if (nsUrl.length() == 0) return "Escribe la dirección de tu Nightscout";
+        } else if (!"demo".equals(source)) {
+            return "Elige una fuente de datos";
+        }
+        return null;
+    }
+
+    /** Identifica la cuenta/fuente, para no mezclar cachés al cambiar de configuración. */
+    public String fingerprint() {
+        String base = source + "|" + lluEmail.toLowerCase() + "|" + lluRegion + "|" + Hash.sha256Hex(lluPassword)
+                + "|" + nsUrl + "|" + Hash.sha256Hex(nsToken) + "|" + ("demo".equals(source) ? demoScenario : "");
+        return Hash.sha256Hex(base);
+    }
+
+    // ------------------------------------------------------------------
+    private static int intOf(String v, int def) {
+        if (v == null) return def;
+        try { return Integer.parseInt(v.trim()); } catch (NumberFormatException e) { return def; }
+    }
+
+    private static int clampIn(Map<String, Object> in, String k, int cur, int min, int max) {
+        if (!in.containsKey(k)) return cur;
+        Double d = Json.num(in, k);
+        if (d == null) return cur;
+        long v = Math.round(d);
+        return (int) Math.max(min, Math.min(max, v));
+    }
+
+    private static String trim(String s) { return s == null ? "" : s.trim(); }
+
+    private static String limit(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
+
+    private static String hhmm(String v, String def) {
+        if (v == null) return def;
+        v = v.trim();
+        if (!v.matches("^([01]?\\d|2[0-3]):[0-5]\\d$")) return def;
+        return v.length() == 4 ? "0" + v : v;
+    }
+}

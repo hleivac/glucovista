@@ -1,0 +1,8 @@
+# Datos y claves locales (nunca al repositorio)
+data/
+clave.php
+# Temporales
+*.class
+*.tmp
+.DS_Store
+__pycache__/

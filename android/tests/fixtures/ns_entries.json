@@ -1,0 +1,5 @@
+[
+ {"_id":"e3","sgv":187,"date":1795129440000,"dateString":"2026-11-19T23:04:00.000Z","direction":"DoubleUp","type":"sgv"},
+ {"_id":"e2","sgv":176,"date":1795129140000,"direction":"SingleUp","type":"sgv"},
+ {"_id":"e1","sgv":160,"date":1795128840000,"direction":"FortyFiveUp","type":"sgv"}
+]

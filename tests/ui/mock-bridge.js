@@ -1,0 +1,83 @@
+/*
+ * Puente simulado SOLO PARA PRUEBAS de la interfaz en Chrome headless.
+ * Imita window.GlucoVistaAndroid (mismos métodos y contrato JSON que JsBridge.java).
+ * Se inyecta antes de cargar la página con window.__GV_MOCK = { ... }.
+ */
+(function () {
+  var M = window.__GV_MOCK || {};
+  var plat = Object.assign({ platform: 'android', version: '2.0.0', sdk: 30, isTv: true, pip: false,
+    overlayPermission: false, miniMode: 'overlay-permiso', notifSupported: false, notifEnabled: false,
+    canExit: true, inPip: false }, M.plat || {});
+  var cfg = Object.assign({ source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '',
+    patientName: '', urgLow: 55, low: 70, high: 180, urgHigh: 250, staleMin: 5, nightMode: 'off',
+    nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '' }, M.config || {});
+  var ui = Object.assign({}, M.ui || {});
+  var FLECHAS = { '-3': '⇊', '-2': '↓', '-1': '↘', '0': '→', '1': '↗', '2': '↑', '3': '⇈' };
+  var TEXTOS = { '-3': 'bajando muy rápido', '-2': 'bajando', '-1': 'bajando lento', '0': 'estable', '1': 'subiendo lento', '2': 'subiendo', '3': 'subiendo muy rápido' };
+
+  function publico() {
+    var p = Object.assign({}, cfg);
+    p.configured = ['llu', 'ns', 'demo'].indexOf(cfg.source) >= 0;
+    p.hasLluPassword = !!cfg.lluPassword; p.lluPassword = cfg.lluPassword ? '********' : '';
+    p.hasNsToken = !!cfg.nsToken; p.nsToken = cfg.nsToken ? '********' : '';
+    return p;
+  }
+
+  function demo(sc, now) {
+    var t = { rango: [112, 0], baja: [63, -1], urgbaja: [49, -2], alta: [214, 1], urgalta: [292, 2], sindatos: [131, 0] }[sc] || [112, 0];
+    if (M.trend !== undefined) t[1] = M.trend;
+    var last = now - (now % 60);
+    if (sc === 'sindatos') last = now - 38 * 60;
+    var cur = t[0], hist = [];
+    for (var x = last - 12 * 3600; x < last; x += 300) {
+      var h = x / 3600;
+      var base = 132 + 48 * Math.sin(h / 24 * 2 * Math.PI * 2.3) + 18 * Math.sin(h * 1.7) + 6 * Math.sin(h * 7.1);
+      var k = (last - x) / 5400, near = cur - t[1] * 7 * ((last - x) / 900);
+      hist.push({ t: x, v: Math.round(Math.max(40, Math.min(400, k >= 1 ? base : base * k + near * (1 - k)))) });
+    }
+    hist.push({ t: last, v: cur });
+    return { ok: true, mgdl: cur, trend: t[1], arrow: FLECHAS[t[1]], trendText: TEXTOS[t[1]], time: last,
+      ageMin: Math.floor((now - last) / 60), stale: (now - last) > cfg.staleMin * 60, patient: 'Paciente de prueba',
+      source: 'demo', sourceName: 'DEMO', demo: true, history: hist, error: null, fetchedAt: now, cached: false };
+  }
+
+  function lectura() {
+    var now = Math.floor(Date.now() / 1000);
+    if (M.lectura === 'error-sin-datos') return { ok: false, error: 'Sin conexión: no se encontró el servidor. Se reintentará.', source: cfg.source, history: [] };
+    var r = demo(cfg.source === 'demo' ? cfg.demoScenario : (M.escenario || 'rango'), now);
+    if (cfg.source !== 'demo') { r.source = cfg.source; r.sourceName = cfg.source === 'llu' ? 'LibreLinkUp' : 'Nightscout'; r.demo = false; r.patient = 'Ana Rojas'; }
+    if (cfg.patientName) r.patient = cfg.patientName;
+    if (M.lectura === 'error-transitorio') { r.ok = false; r.error = 'El servidor tardó demasiado en responder. Se reintentará.'; }
+    return r;
+  }
+
+  function responder(id, obj) { setTimeout(function () { window.GVNativo && GVNativo.resolver(id, obj); }, 60); }
+
+  window.__mockLlamadas = [];
+  window.GlucoVistaAndroid = {
+    getConfig: function () { return JSON.stringify(publico()); },
+    saveConfig: function (j) {
+      var c = JSON.parse(j);
+      ['lluPassword', 'nsToken'].forEach(function (k) { if (c[k] === '' || c[k] === '********') delete c[k]; });
+      Object.assign(cfg, c);
+      window.__mockLlamadas.push('saveConfig');
+      return JSON.stringify({ ok: true, config: publico() });
+    },
+    requestReading: function (force, id) { window.__mockLlamadas.push('requestReading'); responder(id, lectura()); },
+    testConfig: function (j, id) {
+      var c = JSON.parse(j);
+      if (c.source === 'llu' && c.lluPassword === 'mala') return responder(id, { ok: false, error: 'LibreLinkUp no aceptó el ingreso: revisa el correo y la contraseña de la cuenta seguidora.' });
+      var r = lectura(); r.patient = 'Ana Rojas'; responder(id, r);
+    },
+    getPlatform: function () { return JSON.stringify(plat); },
+    enterMiniMode: function () {
+      window.__mockLlamadas.push('enterMiniMode');
+      if (plat.miniMode === 'overlay-permiso') setTimeout(function () { GV.nativeEvent('overlay-permiso'); }, 10);
+    },
+    openOverlaySettings: function () { window.__mockLlamadas.push('openOverlaySettings'); },
+    setNotification: function (on) { plat.notifEnabled = !!on; return !!on; },
+    exitApp: function () { window.__mockLlamadas.push('exitApp'); },
+    uiGet: function (k) { return ui[k] == null ? null : ui[k]; },
+    uiSet: function (k, v) { ui[k] = v; }
+  };
+})();

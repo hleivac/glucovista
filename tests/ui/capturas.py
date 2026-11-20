@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Pruebas visuales de la interfaz con Chrome headless + Playwright.
+
+Carga web/index.html con el puente simulado (mock-bridge.js), recorre las pantallas,
+guarda capturas PNG y revisa automáticamente que los elementos principales no se
+solapen ni se salgan de la ventana.
+
+Uso: python3 tests/ui/capturas.py [carpeta_salida]
+"""
+import json
+import pathlib
+import sys
+
+from playwright.sync_api import sync_playwright
+
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
+WEB = (RAIZ / "web" / "index.html").as_uri()
+MOCK = RAIZ / "tests" / "ui" / "mock-bridge.js"
+SALIDA = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else RAIZ.parent / "out" / "capturas")
+SALIDA.mkdir(parents=True, exist_ok=True)
+
+TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
+COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
+
+DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
+ACEPTADO = {"avisoAceptado": "2.0.0"}
+
+problemas = []
+errores_js = []
+
+REVISAR = """() => {
+  const sel = ['#paciente','#fuente','#reloj','#btnMenu','.cifra','.sub','#regla','.linea-estado',
+               '#avisoViejo','#spark','#problema','#et1','#et2','#et3','#et4'];
+  const vis = [];
+  for (const s of sel) {
+    const e = document.querySelector(s);
+    if (!e) continue;
+    const st = getComputedStyle(e);
+    if (st.display === 'none' || st.visibility === 'hidden' || e.offsetParent === null && s !== '#regla') continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    vis.push({s, e, r});
+  }
+  const out = [];
+  const W = innerWidth, H = innerHeight;
+  for (const a of vis) {
+    if (a.r.left < -1 || a.r.top < -1 || a.r.right > W + 1 || a.r.bottom > H + 1)
+      out.push('fuera de la ventana: ' + a.s + ' ' + JSON.stringify([a.r.left, a.r.top, a.r.right, a.r.bottom].map(Math.round)));
+  }
+  for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+    const a = vis[i], b = vis[j];
+    if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+    const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (x > 2 && y > 2) out.push('solapa: ' + a.s + ' con ' + b.s + ' (' + Math.round(x) + 'x' + Math.round(y) + ')');
+  }
+  return out;
+}"""
+
+
+def pagina(nav, contexto, mock, nombre_ctx):
+    ctx = nav.new_context(**contexto)
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errores_js.append(f"{nombre_ctx}: {e}"))
+    pg.on("console", lambda m: m.type == "error" and errores_js.append(f"{nombre_ctx} consola: {m.text}"))
+    pg.add_init_script(script="window.__GV_MOCK = " + json.dumps(mock) + ";")
+    pg.add_init_script(path=str(MOCK))
+    pg.goto(WEB)
+    pg.wait_for_timeout(500)
+    return ctx, pg
+
+
+def foto(pg, nombre, revisar=True):
+    if revisar:
+        for p in pg.evaluate(REVISAR):
+            problemas.append(f"{nombre}: {p}")
+    pg.screenshot(path=str(SALIDA / f"{nombre}.png"))
+    print("captura", nombre)
+
+
+def estado(pg):
+    return pg.evaluate("document.body.getAttribute('data-estado')")
+
+
+def verificar(cond, msg):
+    if not cond:
+        problemas.append(msg)
+
+
+def main():
+    with sync_playwright() as p:
+        nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+
+        # 1) Primer uso: aviso, asistente y error de conexión
+        ctx, pg = pagina(nav, TV, {}, "primer-uso")
+        verificar(pg.is_visible("#dlgAviso"), "primer uso: no se ve el aviso")
+        foto(pg, "01-primer-uso-aviso", revisar=False)
+        pg.keyboard.press("Enter")          # Entiendo y acepto (con el foco del control remoto)
+        pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#dlgAsistente"), "tras aceptar no aparece el asistente")
+        foto(pg, "02-primer-uso-fuente", revisar=False)
+        pg.click('#asisFuente [data-fuente="llu"]')
+        pg.fill('[data-k="lluEmail"]', "seguidor@correo.cl")
+        pg.fill('[data-k="lluPassword"]', "mala")
+        pg.click("#btnConectar")
+        pg.wait_for_timeout(400)
+        verificar("revisa el correo" in pg.inner_text("#asisResultado"), "asistente: no muestra el error de credenciales")
+        verificar(pg.evaluate("window.__mockLlamadas.indexOf('saveConfig') < 0"), "asistente guardó pese al error")
+        foto(pg, "03-primer-uso-error-conexion", revisar=False)
+        pg.fill('[data-k="lluPassword"]', "buena")
+        pg.click("#btnConectar")
+        pg.wait_for_timeout(300)
+        foto(pg, "04-primer-uso-conectado", revisar=False)
+        pg.wait_for_timeout(1800)
+        verificar(not pg.is_visible("#capa"), "tras conectar no se cierra el asistente")
+        verificar(estado(pg) == "ok", f"tras conectar el estado es {estado(pg)}")
+        ctx.close()
+
+        # 2) Pantalla principal en cada rango (DEMO, TV 16:9)
+        for i, (esc, esperado) in enumerate([("rango", "ok"), ("baja", "b"), ("urgbaja", "ub"), ("alta", "a"), ("urgalta", "ua")]):
+            mock = {"config": dict(DEMO, demoScenario=esc), "ui": ACEPTADO}
+            ctx, pg = pagina(nav, TV, mock, esc)
+            pg.wait_for_timeout(300)
+            verificar(estado(pg) == esperado, f"escenario {esc}: estado {estado(pg)} (esperado {esperado})")
+            verificar("DEMO" in pg.inner_text("#fuente"), f"escenario {esc}: no dice DEMO")
+            verificar(pg.inner_text("#rango").strip() != "", f"escenario {esc}: sin texto de rango")
+            foto(pg, f"{10 + i:02d}-principal-{esc}")
+            ctx.close()
+
+        # Flecha doble (Nightscout) y tendencia desconocida
+        ctx, pg = pagina(nav, TV, {"config": {"source": "ns", "nsUrl": "x"}, "ui": ACEPTADO, "escenario": "alta", "trend": 3}, "doble")
+        pg.wait_for_timeout(300)
+        verificar(pg.evaluate("document.querySelectorAll('#flecha svg polygon').length") == 2, "flecha doble no se dibuja")
+        foto(pg, "15-principal-nightscout-flecha-doble")
+        ctx.close()
+
+        # 3) Sin datos recientes, sin datos y error transitorio
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="sindatos"), "ui": ACEPTADO}, "viejo")
+        pg.wait_for_timeout(300)
+        verificar(estado(pg) == "viejo", "sindatos: no pasa a viejo")
+        verificar("hace 38 min" in pg.inner_text("#avisoViejo"), "sindatos: no indica hace cuánto")
+        verificar(not pg.is_visible("#flecha svg"), "sindatos: se ve la flecha")
+        foto(pg, "20-sin-datos-recientes")
+        ctx.close()
+
+        ctx, pg = pagina(nav, TV, {"config": {"source": "llu", "lluEmail": "a@b.cl", "lluPassword": "x"}, "ui": ACEPTADO, "lectura": "error-sin-datos"}, "vacio")
+        pg.wait_for_timeout(300)
+        verificar(estado(pg) == "vacio", f"error sin datos: estado {estado(pg)}")
+        foto(pg, "21-sin-datos-error-de-red")
+        ctx.close()
+
+        ctx, pg = pagina(nav, TV, {"config": {"source": "llu", "lluEmail": "a@b.cl", "lluPassword": "x"}, "ui": ACEPTADO, "lectura": "error-transitorio"}, "transitorio")
+        pg.wait_for_timeout(300)
+        verificar(estado(pg) == "ok" and pg.is_visible("#problema"), "error transitorio: debe conservar la lectura y avisar discretamente")
+        foto(pg, "22-error-transitorio-conserva-lectura")
+        ctx.close()
+
+        # 4) Menú, ajustes, gráfico, permiso y navegación con control remoto (TV sin PiP ni permiso)
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="alta"), "ui": ACEPTADO}, "menu")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")                       # OK abre el menú
+        pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#dlgMenu"), "OK no abre el menú")
+        verificar(not pg.is_visible("#itemNotif"), "TV: el interruptor de notificación debe estar oculto")
+        verificar("falta el permiso" in pg.inner_text("#miniSub"), "menú no indica que falta el permiso")
+        foco1 = pg.evaluate("document.activeElement.dataset.accion")
+        pg.keyboard.press("ArrowDown")
+        foco2 = pg.evaluate("document.activeElement.dataset.accion")
+        pg.keyboard.press("ArrowRight")
+        foco3 = pg.evaluate("document.activeElement.dataset.accion")
+        verificar(foco1 == "grafico" and foco2 == "mini" and foco3 == "notif" or foco3 == "escenario",
+                  f"navegación con flechas inesperada: {foco1} -> {foco2} -> {foco3}")
+        pg.keyboard.press("ArrowUp")
+        foto(pg, "30-menu", revisar=False)
+        pg.evaluate("GV.back()")
+        verificar(not pg.is_visible("#capa"), "Atrás no cierra el menú")
+        verificar(pg.evaluate("GV.back()") is False, "Atrás en la pantalla principal debería pasar al modo miniatura (false)")
+
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="ajustes"]')
+        pg.wait_for_timeout(150)
+        foto(pg, "31-ajustes", revisar=False)
+        pg.evaluate("document.querySelector('#dlgAjustes').scrollTop = 99999")
+        foto(pg, "32-ajustes-abajo", revisar=False)
+        pg.evaluate("while (GV.back()) {}")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="grafico"]')
+        pg.wait_for_timeout(200)
+        verificar(pg.evaluate("document.querySelectorAll('#grafico circle').length") > 20, "gráfico sin puntos")
+        verificar("En rango" in pg.inner_text("#stats"), "gráfico sin estadísticas")
+        foto(pg, "33-grafico-3h", revisar=False)
+        pg.click('[data-horas="12"]')
+        pg.wait_for_timeout(150)
+        foto(pg, "34-grafico-12h", revisar=False)
+        pg.evaluate("while (GV.back()) {}")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="mini"]')
+        pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#dlgPermiso"), "sin permiso: no muestra el aviso con el comando adb")
+        verificar("adb shell appops set com.glucovista.app SYSTEM_ALERT_WINDOW allow" in pg.inner_text("#dlgPermiso"), "falta el comando adb")
+        foto(pg, "35-falta-permiso-ventana-flotante", revisar=False)
+        pg.evaluate("while (GV.back()) {}")
+        # Atenuación nocturna
+        pg.evaluate("""datos.guardarConfig({nightMode:'on', nightLevel:50}).then(r => {})""")
+        ctx.close()
+
+        # Guardar ajustes sin escribir la contraseña no la borra (contrato del puente)
+        ctx, pg = pagina(nav, TV, {"config": {"source": "llu", "lluEmail": "a@b.cl", "lluPassword": "secreta"}, "ui": ACEPTADO}, "clave")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="ajustes"]')
+        pg.wait_for_timeout(150)
+        verificar(pg.input_value('[data-k="lluPassword"]') == "", "la contraseña aparece en el formulario")
+        pg.fill("#ajNombre", "Tata")
+        pg.click("#btnGuardar")
+        pg.wait_for_timeout(300)
+        verificar(pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig()).hasLluPassword") is True, "guardar sin contraseña la borró")
+        verificar(pg.inner_text("#paciente") == "Tata", "el nombre a mostrar no se aplicó")
+        ctx.close()
+
+        # Brillo nocturno
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, nightMode="on", nightLevel=50), "ui": ACEPTADO}, "noche")
+        pg.wait_for_timeout(1600)
+        verificar(pg.evaluate("getComputedStyle(document.getElementById('atenuar')).opacity") != "0", "brillo nocturno no atenúa")
+        foto(pg, "36-brillo-nocturno")
+        ctx.close()
+
+        # 5) Vista compacta (ventana 16:9 pequeña, como PiP)
+        for esc, nombre in [("alta", "40-compacta"), ("sindatos", "41-compacta-sin-datos")]:
+            ctx, pg = pagina(nav, COMPACTA, {"config": dict(DEMO, demoScenario=esc), "ui": ACEPTADO}, nombre)
+            pg.evaluate("GV.setCompact(true)")
+            pg.wait_for_timeout(300)
+            verificar(not pg.is_visible("#paciente") and not pg.is_visible("#btnMenu"), f"{nombre}: la vista compacta muestra extras")
+            foto(pg, nombre)
+            ctx.close()
+
+        # 6) Teléfono (iPhone 13) vertical y horizontal, con notificación disponible
+        iphone = dict(p.devices["iPhone 13"])
+        iphone.pop("default_browser_type", None)
+        telefono = {"isTv": False, "pip": True, "miniMode": "pip", "notifSupported": True}
+        for esc, nombre, horizontal in [("rango", "50-telefono-vertical", False), ("baja", "51-telefono-horizontal", True),
+                                        ("sindatos", "52-telefono-vertical-sin-datos", False)]:
+            c = dict(iphone)
+            if horizontal:
+                c["viewport"] = {"width": iphone["viewport"]["height"], "height": iphone["viewport"]["width"]}
+                c.pop("screen", None)
+            ctx, pg = pagina(nav, c, {"config": dict(DEMO, demoScenario=esc), "ui": ACEPTADO, "plat": telefono}, nombre)
+            pg.wait_for_timeout(300)
+            foto(pg, nombre)
+            ctx.close()
+        ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": telefono}, "menu-tel")
+        pg.wait_for_timeout(300)
+        pg.click("#btnMenu")
+        pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#itemNotif"), "teléfono: falta el interruptor de notificación")
+        verificar("Picture-in-Picture" in pg.inner_text("#miniSub"), "teléfono: el menú no indica PiP")
+        foto(pg, "53-telefono-menu", revisar=False)
+        ctx.close()
+        ctx, pg = pagina(nav, iphone, {}, "aviso-tel")
+        foto(pg, "54-telefono-primer-uso", revisar=False)
+        ctx.close()
+
+        # 7) Navegador sin puente: aviso "versión web próximamente"
+        ctx = nav.new_context(**TV)
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: errores_js.append(f"sin-puente: {e}"))
+        pg.goto(WEB)
+        pg.wait_for_timeout(400)
+        verificar(pg.is_visible("#dlgSinWeb"), "sin puente: falta el aviso de versión web próximamente")
+        foto(pg, "60-navegador-sin-app", revisar=False)
+        ctx.close()
+        nav.close()
+
+    errores = [e for e in errores_js if "manifest" not in e.lower()]
+    print()
+    for e in errores:
+        print("ERROR JS:", e)
+    for pr in problemas:
+        print("PROBLEMA:", pr)
+    print(f"\n{len(list(SALIDA.glob('*.png')))} capturas en {SALIDA}; {len(problemas)} problemas; {len(errores)} errores JS")
+    sys.exit(1 if problemas or errores else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+{"status":0,"data":{
+ "connection":{"patientId":"bbbb2222-0000-4000-8000-000000000002","firstName":"Ana","lastName":"Rojas",
+   "glucoseMeasurement":{"FactoryTimestamp":"ayer en la tarde","ValueInMgPerDl":150,"TrendArrow":9}},
+ "graphData":[]}}
