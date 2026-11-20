@@ -1,0 +1,48 @@
+# Desarrollo
+
+## Compatibilidad con equipos antiguos
+
+- **Android 5.0 o superior** (minSdk 21), en teléfonos, tablets y TV.
+- **Funciona aunque el WebView del equipo no esté actualizado**: la interfaz está hecha para el WebView de fábrica de Android 5.0 (Chromium 37), con JavaScript ES5 y CSS sin funciones modernas. Esto se comprueba en cada compilación (`android/verify.sh`).
+- Pensada para equipos lentos: sin desenfoques ni brillos, pocas sombras y sin animaciones continuas. Solo hay una consulta de datos por minuto y el reloj se actualiza una vez por minuto.
+- En Android 5.0–7.0 la app incluye las raíces de certificados ISRG (Let's Encrypt), que esos equipos no traen, para poder abrir sitios Nightscout modernos sin desactivar la validación HTTPS.
+
+## Compilar desde el código
+
+| Qué | Comando | Notas |
+|---|---|---|
+| APK | `GV_SIGNING_ENV=/ruta/privada/signing.env android/build.sh` | javac → dex → smali → apktool → firma con la llave privada (sin Gradle). La llave **no** está en el repositorio: se indica con `GV_KS`, `GV_KS_ALIAS` y `GV_KS_PASS` o con un archivo `signing.env` fuera del repo; sin ella el script se detiene (nunca firma con una llave debug) |
+| Verificar la APK | `android/verify.sh` | firma (huella del dueño, no la llave debug), manifiesto, permisos, PiP/TV, respaldos excluidos, receptores no exportados, sin `Log`, WAKE_LOCK solo si se usa, CSP, assets idénticos a `web/`, anotaciones del puente y compatibilidad con Chromium 37 (acorn ES5, revisión de APIs y doiuse; instala esas herramientas con npm la primera vez) |
+| Temas de color | `node web/tools/generar_temas.js` | genera `web/temas.css` (clases estáticas por estilo, modo, contraste, paleta y rango) con `web/logica.js`, la misma lógica que usa la interfaz |
+| Pruebas de temas | `node tests/temas/probar.js` | contraste de todas las combinaciones (AA; AAA con alto contraste), código de tema, unidades y modo automático |
+| Pruebas del cliente de datos | `android/tests/run.sh` | Java en el host contra respuestas JSON de ejemplo: lecturas, cifrado de credenciales, alertas y regresión de la revisión de seguridad (`reg*`) |
+| Pruebas de la interfaz | `python3 tests/ui/capturas.py` | Chrome headless + Playwright con un puente simulado; guarda capturas (incluye lectura inválida, intento de XSS con la CSP activa, aviso de `http://` y «Olvidar cuenta») |
+| Firmware ESP32 | `esp32/build.sh` | arduino-cli + núcleo ESP32 2.0.17; genera los dos `.bin` |
+| Pruebas del firmware | `esp32/tests/extraer_y_probar.sh` | funciones puras del firmware con g++ en el host: fechas, antigüedad, validaciones del portal, red local, Nightscout y flechas |
+
+La interfaz es **una sola**: `web/` es la fuente y `android/build.sh` la copia a `android/assets/`. Todo el acceso a datos pasa por `web/datos.js`.
+
+## Estructura
+
+```
+README.md
+android/   código Java propio (sin androidx ni frameworks), manifiesto, recursos, assets, build.sh, verify.sh, tests/
+web/       interfaz compartida (index.html, app.css, temas.css, logica.js, app.js, datos.js), tools/ + manifest e íconos
+esp32/     firmware completo, platformio.ini, README, build.sh, tests/ y bin/
+tests/ui/  pruebas visuales de la interfaz
+tests/compat/ revisión de compatibilidad del JS con Chromium 37
+tests/temas/  pruebas de contraste, código de tema, unidades y modo automático
+builds/    GlucoVista-2.3.0.apk
+```
+
+## iPhone (próximamente)
+
+La versión para navegador e iPhone (app web «Agregar a pantalla de inicio») está en preparación: necesita un servidor intermediario, porque el navegador no puede consultar LibreLinkUp directamente, y su tecnología todavía se está definiendo. La interfaz ya está lista para eso: todo el acceso a datos pasa por un único módulo (`web/datos.js`) con un espacio reservado para la implementación HTTP, con el mismo formato de datos que usa la app Android. Por ahora, si abres `web/index.html` en un navegador verás el aviso «Versión web: próximamente».
+
+## Apple TV
+
+**No soportado.** Requiere una app nativa compilada en un Mac con las herramientas de Apple, fuera del alcance de este proyecto.
+
+---
+[← Volver al README](../README.md) · [Índice de la documentación](README.md)
+

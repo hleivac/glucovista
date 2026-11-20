@@ -11,3 +11,6 @@ __pycache__/
 *.jks
 *.keystore
 signing.env
+
+# Carpeta local del dueño (no se versiona)
+docs/

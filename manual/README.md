@@ -1,0 +1,18 @@
+# Documentación de GlucoVista
+
+| Guía | Contenido |
+|---|---|
+| [Instalar en Android](instalacion-android.md) | Instalación en TV y teléfono, actualización y firma, control remoto, miniatura (PiP o ventana flotante), notificación y consumo de batería |
+| [Qué muestra y fuentes de datos](uso.md) | Pantalla principal, dato viejo, rangos y colores; LibreLinkUp, Nightscout y demo |
+| [Personalización](personalizacion.md) | Modo claro/oscuro, estilos Material You e iPhone, alto contraste, paletas, temas, tamaño y unidades |
+| [Alertas](alertas.md) | Tipos, sonidos, repetición, silenciar, horario de silencio y alertas con la pantalla apagada |
+| [ESP32](esp32.md) | Qué placa comprar, grabar el firmware desde el navegador y configurarla |
+| [Privacidad y seguridad](seguridad.md) | Cifrado de credenciales, respaldos, TLS, firma de la APK |
+| [Desarrollo](desarrollo.md) | Compatibilidad, compilar, pruebas, estructura del código y planes para iPhone |
+
+<p>
+  <img src="img/alerta.png" width="420" alt="Alerta activa">
+  <img src="img/claro.png" width="420" alt="Tema claro">
+</p>
+
+[← Volver al README](../README.md)
