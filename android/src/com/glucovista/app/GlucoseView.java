@@ -8,26 +8,26 @@ import android.graphics.Typeface;
 import android.view.View;
 
 /**
- * Recuadro pequeño de la ventana flotante: valor, flecha, antigüedad, colores de rango
- * y estado "sin datos recientes" (gris, número tachado).
+ * Ventana flotante en estilo Material 3: tarjeta de esquinas de 28 dp con el fondo tonal
+ * del rango (tono 30 del color del rango), valor y flecha en tono 90 y antigüedad en tono 80.
+ * Sin datos recientes: esquema neutro gris, valor atenuado con una barra de tachado redondeada.
  */
 public final class GlucoseView extends View {
     private Reading reading;
     private Settings settings = new Settings();
     private final float dp;
     private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint small = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+
 
     public GlucoseView(Context ctx) {
         super(ctx);
         dp = ctx.getResources().getDisplayMetrics().density;
-        big.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
-        small.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        border.setStyle(Paint.Style.STROKE);
-        border.setStrokeWidth(3 * dp);
+        big.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        small.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     }
 
     public void update(Reading r, Settings s) {
@@ -42,46 +42,41 @@ public final class GlucoseView extends View {
         int w = getWidth(), h = getHeight();
         int state = Ranges.stateOf(reading, settings, now);
         boolean fresh = state != Ranges.STALE;
-        int color = Ranges.COLORS[state];
+        int[] sc = GlucoseViewScheme.of(state);
 
-        rect.set(1.5f * dp, 1.5f * dp, w - 1.5f * dp, h - 1.5f * dp);
-        float rad = 16 * dp;
-        bg.setColor(fresh ? 0xF0070A12 : 0xF02B303B);
+        rect.set(0, 0, w, h);
+        float rad = 28 * dp;
+        bg.setColor(sc[0]);
         c.drawRoundRect(rect, rad, rad, bg);
-        border.setColor(color);
-        if (!fresh) border.setPathEffect(new android.graphics.DashPathEffect(new float[]{8 * dp, 6 * dp}, 0));
-        else border.setPathEffect(null);
-        c.drawRoundRect(rect, rad, rad, border);
 
         String val = reading != null && reading.mgdl != null ? String.valueOf(reading.mgdl) : "---";
-        float pad = 12 * dp;
-        float valSize = h * 0.52f;
+        float padX = 20 * dp;
+        float valSize = h * 0.50f;
         big.setTextSize(valSize);
-        big.setColor(fresh ? color : 0xFFB8BFCC);
+        big.setColor(sc[1]);
         float vw = big.measureText(val);
-        float baseY = h * 0.60f;
-        c.drawText(val, pad, baseY, big);
+        float baseY = h * 0.58f;
+        c.drawText(val, padX, baseY, big);
+        float mid = baseY - valSize * 0.36f;
         if (!fresh) {
-            Paint strike = new Paint(Paint.ANTI_ALIAS_FLAG);
-            strike.setColor(0xFFE6E9EF);
-            strike.setStrokeWidth(4 * dp);
-            float my = baseY - valSize * 0.36f;
-            c.drawLine(pad - 2 * dp, my, pad + vw + 2 * dp, my, strike);
-        }
-        if (fresh && reading.trend != null) {
-            float as = h * 0.40f;
-            Draw.trendArrow(c, pad + vw + 8 * dp + as / 2, baseY - valSize * 0.36f, as, reading.trend, color);
+            // Tachado M3: barra redondeada sobre el número atenuado.
+            bar.setColor(sc[2]);
+            float t = 5 * dp;
+            c.drawRoundRect(new RectF(padX - 4 * dp, mid - t / 2, padX + vw + 4 * dp, mid + t / 2), t / 2, t / 2, bar);
+        } else if (reading.trend != null) {
+            float as = h * 0.36f;
+            Draw.trendArrow(c, padX + vw + 10 * dp + as / 2, mid, as, reading.trend, sc[1]);  // 10 dp de aire con el número
         }
 
         Integer age = reading == null ? null : reading.ageMinutes(now);
         String line;
         if (reading == null || reading.mgdl == null) line = "Sin datos";
         else if (fresh) line = Ranges.SHORT[state] + " · " + Ranges.ageText(age);
-        else line = "SIN DATOS · " + (age == null ? "hora desconocida" : Ranges.ageText(age));
+        else line = "Sin datos · " + (age == null ? "hora desconocida" : Ranges.ageText(age));
         small.setTextSize(h * 0.17f);
-        small.setColor(fresh ? 0xFFE7ECF5 : 0xFFFFFFFF);
-        float maxW = w - 2 * pad;
+        small.setColor(sc[2]);
+        float maxW = w - 2 * padX;
         while (small.measureText(line) > maxW && small.getTextSize() > 8 * dp) small.setTextSize(small.getTextSize() - dp);
-        c.drawText(line, pad, h - pad * 0.95f, small);
+        c.drawText(line, padX, h - 16 * dp, small);
     }
 }

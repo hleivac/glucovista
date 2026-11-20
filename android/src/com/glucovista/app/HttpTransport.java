@@ -11,12 +11,21 @@ import java.util.Map;
 /** Transporte real con HttpURLConnection (HTTPS validado por el sistema). */
 public final class HttpTransport implements Transport {
     private static final int TIMEOUT_MS = 15000;
+    private final javax.net.ssl.SSLSocketFactory tls;
+
+    public HttpTransport() { this(null); }
+
+    /** tls: fábrica con raíces adicionales (Android antiguo) o null para la del sistema. */
+    public HttpTransport(javax.net.ssl.SSLSocketFactory tls) { this.tls = tls; }
     private static final int MAX_BODY = 4 * 1024 * 1024;
 
     @Override
     public Response send(String method, String url, Map<String, String> headers, String body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
+            if (tls != null && c instanceof javax.net.ssl.HttpsURLConnection) {
+                ((javax.net.ssl.HttpsURLConnection) c).setSSLSocketFactory(tls);
+            }
             c.setConnectTimeout(TIMEOUT_MS);
             c.setReadTimeout(TIMEOUT_MS);
             c.setRequestMethod(method);

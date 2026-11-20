@@ -26,6 +26,8 @@ public final class Settings {
     public int nightLevel = 60;
     public String demoScenario = "rango";
     public String timezone = "";
+    public boolean burnIn = true;        // protección contra pantalla quemada
+    public boolean openOnBoot = false;   // abrir GlucoVista al encender el equipo
 
     public static Settings load(KeyValue kv) {
         Settings s = new Settings();
@@ -47,6 +49,8 @@ public final class Settings {
         s.nightLevel = intOf(kv.get("nightLevel", null), 60);
         s.demoScenario = kv.get("demoScenario", "rango");
         s.timezone = kv.get("timezone", "");
+        s.burnIn = !"0".equals(kv.get("burnIn", "1"));
+        s.openOnBoot = "1".equals(kv.get("openOnBoot", "0"));
         return s;
     }
 
@@ -69,6 +73,8 @@ public final class Settings {
         kv.put("nightLevel", String.valueOf(nightLevel));
         kv.put("demoScenario", demoScenario);
         kv.put("timezone", timezone);
+        kv.put("burnIn", burnIn ? "1" : "0");
+        kv.put("openOnBoot", openOnBoot ? "1" : "0");
     }
 
     public Settings copy() {
@@ -78,6 +84,7 @@ public final class Settings {
         s.urgLow = urgLow; s.low = low; s.high = high; s.urgHigh = urgHigh; s.staleMin = staleMin;
         s.nightMode = nightMode; s.nightFrom = nightFrom; s.nightTo = nightTo; s.nightLevel = nightLevel;
         s.demoScenario = demoScenario; s.timezone = timezone;
+        s.burnIn = burnIn; s.openOnBoot = openOnBoot;
         return s;
     }
 
@@ -105,6 +112,8 @@ public final class Settings {
         m.put("nightLevel", nightLevel);
         m.put("demoScenario", demoScenario);
         m.put("timezone", timezone);
+        m.put("burnIn", burnIn);
+        m.put("openOnBoot", openOnBoot);
         return m;
     }
 
@@ -161,6 +170,8 @@ public final class Settings {
             if (SCENARIOS.contains(v)) s.demoScenario = v;
         }
         if (in.containsKey("timezone")) s.timezone = limit(trim(Json.str(in, "timezone")), 60);
+        if (in.containsKey("burnIn")) s.burnIn = Json.bool(in, "burnIn");
+        if (in.containsKey("openOnBoot")) s.openOnBoot = Json.bool(in, "openOnBoot");
         return s;
     }
 

@@ -23,20 +23,20 @@ TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.0.0"}
+ACEPTADO = {"avisoAceptado": "2.1.0"}
 
 problemas = []
 errores_js = []
 
 REVISAR = """() => {
-  const sel = ['#paciente','#fuente','#reloj','#btnMenu','.cifra','.sub','#regla','.linea-estado',
-               '#avisoViejo','#spark','#problema','#et1','#et2','#et3','#et4'];
+  const sel = ['#paciente','#reloj','#btnMenu','#hero','#rango','#edadChip','#fuente','#problema',
+               '.card-gauge','.card-spark'];
   const vis = [];
   for (const s of sel) {
     const e = document.querySelector(s);
     if (!e) continue;
     const st = getComputedStyle(e);
-    if (st.display === 'none' || st.visibility === 'hidden' || e.offsetParent === null && s !== '#regla') continue;
+    if (st.display === 'none' || st.visibility === 'hidden' || e.offsetParent === null) continue;
     const r = e.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     vis.push({s, e, r});
@@ -53,6 +53,26 @@ REVISAR = """() => {
     const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
     const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (x > 2 && y > 2) out.push('solapa: ' + a.s + ' con ' + b.s + ' (' + Math.round(x) + 'x' + Math.round(y) + ')');
+  }
+  // El número y la flecha deben caber en la tarjeta héroe, y la flecha no debe tocar el número.
+  const hero = document.getElementById('hero').getBoundingClientRect();
+  const cuerpoHero = ['lectura', 'sub', 'avisoViejo', 'edadCompacta'];
+  for (const id of cuerpoHero) {
+    const e = document.getElementById(id);
+    if (!e || e.offsetParent === null) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1) continue;
+    if (r.left < hero.left - 1 || r.right > hero.right + 1 || r.top < hero.top - 1 || r.bottom > hero.bottom + 1)
+      out.push('se sale de la tarjeta héroe: #' + id);
+  }
+  const f = document.querySelector('#flecha svg'), v = document.getElementById('valor');
+  if (f && f.getBoundingClientRect().width > 0) {
+    // ancho real de los dígitos (sin el espaciado final de la letra)
+    const rg = document.createRange(); rg.selectNodeContents(v);
+    const rv = rg.getBoundingClientRect(), rf = f.getBoundingClientRect();
+    const fs = parseFloat(getComputedStyle(document.getElementById('lectura')).fontSize);
+    const dibujo = rf.left + rf.width * 0.06;   // la flecha empieza en x=-44 del viewBox -50..50
+    if (dibujo - rv.right < fs * 0.06) out.push('la flecha queda muy cerca del número: ' + Math.round(dibujo - rv.right) + ' px');
   }
   return out;
 }"""
@@ -71,6 +91,7 @@ def pagina(nav, contexto, mock, nombre_ctx):
 
 
 def foto(pg, nombre, revisar=True):
+    pg.wait_for_timeout(400)   # deja terminar las animaciones de apertura (M3, 320 ms)
     if revisar:
         for p in pg.evaluate(REVISAR):
             problemas.append(f"{nombre}: {p}")
@@ -204,7 +225,7 @@ def main():
         foto(pg, "35-falta-permiso-ventana-flotante", revisar=False)
         pg.evaluate("while (GV.back()) {}")
         # Atenuación nocturna
-        pg.evaluate("""datos.guardarConfig({nightMode:'on', nightLevel:50}).then(r => {})""")
+        pg.evaluate("datos.guardarConfig({nightMode: 'on', nightLevel: 50})")
         ctx.close()
 
         # Guardar ajustes sin escribir la contraseña no la borra (contrato del puente)
@@ -227,6 +248,44 @@ def main():
         pg.wait_for_timeout(1600)
         verificar(pg.evaluate("getComputedStyle(document.getElementById('atenuar')).opacity") != "0", "brillo nocturno no atenúa")
         foto(pg, "36-brillo-nocturno")
+        ctx.close()
+
+        # Controles M3 con el control remoto: deslizador (izq/der cambia el valor) e interruptores
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO}, "controles")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="ajustes"]')
+        pg.wait_for_timeout(150)
+        pg.focus("#ajUB")
+        pg.keyboard.press("ArrowRight")
+        pg.keyboard.press("ArrowRight")
+        verificar(pg.input_value("#ajUB") == "57", f"deslizador con flechas: {pg.input_value('#ajUB')}")
+        verificar(pg.evaluate("document.activeElement.id") == "ajUB", "izquierda/derecha no deben sacar el foco del deslizador")
+        verificar(pg.inner_text("#vUB") == "57", "la etiqueta del deslizador no se actualizó")
+        verificar("Android 10" in pg.inner_text("#ajBootSub"), "falta explicar el permiso para abrir al encender")
+        pg.click("#ajBurn")
+        pg.click("#ajBoot")
+        verificar(pg.get_attribute("#ajBurn", "aria-checked") == "false", "el interruptor no cambia")
+        pg.click("#btnGuardar")
+        pg.wait_for_timeout(200)
+        c = pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig())")
+        verificar(c.get("burnIn") is False and c.get("openOnBoot") is True and c.get("urgLow") == 57,
+                  f"ajustes nuevos no se guardaron: {c.get('burnIn')}, {c.get('openOnBoot')}, {c.get('urgLow')}")
+        ctx.close()
+
+        # Protección contra pantalla quemada: el contenido se desplaza cada 3 minutos
+        ctx = nav.new_context(**TV)
+        pg = ctx.new_page()
+        pg.clock.install()
+        pg.add_init_script(script="window.__GV_MOCK = " + json.dumps({"config": dict(DEMO), "ui": ACEPTADO}) + ";")
+        pg.add_init_script(path=str(MOCK))
+        pg.goto(WEB)
+        pg.clock.run_for(1000)
+        antes = pg.evaluate("document.getElementById('vista').style.transform")
+        pg.clock.run_for(3 * 60 * 1000 + 2000)
+        despues = pg.evaluate("document.getElementById('vista').style.transform")
+        verificar(antes == "" and "translate" in despues, f"protección contra quemado: '{antes}' -> '{despues}'")
         ctx.close()
 
         # 5) Vista compacta (ventana 16:9 pequeña, como PiP)

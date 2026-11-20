@@ -7,13 +7,13 @@ cd "$(dirname "$0")"
 HERE=$(pwd)
 TOOLS=${TOOLS:-/home/claude/tools}
 OUT=${OUT:-$HERE/../builds}
-VERSION=2.0.0
+VERSION=2.1.0
 WORK=$(mktemp -d /tmp/gv-apk.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 
 echo "== 1. Interfaz: sincronizar assets/ desde ../web (misma fuente)"
 mkdir -p assets
-for f in index.html app.css app.js datos.js icon.svg; do cp "../web/$f" "assets/$f"; done
+for f in index.html app.css temas.css app.js datos.js icon.svg; do cp "../web/$f" "assets/$f"; done
 
 echo "== 2. Pruebas del núcleo de datos en el host"
 ./tests/run.sh | tail -1
@@ -47,12 +47,12 @@ usesFramework:
   ids:
   - 1
 sdkInfo:
-  minSdkVersion: 22
+  minSdkVersion: 21
   targetSdkVersion: 34
 packageInfo:
   forcedPackageId: 127
 versionInfo:
-  versionCode: 20
+  versionCode: 21
   versionName: $VERSION
 resourcesAreCompressed: false
 doNotCompress:

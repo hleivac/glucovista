@@ -70,7 +70,8 @@ public class CoreTest {
         TimeZone.setDefault(TimeZone.getTimeZone("America/Santiago"));
         String[] names = {"json", "trends", "times", "values", "lluRedirect", "lluMinVersion", "lluStatus4", "lluBadLogin",
                 "lluNoPatients", "lluSessionReuse", "lluReauth", "lluLoop", "lluBadTime", "nightscout", "nsNoDate",
-                "staleRules", "cache", "concurrent", "transientError", "settingsMask", "ranges", "demo", "contract"};
+                "staleRules", "cache", "concurrent", "transientError", "settingsMask", "ranges", "demo", "contract",
+                "miniPolicy", "startPolicy", "tonal", "settingsNew"};
         for (String n : names) {
             int before = failed;
             try {
@@ -473,5 +474,74 @@ public class CoreTest {
         eq(Boolean.TRUE, m.get("demo"), "demo marcado");
         Map<String, Object> p = Json.obj(Json.arr(m, "history").get(0));
         check(p.containsKey("t") && p.containsKey("v"), "historial {t,v}");
+    }
+
+    static void miniPolicy() {
+        // {esTV, API, tieneFunción, esperado}
+        Object[][] casos = {
+                {true, 34, true, "pip"},          // TV Android 14 con PiP -> PiP nativo
+                {true, 35, true, "pip"},
+                {true, 34, false, "overlay"},     // TV 14 sin la función -> ventana flotante
+                {true, 33, true, "overlay"},      // TV Android 13 que declara PiP -> ventana flotante
+                {true, 30, true, "overlay"},      // TCL Android TV 11
+                {true, 30, false, "overlay"},
+                {true, 26, true, "overlay"},
+                {true, 22, false, "overlay"},
+                {false, 26, true, "pip"},         // teléfono Android 8 con PiP
+                {false, 34, true, "pip"},
+                {false, 29, false, "overlay"},    // teléfono sin la función
+                {false, 25, true, "overlay"},     // Android 7.1: PiP de teléfono no existe -> flotante
+                {false, 24, false, "overlay"},    // Android 7
+                {false, 23, false, "overlay"},    // Android 6
+                {false, 22, false, "overlay"},    // Android 5.1
+                {false, 21, false, "overlay"},    // Android 5.0
+        };
+        for (Object[] c : casos) {
+            String m = MiniPolicy.mode((Boolean) c[0], (Integer) c[1], (Boolean) c[2], true);
+            eq(c[3], m, (((Boolean) c[0]) ? "TV" : "teléfono") + " API " + c[1] + (((Boolean) c[2]) ? " con" : " sin") + " PiP");
+        }
+        eq("overlay-permiso", MiniPolicy.mode(true, 30, true, false), "TV 11 sin permiso de superposición");
+        eq("pip", MiniPolicy.mode(true, 34, true, false), "PiP no necesita el permiso");
+        eq("overlay-permiso", MiniPolicy.mode(false, 23, false, false), "teléfono 6 sin permiso");
+        check(MiniPolicy.reason(true, 30, true).contains("Android 13 o anterior"), "motivo TV <= 13");
+        check(MiniPolicy.reason(false, 26, true).contains("Picture-in-Picture"), "motivo PiP");
+    }
+
+    static void startPolicy() {
+        check(!StartPolicy.canOpenOnBoot(false, 21, true), "apagado por defecto");
+        check(StartPolicy.canOpenOnBoot(true, 21, false), "Android 5 abre sin permiso");
+        check(StartPolicy.canOpenOnBoot(true, 28, false), "Android 9 abre sin permiso");
+        check(!StartPolicy.canOpenOnBoot(true, 29, false), "Android 10 sin permiso no puede");
+        check(StartPolicy.canOpenOnBoot(true, 30, true), "Android 11 con permiso sí");
+    }
+
+    static void tonal() throws Exception {
+        List<Object> casos = Json.arr(Json.parse(fx("tonos.json")));
+        check(casos != null && casos.size() >= 15, "archivo de control de tonos");
+        for (Object o : casos) {
+            Map<String, Object> c = Json.obj(o);
+            int seed = (int) Long.parseLong(Json.str(c, "semilla").substring(1), 16) | 0xFF000000;
+            int t = Json.num(c, "tono").intValue();
+            int got = Tonal.tone(seed, t, Json.num(c, "croma"));
+            String hex = String.format("#%06X", got & 0xFFFFFF);
+            eq(Json.str(c, "esperado"), hex, "tono " + t + " de " + Json.str(c, "semilla") + " igual que la web");
+        }
+        for (int st = 0; st <= Ranges.STALE; st++) {
+            int[] sc = GlucoseViewScheme.of(st);
+            check(Tonal.contrast(sc[1], sc[0]) >= (st == Ranges.STALE ? 4.5 : 7.0), "ventana flotante: valor sobre fondo (AAA; AA si es dato viejo), estado " + st + " (" + Tonal.contrast(sc[1], sc[0]) + ")");
+            check(Tonal.contrast(sc[2], sc[0]) >= 4.5, "ventana flotante: texto AA, estado " + st);
+        }
+    }
+
+    static void settingsNew() throws Exception {
+        Settings s = new Settings();
+        check(s.burnIn, "protección contra quemado activada por defecto");
+        check(!s.openOnBoot, "abrir al encender apagado por defecto");
+        Settings m = s.merged(Json.obj(Json.parse("{\"burnIn\":false,\"openOnBoot\":true}")));
+        KeyValue kv = new KeyValue.Memory();
+        m.save(kv);
+        Settings l = Settings.load(kv);
+        check(!l.burnIn && l.openOnBoot, "guardar/cargar opciones nuevas");
+        eq(Boolean.FALSE, l.toPublicMap().get("burnIn"), "contrato expone burnIn");
     }
 }

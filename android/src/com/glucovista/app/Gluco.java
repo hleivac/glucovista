@@ -15,7 +15,7 @@ import android.os.Build;
 public final class Gluco {
     private Gluco() {}
 
-    public static final String VERSION = "2.0.0";
+    public static final String VERSION = "2.1.0";
     public static final String PREFS_CONFIG = "glucovista_config";
     public static final String PREFS_SESSION = "glucovista_session";
     public static final String PREFS_STATE = "glucovista_estado";
@@ -25,7 +25,11 @@ public final class Gluco {
     private static DataClient client;
 
     public static synchronized DataClient client(Context ctx) {
-        if (client == null) client = new DataClient(new HttpTransport(), new Prefs(ctx, PREFS_SESSION), null);
+        if (client == null) {
+            // Android < 7.1 no conoce las raíces ISRG: se agregan sin relajar la validación.
+            javax.net.ssl.SSLSocketFactory tls = Build.VERSION.SDK_INT < 25 ? ExtraRoots.build(ctx.getApplicationContext()) : null;
+            client = new DataClient(new HttpTransport(tls), new Prefs(ctx, PREFS_SESSION), null);
+        }
         return client;
     }
 
@@ -44,9 +48,15 @@ public final class Gluco {
                 || pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION);
     }
 
-    public static boolean hasPip(Context ctx) {
+    /** El equipo declara la función Picture-in-Picture. */
+    public static boolean hasPipFeature(Context ctx) {
         return Build.VERSION.SDK_INT >= 26
                 && ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    /** ¿Usar el PiP del sistema? (ver MiniPolicy: en TV solo con Android 14+). */
+    public static boolean usePip(Context ctx) {
+        return MiniPolicy.usePip(isTv(ctx), Build.VERSION.SDK_INT, hasPipFeature(ctx));
     }
 
     public static boolean canOverlay(Context ctx) {
@@ -56,8 +66,7 @@ public final class Gluco {
 
     /** "pip", "overlay" o "overlay-permiso" (ventana flotante, pero falta el permiso). */
     public static String miniMode(Context ctx) {
-        if (hasPip(ctx)) return "pip";
-        return canOverlay(ctx) ? "overlay" : "overlay-permiso";
+        return MiniPolicy.mode(isTv(ctx), Build.VERSION.SDK_INT, hasPipFeature(ctx), canOverlay(ctx));
     }
 
     public static void ensureChannels(Context ctx) {

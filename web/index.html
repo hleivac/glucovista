@@ -2,9 +2,8 @@
 <html lang="es-CL">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#070A12">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0F1412">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,239 +14,236 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="temas.css">
 </head>
-<body data-estado="cargando">
+<body class="t-viejo" data-estado="cargando">
+
+<!-- Íconos (dibujos propios, estilo de trazo redondeado) -->
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-graf" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="12" y="11" width="6.5" height="5.5" rx="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-notif" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-demo" viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5.5-10V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-actualizar" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h10M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pantalla" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 20h6M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-encender" viewBox="0 0 24 24"><path d="M12 3v8M7 6.3a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
 
 <!-- ===================== Pantalla principal ===================== -->
-<main id="vista" class="vista" aria-live="polite">
-  <header class="barra">
+<div id="vista" class="vista">
+  <header class="appbar">
     <div class="paciente" id="paciente">GlucoVista</div>
-    <div class="chips">
-      <span class="chip-fuente" id="fuente"></span>
-    </div>
-    <div class="derecha">
+    <div class="appbar-der">
       <span class="reloj" id="reloj">--:--</span>
-      <button class="btn-menu" id="btnMenu" type="button" aria-label="Abrir menú">
-        <span class="hamb" aria-hidden="true"><i></i><i></i><i></i></span><span class="txt">Menú</span>
-      </button>
+      <button class="icon-btn" id="btnMenu" type="button" aria-label="Abrir menú"><svg class="ico"><use xlink:href="#i-menu"/></svg></button>
     </div>
   </header>
 
-  <section class="centro">
-    <div class="lectura">
-      <div class="cifra">
-        <span class="valor" id="valor">---</span>
-        <span class="flecha" id="flecha" aria-hidden="true"></span>
+  <div class="contenido">
+    <div class="col-principal">
+      <section class="hero" id="hero" aria-live="polite">
+        <div class="lectura" id="lectura">
+          <span class="valor-caja"><span class="valor" id="valor">---</span><i class="tachado" aria-hidden="true"></i></span>
+          <span class="flecha" id="flecha" aria-hidden="true"></span>
+        </div>
+        <div class="sub" id="sub"><span class="unidad">mg/dL</span><span class="tend" id="tendTxt"></span></div>
+        <div class="edad-compacta" id="edadCompacta"></div>
+        <div class="viejo-banner" id="avisoViejo" role="alert"><strong id="avisoViejoTit">Sin datos recientes</strong><span id="avisoViejoTxt"></span></div>
+      </section>
+      <div class="chips" id="chips">
+        <span class="chip chip-rango" id="rango"></span>
+        <span class="chip chip-tonal" id="edadChip"><svg class="ico-chip"><use xlink:href="#i-reloj"/></svg><span id="edad"></span></span>
+        <span class="chip chip-outline" id="fuente"></span>
+        <span class="chip chip-outline" id="problema" hidden><svg class="ico-chip"><use xlink:href="#i-alerta"/></svg><span id="problemaTxt"></span></span>
       </div>
-      <div class="sub">
-        <span class="unidad">mg/dL</span>
-        <span class="tend" id="tendTxt"></span>
-      </div>
     </div>
-    <div class="regla" id="regla" aria-hidden="true">
-      <div class="tramos">
-        <i class="t-ub"></i><i class="t-b"></i><i class="t-ok"></i><i class="t-a"></i><i class="t-ua"></i>
-      </div>
-      <b class="marca" id="marca"></b>
-      <span class="et et-1" id="et1">55</span><span class="et et-2" id="et2">70</span>
-      <span class="et et-3" id="et3">180</span><span class="et et-4" id="et4">250</span>
-    </div>
-  </section>
-
-  <section class="pie">
-    <div class="linea-estado">
-      <span class="pill" id="rango">Cargando…</span>
-      <span class="edad" id="edad"></span>
-    </div>
-    <div class="viejo" id="avisoViejo" role="alert">
-      <strong>SIN DATOS RECIENTES</strong>
-      <span id="avisoViejoTxt"></span>
-    </div>
-    <svg class="spark" id="spark" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div class="problema" id="problema" hidden></div>
-  </section>
-</main>
+    <aside class="lado" id="lado">
+      <section class="card card-gauge"><div class="card-tit">Rango</div><div class="gauge" id="gauge"></div></section>
+      <section class="card card-spark"><div class="card-tit">Últimas 3 horas</div><div class="spark" id="spark"></div></section>
+    </aside>
+  </div>
+</div>
 
 <div class="atenuar" id="atenuar" aria-hidden="true"></div>
 
-<!-- ===================== Capas / diálogos ===================== -->
+<!-- ===================== Diálogos (hojas inferiores en vertical) ===================== -->
 <div class="capa" id="capa" hidden>
 
-  <!-- Primer uso: aviso -->
-  <section class="dialogo" id="dlgAviso" role="dialog" aria-modal="true" aria-labelledby="tAviso" hidden>
+  <section class="dialogo" id="dlgAviso" role="dialog" aria-labelledby="tAviso" hidden>
+    <i class="asa"></i>
     <div class="logo-fila"><img src="icon.svg" alt="" class="logo"><span class="marca-txt">GlucoVista</span></div>
-    <h1 id="tAviso">Antes de empezar</h1>
+    <h1 class="headline" id="tAviso">Antes de empezar</h1>
     <div class="texto-legal">
       <p><strong>GlucoVista es una herramienta secundaria de visualización, solo informativa.</strong></p>
       <p><strong>No es un dispositivo médico.</strong> No tomes decisiones de tratamiento ni de dosis con ella: confirma siempre con el sensor, el lector o la app oficial.</p>
-      <p>Los datos pueden llegar tarde, incompletos o no llegar. Si la lectura tiene más minutos de los configurados, la pantalla lo indica como <em>sin datos recientes</em>.</p>
-      <p>Es un proyecto personal y gratuito: sin publicidad ni analítica. La app solo se conecta al servidor de datos que tú configures.</p>
+      <p class="tenue">Los datos pueden llegar tarde, incompletos o no llegar. Si la lectura tiene más minutos de los configurados, la pantalla lo indica como «sin datos recientes». Proyecto personal y gratuito, sin publicidad ni analítica: solo se conecta al servidor de datos que configures.</p>
     </div>
     <div class="acciones">
-      <button class="btn primario" id="btnAceptar" type="button">Entiendo y acepto</button>
-      <button class="btn" id="btnAvisoSalir" type="button" hidden>Salir</button>
+      <button class="btn btn-text" id="btnAvisoSalir" type="button" hidden>Salir</button>
+      <button class="btn btn-filled" id="btnAceptar" type="button">Entiendo y acepto</button>
     </div>
   </section>
 
-  <!-- Primer uso: asistente -->
-  <section class="dialogo" id="dlgAsistente" role="dialog" aria-modal="true" aria-labelledby="tAsis" hidden>
-    <div class="pasos" aria-hidden="true"><i class="on"></i><i id="paso2"></i><i id="paso3"></i></div>
+  <section class="dialogo" id="dlgAsistente" role="dialog" aria-labelledby="tAsis" hidden>
+    <i class="asa"></i>
+    <div class="pasos" aria-hidden="true"><i class="paso on"></i><i class="paso" id="paso2"></i><i class="paso" id="paso3"></i></div>
     <div id="asisFuente">
-      <h1 id="tAsis">¿De dónde vienen los datos?</h1>
+      <h1 class="headline" id="tAsis">¿De dónde vienen los datos?</h1>
       <p class="tenue">Puedes cambiarlo después en Ajustes.</p>
       <div class="tarjetas">
-        <button class="tarjeta" type="button" data-fuente="llu">
-          <span class="t-tit">LibreLinkUp</span>
-          <span class="t-desc">FreeStyle Libre. Usa una cuenta de <b>seguidor</b> (correo y contraseña).</span>
-        </button>
-        <button class="tarjeta" type="button" data-fuente="ns">
-          <span class="t-tit">Nightscout</span>
-          <span class="t-desc">Tu sitio Nightscout (dirección y token de lectura opcional).</span>
-        </button>
-        <button class="tarjeta demo" type="button" data-fuente="demo">
-          <span class="t-tit">Probar con DEMO</span>
-          <span class="t-desc">Datos simulados, sin cuenta. Para conocer la pantalla.</span>
-        </button>
+        <button class="tarjeta" type="button" data-fuente="llu"><svg class="tarjeta-ico"><use xlink:href="#i-sensor"/></svg><span class="t-tit">LibreLinkUp</span><span class="supporting">FreeStyle Libre, con una cuenta de <b>seguidor</b>.</span></button>
+        <button class="tarjeta" type="button" data-fuente="ns"><svg class="tarjeta-ico"><use xlink:href="#i-nube"/></svg><span class="t-tit">Nightscout</span><span class="supporting">Tu sitio Nightscout y su token de lectura.</span></button>
+        <button class="tarjeta" type="button" data-fuente="demo"><svg class="tarjeta-ico"><use xlink:href="#i-demo"/></svg><span class="t-tit">Probar con DEMO</span><span class="supporting">Datos simulados, sin cuenta.</span></button>
       </div>
     </div>
     <div id="asisDatos" hidden>
-      <h1 id="tAsisDatos">Conectar</h1>
+      <h1 class="headline" id="tAsisDatos">Conectar</h1>
       <div class="campos" id="asisCampos"></div>
       <div class="resultado" id="asisResultado" hidden></div>
       <div class="acciones">
-        <button class="btn primario" id="btnConectar" type="button">Conectar</button>
-        <button class="btn" id="btnAsisAtras" type="button">Atrás</button>
+        <button class="btn btn-text" id="btnAsisAtras" type="button">Atrás</button>
+        <button class="btn btn-filled" id="btnConectar" type="button">Probar y conectar</button>
       </div>
     </div>
   </section>
 
-  <!-- Menú -->
-  <section class="dialogo menu" id="dlgMenu" role="dialog" aria-modal="true" aria-labelledby="tMenu" hidden>
-    <h1 id="tMenu">Menú</h1>
-    <div class="items" id="menuItems">
-      <button class="item" type="button" data-accion="grafico"><span class="i-tit">Gráfico</span><span class="i-sub">Últimas horas y estadísticas</span></button>
-      <button class="item" type="button" data-accion="ajustes"><span class="i-tit">Ajustes</span><span class="i-sub">Fuente, rangos, brillo nocturno</span></button>
-      <button class="item" type="button" data-accion="mini" id="itemMini"><span class="i-tit">Modo miniatura</span><span class="i-sub" id="miniSub"></span></button>
-      <button class="item" type="button" data-accion="notif" id="itemNotif"><span class="i-tit">Notificación con la glucosa</span><span class="i-sub" id="notifSub"></span></button>
-      <button class="item" type="button" data-accion="escenario" id="itemEscenario"><span class="i-tit">Escenario DEMO</span><span class="i-sub" id="escSub"></span></button>
-      <button class="item" type="button" data-accion="actualizar"><span class="i-tit">Actualizar ahora</span><span class="i-sub" id="actSub">Pedir una lectura nueva</span></button>
-      <button class="item" type="button" data-accion="acerca"><span class="i-tit">Acerca de</span><span class="i-sub">Versión y aviso legal</span></button>
-      <button class="item peligro" type="button" data-accion="salir" id="itemSalir"><span class="i-tit">Salir de GlucoVista</span><span class="i-sub">Cierra la app, la ventana flotante y la miniatura</span></button>
+  <section class="dialogo dlg-menu" id="dlgMenu" role="dialog" aria-labelledby="tMenu" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tMenu">Menú</h1>
+    <div class="lista lista-2" id="menuItems">
+      <button class="item" type="button" data-accion="grafico"><svg class="item-ico"><use xlink:href="#i-graf"/></svg><span class="item-txt"><span class="item-tit">Gráfico</span><span class="supporting">Últimas horas y estadísticas</span></span></button>
+      <button class="item" type="button" data-accion="ajustes"><svg class="item-ico"><use xlink:href="#i-ajustes"/></svg><span class="item-txt"><span class="item-tit">Ajustes</span><span class="supporting">Fuente, rangos, pantalla</span></span></button>
+      <button class="item" type="button" data-accion="mini" id="itemMini"><svg class="item-ico"><use xlink:href="#i-mini"/></svg><span class="item-txt"><span class="item-tit">Modo miniatura</span><span class="supporting" id="miniSub"></span></span></button>
+      <button class="item" type="button" data-accion="notif" id="itemNotif" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-notif"/></svg><span class="item-txt"><span class="item-tit">Glucosa en la barra</span><span class="supporting" id="notifSub"></span></span><span class="sw" id="swNotif"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+      <button class="item" type="button" data-accion="escenario" id="itemEscenario"><svg class="item-ico"><use xlink:href="#i-demo"/></svg><span class="item-txt"><span class="item-tit">Escenario DEMO</span><span class="supporting" id="escSub"></span></span></button>
+      <button class="item" type="button" data-accion="actualizar"><svg class="item-ico"><use xlink:href="#i-actualizar"/></svg><span class="item-txt"><span class="item-tit">Actualizar ahora</span><span class="supporting" id="actSub">Pedir una lectura nueva</span></span></button>
+      <button class="item" type="button" data-accion="acerca"><svg class="item-ico"><use xlink:href="#i-info"/></svg><span class="item-txt"><span class="item-tit">Acerca de</span><span class="supporting">Versión y aviso legal</span></span></button>
+      <button class="item" type="button" data-accion="salir" id="itemSalir"><svg class="item-ico"><use xlink:href="#i-salir"/></svg><span class="item-txt"><span class="item-tit">Salir de GlucoVista</span><span class="supporting">Cierra la app, la ventana flotante y la miniatura</span></span></button>
     </div>
-    <div class="acciones"><button class="btn" type="button" data-cerrar>Volver</button></div>
+    <div class="acciones"><button class="btn btn-text" type="button" data-cerrar>Cerrar</button></div>
   </section>
 
-  <!-- Escenario demo -->
-  <section class="dialogo" id="dlgEscenario" role="dialog" aria-modal="true" aria-labelledby="tEsc" hidden>
-    <h1 id="tEsc">Escenario DEMO</h1>
-    <div class="items cols3" id="escItems"></div>
-    <div class="acciones"><button class="btn" type="button" data-cerrar>Volver</button></div>
+  <section class="dialogo" id="dlgEscenario" role="dialog" aria-labelledby="tEsc" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tEsc">Escenario DEMO</h1>
+    <div class="lista lista-2" id="escItems"></div>
+    <div class="acciones"><button class="btn btn-text" type="button" data-cerrar>Cerrar</button></div>
   </section>
 
-  <!-- Ajustes -->
-  <section class="dialogo ancho" id="dlgAjustes" role="dialog" aria-modal="true" aria-labelledby="tAjustes" hidden>
-    <h1 id="tAjustes">Ajustes</h1>
-    <div class="form" id="formAjustes">
-      <fieldset>
-        <legend>Fuente de datos</legend>
-        <div class="segmentos" id="segFuente">
-          <button type="button" class="seg" data-fuente="llu">LibreLinkUp</button>
-          <button type="button" class="seg" data-fuente="ns">Nightscout</button>
-          <button type="button" class="seg" data-fuente="demo">DEMO</button>
+  <section class="dialogo ancho" id="dlgAjustes" role="dialog" aria-labelledby="tAjustes" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tAjustes">Ajustes</h1>
+    <div class="seccion">
+      <div class="seccion-tit">Fuente de datos</div>
+      <div class="segmentado" id="segFuente">
+        <button type="button" class="seg" data-fuente="llu"><svg class="seg-check"><use xlink:href="#i-check"/></svg>LibreLinkUp</button>
+        <button type="button" class="seg" data-fuente="ns"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Nightscout</button>
+        <button type="button" class="seg" data-fuente="demo"><svg class="seg-check"><use xlink:href="#i-check"/></svg>DEMO</button>
+      </div>
+      <div class="campos" id="ajCampos"></div>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Pantalla</div>
+      <div class="campos">
+        <label class="campo"><span class="campo-et">Nombre a mostrar</span><input id="ajNombre" type="text" maxlength="30" placeholder="Nombre del paciente (opcional)" autocomplete="off"></label>
+      </div>
+      <div class="desl"><div class="desl-cab"><span>Considerar el dato viejo después de</span><span class="desl-valor" id="vViejo"></span></div><input type="range" class="deslizador" id="ajViejo" min="1" max="60" step="1" data-sufijo=" min"></div>
+      <button class="item item-sw" type="button" id="ajBurn" role="switch" aria-checked="true"><svg class="item-ico"><use xlink:href="#i-pantalla"/></svg><span class="item-txt"><span class="item-tit">Protección contra pantalla quemada</span><span class="supporting">Mueve el contenido unos píxeles cada pocos minutos</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+      <button class="item item-sw" type="button" id="ajBoot" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Abrir GlucoVista al encender el equipo</span><span class="supporting" id="ajBootSub"></span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Rangos (mg/dL)</div>
+      <div class="fila-2">
+        <div class="desl"><div class="desl-cab"><span><i class="pt fondo-ub"></i>Urgente baja ≤</span><span class="desl-valor" id="vUB"></span></div><input type="range" class="deslizador" id="ajUB" min="40" max="90" step="1"></div>
+        <div class="desl"><div class="desl-cab"><span><i class="pt fondo-b"></i>Baja &lt;</span><span class="desl-valor" id="vB"></span></div><input type="range" class="deslizador" id="ajB" min="55" max="120" step="1"></div>
+        <div class="desl"><div class="desl-cab"><span><i class="pt fondo-a"></i>Alta &gt;</span><span class="desl-valor" id="vA"></span></div><input type="range" class="deslizador" id="ajA" min="120" max="300" step="5"></div>
+        <div class="desl"><div class="desl-cab"><span><i class="pt fondo-ua"></i>Urgente alta ≥</span><span class="desl-valor" id="vUA"></span></div><input type="range" class="deslizador" id="ajUA" min="160" max="400" step="5"></div>
+      </div>
+    </div>
+    <div class="seccion">
+      <div class="seccion-tit">Brillo nocturno</div>
+      <button class="item item-sw" type="button" id="ajNocheSw" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-luna"/></svg><span class="item-txt"><span class="item-tit">Atenuar la pantalla</span><span class="supporting">Para que no moleste de noche</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+      <div id="ajNocheOpc">
+        <div class="segmentado" id="segNoche">
+          <button type="button" class="seg" data-noche="auto"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Por horario</button>
+          <button type="button" class="seg" data-noche="on"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Siempre</button>
         </div>
-        <div class="campos" id="ajCampos"></div>
-      </fieldset>
-      <fieldset>
-        <legend>Pantalla</legend>
-        <div class="grid2">
-          <label>Nombre a mostrar<input id="ajNombre" type="text" maxlength="30" placeholder="Nombre del paciente (opcional)" autocomplete="off"></label>
-          <label>Minutos para considerar el dato viejo<input id="ajViejo" type="number" min="1" max="60" inputmode="numeric"></label>
+        <div class="fila-2" id="ajHorario">
+          <label class="campo"><span class="campo-et">Desde</span><select id="ajDesde"></select></label>
+          <label class="campo"><span class="campo-et">Hasta</span><select id="ajHasta"></select></label>
         </div>
-      </fieldset>
-      <fieldset>
-        <legend>Rangos (mg/dL)</legend>
-        <div class="grid4">
-          <label><span><span class="pt c-ub"></span>Urgente baja ≤</span><input id="ajUB" type="number" min="30" max="150" inputmode="numeric"></label>
-          <label><span><span class="pt c-b"></span>Baja &lt;</span><input id="ajB" type="number" min="40" max="200" inputmode="numeric"></label>
-          <label><span><span class="pt c-a"></span>Alta &gt;</span><input id="ajA" type="number" min="100" max="400" inputmode="numeric"></label>
-          <label><span><span class="pt c-ua"></span>Urgente alta ≥</span><input id="ajUA" type="number" min="120" max="500" inputmode="numeric"></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Brillo nocturno</legend>
-        <div class="grid4">
-          <label>Atenuar<select id="ajNoche">
-            <option value="off">Nunca</option><option value="auto">Por horario</option><option value="on">Siempre</option>
-          </select></label>
-          <label>Desde<select id="ajDesde"></select></label>
-          <label>Hasta<select id="ajHasta"></select></label>
-          <label>Intensidad<select id="ajNivel">
-            <option value="30">Suave (30 %)</option><option value="50">Media (50 %)</option>
-            <option value="65">Fuerte (65 %)</option><option value="80">Muy fuerte (80 %)</option>
-          </select></label>
-        </div>
-      </fieldset>
-      <div class="resultado" id="ajResultado" hidden></div>
-      <fieldset class="legal">
-        <legend>Aviso</legend>
-        <p>Herramienta secundaria de visualización, solo informativa. <strong>No es un dispositivo médico</strong>: no tomes decisiones de tratamiento ni de dosis con ella.</p>
-      </fieldset>
+        <div class="desl"><div class="desl-cab"><span>Intensidad</span><span class="desl-valor" id="vNivel"></span></div><input type="range" class="deslizador" id="ajNivel" min="10" max="90" step="5" data-sufijo=" %"></div>
+      </div>
+    </div>
+    <div class="resultado" id="ajResultado" hidden></div>
+    <div class="seccion legal">
+      <div class="seccion-tit">Aviso</div>
+      <p class="tenue">Herramienta secundaria de visualización, solo informativa. <strong>No es un dispositivo médico</strong>: no tomes decisiones de tratamiento ni de dosis con ella.</p>
     </div>
     <div class="acciones">
-      <button class="btn primario" id="btnGuardar" type="button">Guardar</button>
-      <button class="btn" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-text" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-filled" id="btnGuardar" type="button">Guardar</button>
     </div>
   </section>
 
-  <!-- Gráfico -->
-  <section class="dialogo ancho" id="dlgGrafico" role="dialog" aria-modal="true" aria-labelledby="tGraf" hidden>
+  <section class="dialogo ancho" id="dlgGrafico" role="dialog" aria-labelledby="tGraf" hidden>
+    <i class="asa"></i>
     <div class="graf-cab">
-      <h1 id="tGraf">Últimas horas</h1>
-      <div class="segmentos" id="segHoras">
-        <button type="button" class="seg" data-horas="3">3 h</button>
-        <button type="button" class="seg" data-horas="6">6 h</button>
-        <button type="button" class="seg" data-horas="12">12 h</button>
+      <h1 class="headline" id="tGraf">Últimas horas</h1>
+      <div class="segmentado" id="segHoras">
+        <button type="button" class="seg" data-horas="3"><svg class="seg-check"><use xlink:href="#i-check"/></svg>3 h</button>
+        <button type="button" class="seg" data-horas="6"><svg class="seg-check"><use xlink:href="#i-check"/></svg>6 h</button>
+        <button type="button" class="seg" data-horas="12"><svg class="seg-check"><use xlink:href="#i-check"/></svg>12 h</button>
       </div>
     </div>
-    <svg class="grafico" id="grafico" viewBox="0 0 1000 420" role="img" aria-label="Gráfico de glucosa"></svg>
+    <div class="grafico" id="grafico"></div>
     <div class="stats" id="stats"></div>
-    <div class="acciones"><button class="btn" type="button" data-cerrar>Volver</button></div>
+    <div class="acciones"><button class="btn btn-text" type="button" data-cerrar>Cerrar</button></div>
   </section>
 
-  <!-- Acerca de -->
-  <section class="dialogo" id="dlgAcerca" role="dialog" aria-modal="true" aria-labelledby="tAcerca" hidden>
+  <section class="dialogo" id="dlgAcerca" role="dialog" aria-labelledby="tAcerca" hidden>
+    <i class="asa"></i>
     <div class="logo-fila"><img src="icon.svg" alt="" class="logo"><span class="marca-txt">GlucoVista <small id="version"></small></span></div>
-    <h1 id="tAcerca" class="oculto">Acerca de</h1>
+    <h1 class="headline oculto" id="tAcerca">Acerca de</h1>
     <div class="texto-legal">
-      <p>Pantalla de glucosa para la casa: muestra la última lectura de un sensor continuo (LibreLinkUp o Nightscout) en grande, para verla desde lejos.</p>
+      <p>Pantalla de glucosa para la casa: muestra la última lectura de un sensor continuo (LibreLinkUp o Nightscout) en grande, para verla desde lejos. Pensada para reutilizar teléfonos y TV antiguos.</p>
       <p><strong>Herramienta secundaria de visualización. No es un dispositivo médico.</strong> No tomes decisiones de tratamiento ni de dosis con ella.</p>
-      <p>Proyecto personal y gratuito. Sin publicidad ni analítica: solo se conecta al servidor de datos que configures.</p>
+      <p class="tenue">Proyecto personal y gratuito. Sin publicidad ni analítica: solo se conecta al servidor de datos que configures.</p>
     </div>
-    <div class="acciones"><button class="btn" type="button" data-cerrar>Volver</button></div>
+    <div class="acciones"><button class="btn btn-text" type="button" data-cerrar>Cerrar</button></div>
   </section>
 
-  <!-- Falta permiso de ventana flotante -->
-  <section class="dialogo" id="dlgPermiso" role="dialog" aria-modal="true" aria-labelledby="tPerm" hidden>
-    <h1 id="tPerm">Falta un permiso</h1>
-    <p>Este equipo no tiene Picture-in-Picture. Para seguir viendo la glucosa sobre otras apps, GlucoVista usa una ventana flotante, que necesita el permiso <b>«Mostrar sobre otras apps»</b>.</p>
+  <section class="dialogo" id="dlgPermiso" role="dialog" aria-labelledby="tPerm" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tPerm">Falta un permiso</h1>
+    <p>En este equipo la miniatura es una ventana flotante, que necesita el permiso <b>«Mostrar sobre otras apps»</b>.</p>
     <p class="tenue">Si el ajuste no se abre (muchos TV no lo tienen), actívalo desde un computador con ADB:</p>
     <code class="cmd">adb shell appops set com.glucovista.app SYSTEM_ALERT_WINDOW allow</code>
     <div class="acciones">
-      <button class="btn primario" id="btnAbrirPermiso" type="button">Abrir el ajuste</button>
-      <button class="btn" id="btnPermSalir" type="button">Salir de GlucoVista</button>
-      <button class="btn" type="button" data-cerrar>Seguir aquí</button>
+      <button class="btn btn-text" type="button" data-cerrar>Seguir aquí</button>
+      <button class="btn btn-outlined" id="btnPermSalir" type="button">Salir de GlucoVista</button>
+      <button class="btn btn-filled" id="btnAbrirPermiso" type="button">Abrir el ajuste</button>
     </div>
   </section>
 
-  <!-- Sin versión web todavía -->
-  <section class="dialogo" id="dlgSinWeb" role="dialog" aria-modal="true" aria-labelledby="tSinWeb" hidden>
+  <section class="dialogo" id="dlgSinWeb" role="dialog" aria-labelledby="tSinWeb" hidden>
     <div class="logo-fila"><img src="icon.svg" alt="" class="logo"><span class="marca-txt">GlucoVista</span></div>
-    <h1 id="tSinWeb">Versión web: próximamente</h1>
-    <p>Esta interfaz funciona hoy dentro de la app Android (teléfono, tablet o TV). La versión para navegador e iPhone necesita un servidor intermediario que aún está en preparación.</p>
+    <h1 class="headline" id="tSinWeb">Versión web: próximamente</h1>
+    <p>Esta interfaz funciona hoy dentro de la app Android (teléfono, tablet o TV, desde Android 5.0). La versión para navegador e iPhone necesita un servidor intermediario que aún está en preparación.</p>
   </section>
 </div>
 
-<div class="aviso-toast" id="toast" role="status" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script src="datos.js"></script>
 <script src="app.js"></script>

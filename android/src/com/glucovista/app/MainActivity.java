@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
         if (exiting || !configured()) return;
-        if (Gluco.hasPip(this)) {
+        if (Gluco.usePip(this)) {
             if (Build.VERSION.SDK_INT < 31) enterPip();  // en 31+ entra solo (setAutoEnterEnabled)
         } else if (Gluco.canOverlay(this)) {
             showOverlay();
@@ -113,7 +113,7 @@ public final class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         if (isChangingConfigurations()) return;
-        if (!exiting && !inPip && configured() && !Gluco.hasPip(this) && Gluco.canOverlay(this) && !OverlayService.running) {
+        if (!exiting && !inPip && configured() && !Gluco.usePip(this) && Gluco.canOverlay(this) && !OverlayService.running) {
             showOverlay();   // respaldo: p. ej. otra app pasó al frente sin onUserLeaveHint
         }
         if (!inPip && web != null) {
@@ -154,7 +154,7 @@ public final class MainActivity extends Activity {
     // Picture-in-Picture / ventana flotante
     // ------------------------------------------------------------------
     void updatePipParams() {
-        if (!Gluco.hasPip(this)) return;
+        if (!Gluco.usePip(this)) return;
         try {
             setPictureInPictureParams(pipParams());
         } catch (RuntimeException ignored) {}
@@ -171,7 +171,7 @@ public final class MainActivity extends Activity {
     }
 
     void enterPip() {
-        if (!Gluco.hasPip(this) || isInPictureInPictureMode()) return;
+        if (!Gluco.usePip(this) || isInPictureInPictureMode()) return;
         try {
             enterPictureInPictureMode(pipParams());
         } catch (RuntimeException e) {
@@ -189,7 +189,7 @@ public final class MainActivity extends Activity {
 
     /** Modo miniatura pedido por el menú o por Atrás en la pantalla principal. */
     void enterMiniMode() {
-        if (Gluco.hasPip(this)) {
+        if (Gluco.usePip(this)) {
             enterPip();
         } else if (Gluco.canOverlay(this)) {
             showOverlay();

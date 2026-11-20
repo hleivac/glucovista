@@ -1,6 +1,6 @@
-# GlucoVista 2.0.0
+# GlucoVista 2.1.0
 
-GlucoVista convierte un **TV Android**, un **teléfono o tablet viejo** o una **placa ESP32 con pantalla** en una pantalla de glucosa para la casa. Muestra la última lectura del sensor continuo de un familiar (FreeStyle Libre vía **LibreLinkUp**, o **Nightscout**) en grande, para verla desde el otro lado de la pieza.
+GlucoVista convierte un **TV Android**, un **teléfono o tablet viejo** o una **placa ESP32 con pantalla** en una pantalla de glucosa para la casa, para no tener que comprar un monitor caro. Muestra la última lectura del sensor continuo de un familiar (FreeStyle Libre vía **LibreLinkUp**, o **Nightscout**) en grande, para verla desde el otro lado de la pieza.
 
 Es un proyecto personal y gratuito, sin publicidad ni analítica. La app solo se conecta al servidor de datos que tú configures.
 
@@ -15,19 +15,28 @@ Es un proyecto personal y gratuito, sin publicidad ni analítica. La app solo se
 
 | Equipo | Estado | Cómo |
 |---|---|---|
-| TV con Android TV / Google TV | ✅ | APK `builds/GlucoVista-2.0.0.apk` |
-| Teléfono o tablet Android (5.1 o superior) | ✅ | La misma APK |
+| TV con Android TV / Google TV | ✅ | APK `builds/GlucoVista-2.1.0.apk` |
+| Teléfono o tablet Android (**5.0 o superior**) | ✅ | La misma APK |
 | ESP32 «Cheap Yellow Display» (ESP32-2432S028R) | ✅ | `esp32/bin/*.bin` |
 | iPhone / navegador | 🕓 Próximamente | ver más abajo |
 | Apple TV | ❌ No soportado | requiere una app nativa compilada en un Mac |
 
+## Compatibilidad con equipos antiguos
+
+- **Android 5.0 o superior** (minSdk 21), en teléfonos, tablets y TV.
+- **Funciona aunque el WebView del equipo no esté actualizado**: la interfaz está hecha para el WebView de fábrica de Android 5.0 (Chromium 37), con JavaScript ES5 y CSS sin funciones modernas. Esto se comprueba en cada compilación (`android/verify.sh`).
+- Pensada para equipos lentos: sin desenfoques ni brillos, pocas sombras y sin animaciones continuas. Solo hay una consulta de datos por minuto y el reloj se actualiza una vez por minuto.
+- En Android 5.0–7.0 la app incluye las raíces de certificados ISRG (Let's Encrypt), que esos equipos no traen, para poder abrir sitios Nightscout modernos sin desactivar la validación HTTPS.
+
 ## Qué muestra
+
+Interfaz en estilo **Material You** (Material 3, tema oscuro): el esquema de color completo cambia según el rango, como el color dinámico de Android: verde en rango, ámbar si está baja, rojo si es urgente baja, amarillo si está alta y violeta si es urgente alta. Con dato viejo pasa a gris neutro.
 
 - **Valor enorme** en mg/dL con **flecha de tendencia** (LibreLinkUp tiene 5 flechas; Nightscout también flechas dobles).
 - **Antigüedad** («ahora», «hace 3 min»), **estado del rango** con color **y texto**, nombre del paciente, hora actual y fuente (LibreLinkUp / Nightscout / **DEMO**).
-- **Regla de rangos** con un marcador en el valor actual y una curva de las últimas 3 horas.
+- **Indicador de rango** (arco segmentado con marcador) y una tarjeta con la curva de las últimas 3 horas.
 - **Gráfico** de 3, 6 o 12 horas con las franjas de rango y estadísticas (promedio, mínimo, máximo, % en rango, % bajo y % alto).
-- **Sin datos recientes**: fondo rayado, número gris tachado y un letrero claro con hace cuánto llegó la última lectura. Si no se puede leer la hora de una lectura, se considera vieja.
+- **Sin datos recientes**: esquema gris, tarjeta rayada, número atenuado y tachado, y un letrero claro con hace cuánto llegó la última lectura. Si no se puede leer la hora de una lectura, se considera vieja.
 - **Errores de red**: se conserva la última lectura válida (hasta que quede vieja) y aparece un aviso discreto.
 
 Rangos por defecto (configurables): urgente baja ≤ 55 · baja < 70 · en rango · alta > 180 · urgente alta ≥ 250 mg/dL.
@@ -41,7 +50,7 @@ Rangos por defecto (configurables): urgente baja ≤ 55 · baja < 70 · en rango
 | Urgente alta | violeta `#C48BFF` |
 | Sin datos recientes | gris `#8C95A8` |
 
-(El ESP32 usa la paleta propia de su firmware.)
+(Estos son los colores semilla; la interfaz deriva de ellos sus tonos Material You. El ESP32 usa los mismos colores.)
 
 ## Fuentes de datos
 
@@ -61,7 +70,7 @@ GlucoVista consulta como máximo una vez por minuto.
 2. Desde un computador con [ADB](https://developer.android.com/tools/adb) en la misma red:
    ```bash
    adb connect IP_DEL_TV
-   adb install -r GlucoVista-2.0.0.apk
+   adb install -r GlucoVista-2.1.0.apk
    ```
    (También sirve copiar la APK a un pendrive e instalarla con un explorador de archivos.)
 3. GlucoVista aparece en el inicio del TV. Al abrirla por primera vez, acepta el aviso, elige la fuente y conecta la cuenta: la conexión se prueba antes de guardar.
@@ -72,17 +81,24 @@ GlucoVista consulta como máximo una vez por minuto.
 - En la pantalla principal, **OK** o **Menú** abre el menú.
 - **Atrás** cierra el diálogo abierto; en la pantalla principal pasa a la miniatura (ver abajo).
 
-### Seguir viendo la glucosa con otra app
+### Seguir viendo la glucosa con otra app (miniatura)
 
-Al pulsar **Inicio**, abrir otra app, pulsar **Atrás** en la pantalla principal o elegir **Modo miniatura** en el menú:
+Al pulsar **Inicio**, abrir otra app, pulsar **Atrás** en la pantalla principal o elegir **Modo miniatura** en el menú, GlucoVista sigue a la vista. Qué modo usa depende del equipo:
 
-1. **Picture-in-Picture (PiP)**, si el TV lo tiene: ventana 16:9 con solo el valor, la flecha y la antigüedad.
-   Para saber si tu TV tiene PiP:
+| Equipo | Miniatura |
+|---|---|
+| TV con **Android 14 o superior** y función Picture-in-Picture | PiP del sistema (16:9) |
+| TV con **Android 13 o anterior** (aunque declare PiP), o TV 14+ sin la función | Ventana flotante propia |
+| Teléfono/tablet **Android 8+** con la función PiP | PiP del sistema |
+| Teléfono/tablet **Android 5, 6 o 7**, o sin la función | Ventana flotante propia |
+
+1. **Picture-in-Picture (PiP)**: ventana 16:9 con solo el valor, la flecha y la antigüedad.
+   Para saber si tu equipo declara PiP:
    ```bash
    adb shell pm list features | grep picture
    ```
-   Si aparece `feature:android.software.picture_in_picture`, lo tiene. Muchos TV con Android 13 o anterior (por ejemplo TCL con Android TV 11) **no** lo traen.
-2. **Ventana flotante propia**, si no hay PiP: un recuadro pequeño en la esquina superior que no recibe toques ni foco y se actualiza cada minuto. Necesita el permiso **«Mostrar sobre otras apps»**. GlucoVista intenta abrir ese ajuste; como muchos TV no lo tienen, se puede dar por ADB:
+   Si aparece `feature:android.software.picture_in_picture`, lo tiene. En TV solo se usa desde Android 14; antes suele faltar o funcionar mal (por ejemplo en TCL con Android TV 11).
+2. **Ventana flotante propia**: una tarjeta pequeña (estilo Material 3, con el color del rango) en la esquina superior, que no recibe toques ni foco y se actualiza cada minuto. Necesita el permiso **«Mostrar sobre otras apps»**; en Android 5.x se concede al instalar y no hace falta nada más. En los demás, GlucoVista intenta abrir ese ajuste; como muchos TV no lo tienen, se puede dar por ADB:
    ```bash
    adb shell appops set com.glucovista.app SYSTEM_ALERT_WINDOW allow
    ```
@@ -91,14 +107,18 @@ Al pulsar **Inicio**, abrir otra app, pulsar **Atrás** en la pantalla principal
 
 El menú indica qué modo tiene tu equipo (PiP, ventana flotante o «falta el permiso»).
 
-La pantalla se mantiene encendida mientras GlucoVista está visible. En **Ajustes → Brillo nocturno** se puede atenuar la pantalla siempre o por horario.
+La pantalla se mantiene encendida mientras GlucoVista está visible. En **Ajustes** también hay:
+
+- **Brillo nocturno**: atenuar la pantalla siempre o por horario.
+- **Protección contra pantalla quemada** (activada por defecto): mueve todo el contenido unos píxeles cada 3 minutos, para que una pantalla encendida día y noche no se marque.
+- **Abrir GlucoVista al encender el equipo** (apagada por defecto): útil para un TV o teléfono dedicado. En Android 10 o superior el sistema solo lo permite si la app tiene el permiso «Mostrar sobre otras apps» (el mismo de la ventana flotante); el ajuste lo explica.
 
 ---
 
 ## Teléfono o tablet Android
 
-1. Copia `GlucoVista-2.0.0.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
-2. La interfaz se adapta a vertical y horizontal. Con **Inicio** pasa a Picture-in-Picture (Android 8 o superior).
+1. Copia `GlucoVista-2.1.0.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
+2. La interfaz se adapta a vertical y horizontal (en vertical, los menús aparecen como hojas inferiores). Con **Inicio** pasa a Picture-in-Picture (Android 8 o superior) o a la ventana flotante (Android 5–7).
 
 ### Notificación con la glucosa
 
@@ -161,23 +181,25 @@ La versión para navegador e iPhone (app web «Agregar a pantalla de inicio») e
 | Qué | Comando | Notas |
 |---|---|---|
 | APK | `android/build.sh` | javac → dex → smali → apktool → firma debug de uber-apk-signer (sin Gradle) |
-| Verificar la APK | `android/verify.sh` | manifiesto, permisos, PiP/TV, assets idénticos a `web/`, anotaciones del puente |
+| Verificar la APK | `android/verify.sh` | manifiesto, permisos, PiP/TV, assets idénticos a `web/`, anotaciones del puente y compatibilidad con Chromium 37 (acorn ES5, revisión de APIs y doiuse; instala esas herramientas con npm la primera vez) |
+| Temas de color | `python3 web/tools/generar_temas.py` | genera `web/temas.css` (Material You por rango) y comprueba el contraste AA |
 | Pruebas del cliente de datos | `android/tests/run.sh` | Java en el host contra respuestas JSON de ejemplo |
 | Pruebas de la interfaz | `python3 tests/ui/capturas.py` | Chrome headless + Playwright con un puente simulado; guarda capturas |
 | Firmware ESP32 | `esp32/build.sh` | arduino-cli + núcleo ESP32 2.0.17; genera los dos `.bin` |
 | Pruebas del firmware | `esp32/tests/extraer_y_probar.sh` | fechas y flechas con g++ en el host |
 
-La interfaz es **una sola**: `web/` es la fuente y `android/build.sh` la copia a `android/assets/`.
+La interfaz es **una sola**: `web/` es la fuente y `android/build.sh` la copia a `android/assets/`. Todo el acceso a datos pasa por `web/datos.js`.
 
 ## Estructura
 
 ```
 README.md
 android/   código Java propio (sin androidx ni frameworks), manifiesto, recursos, assets, build.sh, verify.sh, tests/
-web/       interfaz compartida (index.html, app.css, app.js, datos.js) + manifest e íconos
+web/       interfaz compartida (index.html, app.css, temas.css, app.js, datos.js), tools/ + manifest e íconos
 esp32/     firmware completo, platformio.ini, README, build.sh, tests/ y bin/
 tests/ui/  pruebas visuales de la interfaz
-builds/    GlucoVista-2.0.0.apk
+tests/compat/ revisión de compatibilidad del JS con Chromium 37
+builds/    GlucoVista-2.1.0.apk
 ```
 
 ---

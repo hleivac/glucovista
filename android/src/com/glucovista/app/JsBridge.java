@@ -94,7 +94,9 @@ public final class JsBridge {
         m.put("version", Gluco.VERSION);
         m.put("sdk", Build.VERSION.SDK_INT);
         m.put("isTv", tv);
-        m.put("pip", Gluco.hasPip(app));
+        m.put("pip", Gluco.usePip(app));
+        m.put("pipFeature", Gluco.hasPipFeature(app));
+        m.put("miniReason", MiniPolicy.reason(tv, Build.VERSION.SDK_INT, Gluco.hasPipFeature(app)));
         m.put("overlayPermission", Gluco.canOverlay(app));
         m.put("miniMode", Gluco.miniMode(app));
         m.put("notifSupported", !tv);

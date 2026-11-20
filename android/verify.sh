@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.0.0.apk}
+APK=${1:-../builds/GlucoVista-2.1.0.apk}
 W=$(mktemp -d /tmp/gv-verif.XXXXXX)
 trap 'rm -rf "$W"' EXIT
 fallas=0
@@ -17,9 +17,9 @@ M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 20" "versionCode 20"
-tiene "$Y" "versionName: 2.0.0" "versionName 2.0.0"
-tiene "$Y" "minSdkVersion: 22" "minSdk 22"
+tiene "$Y" "versionCode: 21" "versionCode 21"
+tiene "$Y" "versionName: 2.1.0" "versionName 2.1.0"
+tiene "$Y" "minSdkVersion: 21" "minSdk 21"
 tiene "$Y" "targetSdkVersion: 34" "targetSdk 34"
 for p in INTERNET SYSTEM_ALERT_WINDOW FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
   tiene "$M" "android.permission.$p\"" "permiso $p"
@@ -38,7 +38,7 @@ tiene "$M" 'com.glucovista.app.BootReceiver' "receptor de arranque"
 tiene "$M" 'android.intent.action.BOOT_COMPLETED' "BOOT_COMPLETED"
 tiene "$M" 'android.intent.action.MY_PACKAGE_REPLACED' "MY_PACKAGE_REPLACED"
 echo "Recursos y assets:"
-for f in index.html app.css app.js datos.js icon.svg; do
+for f in index.html app.css temas.css app.js datos.js icon.svg; do
   if cmp -s "$W/dec/assets/$f" "../web/$f"; then ok "assets/$f idéntico a web/$f"; else mal "assets/$f distinto de web/$f"; fi
 done
 [ -f "$W/dec/res/drawable-xhdpi/tv_banner.png" ] && ok "tv_banner.png" || mal "tv_banner.png"
@@ -54,6 +54,27 @@ pub=$(grep '^.method public' "$S" | grep -vc 'constructor')
 for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet; do
   awk -v m="$m" '$0 ~ "^.method public .*"m"\\(" {f=1} f && /JavascriptInterface/ {print "si"; exit} f && /^.end method/ {exit}' "$S" | grep -q si && ok "  $m" || mal "  $m sin anotación"
 done
+[ -f "$W/dec/assets/certs/isrg-root-x1.pem" ] && ok "raíces ISRG para Android < 7.1" || mal "faltan assets/certs"
+for c in MiniPolicy StartPolicy Tonal GlucoseViewScheme ExtraRoots; do
+  [ -f "$W/dec/smali/com/glucovista/app/$c.smali" ] && ok "clase $c" || mal "falta la clase $c"
+done
+echo "Compatibilidad con el WebView de Android 5.0 (Chromium 37):"
+NODE_DIR=${GV_NODE_DIR:-$HOME/.cache/glucovista-verif}
+if [ ! -x "$NODE_DIR/node_modules/.bin/doiuse" ] || [ ! -d "$NODE_DIR/node_modules/acorn" ]; then
+  echo "  (instalando acorn y doiuse con npm en $NODE_DIR)"
+  mkdir -p "$NODE_DIR" && (cd "$NODE_DIR" && { [ -f package.json ] || npm init -y >/dev/null; } && npm install --silent acorn@8 doiuse@6 postcss@8 >/dev/null 2>&1)
+fi
+if node ../tests/compat/revisar_compat.js "$NODE_DIR/node_modules/acorn" ../web/app.js ../web/datos.js; then ok "JS: ES5 y APIs de Chromium 37"; else mal "JS incompatible con Chromium 37"; fi
+# doiuse: se ignoran solo avisos de soporte PARCIAL que no aplican a este CSS:
+#  css-overflow (solo se usa overflow de un valor), css-appearance (se usa -webkit-appearance),
+#  font-family-system-ui (system-ui es un respaldo dentro de la pila de fuentes) y
+#  prefers-reduced-motion (mejora progresiva: los motores viejos ignoran el bloque).
+DOI=$("$NODE_DIR/node_modules/.bin/doiuse" --browsers "Chrome 37" --ignore "css-overflow,css-appearance,font-family-system-ui,prefers-reduced-motion" ../web/app.css ../web/temas.css 2>&1)
+if [ -z "$DOI" ]; then ok "CSS: doiuse sin problemas para Chrome 37"; else mal "CSS: doiuse reporta problemas"; echo "$DOI" | head -20; fi
+perl -0pe 's{/\*.*?\*/}{}gs' ../web/app.css ../web/temas.css > "$W/css-sin-comentarios.css"
+if grep -nE 'var\(|display:\s*(-webkit-)?grid|[^-]gap:|:focus-visible|(^|[ ;{])inset:|aspect-ratio|color-mix|backdrop-filter|:has\(|@container|clamp\(|[^a-z-]min\(|[^a-z-]max\(|text-shadow|-webkit-text-stroke' "$W/css-sin-comentarios.css"; then
+  mal "CSS con funciones posteriores a Chrome 37 (lista de arriba)"
+else ok "CSS sin var(), grid, gap, :focus-visible, inset, aspect-ratio, color-mix, backdrop-filter, :has, clamp/min/max ni brillos"; fi
 echo "Sin librerías externas:"
 if find "$W/dec/smali" -type d | grep -Eq 'androidx|capacitor|cordova|android/support'; then mal "hay librerías externas"; else ok "solo com/glucovista/app"; fi
 echo

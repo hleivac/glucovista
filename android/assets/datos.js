@@ -1,20 +1,21 @@
 /*
- * GlucoVista — módulo adaptador de datos.
+ * GlucoVista — módulo adaptador de datos (ES5, compatible con el WebView de Android 5.0).
  * ---------------------------------------------------------------------------
  * TODO acceso a datos y configuración de la interfaz pasa por el objeto `datos`.
- * La interfaz (app.js) no sabe de dónde vienen las lecturas.
  *
- * Contrato (todas las funciones devuelven Promise):
- *   datos.plataforma()            -> { platform, version, isTv, pip, miniMode, overlayPermission,
- *                                      notifSupported, notifEnabled, canExit, inPip }
- *   datos.leerConfig()            -> configuración con secretos enmascarados ("********")
- *   datos.guardarConfig(cambios)  -> { ok:true, config } | { ok:false, error }
- *                                    (contraseña vacía o "********" = no cambiar)
- *   datos.probarConfig(cambios)   -> Lectura (prueba la conexión sin guardar)
- *   datos.obtenerLectura(forzar)  -> Lectura
- *   datos.prefLocal(clave) / datos.guardarPrefLocal(clave, valor)   preferencias del equipo
- *   Acciones de plataforma (sin efecto si no existen): modoMiniatura(), abrirPermisoVentana(),
- *   notificacion(encendida), salir()
+ * Contrato:
+ *   Síncronos (el puente nativo responde al instante):
+ *     datos.plataforma()           -> { platform, version, sdk, isTv, pip, pipFeature, miniMode,
+ *                                       miniReason, overlayPermission, notifSupported, notifEnabled,
+ *                                       canExit, inPip }
+ *     datos.leerConfig()           -> configuración con secretos enmascarados ("********")
+ *     datos.guardarConfig(cambios) -> { ok:true, config } | { ok:false, error }
+ *                                     (contraseña vacía o "********" = no cambiar)
+ *     datos.prefLocal(clave) / datos.guardarPrefLocal(clave, valor)
+ *     datos.modoMiniatura(), datos.abrirPermisoVentana(), datos.notificacion(b), datos.salir()
+ *   Con callback (consultan la red; nunca bloquean la pantalla):
+ *     datos.obtenerLectura(forzar, function (lectura) { ... })
+ *     datos.probarConfig(cambios, function (lectura) { ... })
  *
  * Lectura (mismo JSON en Android y en la futura versión web):
  *   { ok, mgdl, trend (-3..3 | null), arrow, trendText, time (epoch s | null), ageMin,
@@ -26,6 +27,10 @@
   'use strict';
 
   var TIEMPO_MAX_MS = 45000;
+
+  function json(texto, porDefecto) {
+    try { return texto ? JSON.parse(texto) : porDefecto; } catch (e) { return porDefecto; }
+  }
 
   // -------------------------------------------------------------------------
   // Implementación 1: puente nativo de la app Android (window.GlucoVistaAndroid)
@@ -41,50 +46,41 @@
         if (!p) return;
         delete pendientes[id];
         clearTimeout(p.t);
-        p.ok(typeof valor === 'string' ? JSON.parse(valor) : valor);
+        p.cb(typeof valor === 'string' ? json(valor, { ok: false, error: 'Respuesta inválida.' }) : valor);
       }
     };
 
-    function asincrona(llamar) {
-      return new Promise(function (ok) {
-        var id = 'p' + (siguiente++);
-        pendientes[id] = {
-          ok: ok,
-          t: setTimeout(function () {
-            delete pendientes[id];
-            ok({ ok: false, error: 'La consulta tardó demasiado. Se reintentará.' });
-          }, TIEMPO_MAX_MS)
-        };
-        try { llamar(id); } catch (e) {
+    function asincrona(llamar, cb) {
+      var id = 'p' + (siguiente++);
+      pendientes[id] = {
+        cb: cb,
+        t: setTimeout(function () {
           delete pendientes[id];
-          ok({ ok: false, error: 'Error interno de la app.' });
-        }
-      });
-    }
-
-    function json(texto, porDefecto) {
-      try { return texto ? JSON.parse(texto) : porDefecto; } catch (e) { return porDefecto; }
+          cb({ ok: false, error: 'La consulta tardó demasiado. Se reintentará.' });
+        }, TIEMPO_MAX_MS)
+      };
+      try {
+        llamar(id);
+      } catch (e) {
+        clearTimeout(pendientes[id].t);
+        delete pendientes[id];
+        cb({ ok: false, error: 'Error interno de la app.' });
+      }
     }
 
     return {
       tipo: 'android',
       disponible: true,
-      plataforma: function () { return Promise.resolve(json(puente.getPlatform(), {})); },
-      leerConfig: function () { return Promise.resolve(json(puente.getConfig(), {})); },
-      guardarConfig: function (c) {
-        return Promise.resolve(json(puente.saveConfig(JSON.stringify(c)), { ok: false, error: 'No se pudo guardar.' }));
-      },
-      probarConfig: function (c) {
-        return asincrona(function (id) { puente.testConfig(JSON.stringify(c), id); });
-      },
-      obtenerLectura: function (forzar) {
-        return asincrona(function (id) { puente.requestReading(!!forzar, id); });
-      },
-      prefLocal: function (k) { return Promise.resolve(puente.uiGet(k)); },
-      guardarPrefLocal: function (k, v) { puente.uiSet(k, v == null ? null : String(v)); return Promise.resolve(); },
+      plataforma: function () { return json(puente.getPlatform(), {}); },
+      leerConfig: function () { return json(puente.getConfig(), {}); },
+      guardarConfig: function (c) { return json(puente.saveConfig(JSON.stringify(c)), { ok: false, error: 'No se pudo guardar.' }); },
+      probarConfig: function (c, cb) { asincrona(function (id) { puente.testConfig(JSON.stringify(c), id); }, cb); },
+      obtenerLectura: function (forzar, cb) { asincrona(function (id) { puente.requestReading(!!forzar, id); }, cb); },
+      prefLocal: function (k) { return puente.uiGet(k); },
+      guardarPrefLocal: function (k, v) { puente.uiSet(k, v == null ? null : String(v)); },
       modoMiniatura: function () { puente.enterMiniMode(); },
       abrirPermisoVentana: function () { puente.openOverlaySettings(); },
-      notificacion: function (on) { return Promise.resolve(puente.setNotification(!!on)); },
+      notificacion: function (on) { return !!puente.setNotification(!!on); },
       salir: function () { puente.exitApp(); }
     };
   }
@@ -93,38 +89,39 @@
   // Implementación 2: HTTP (versión web / iPhone) — PENDIENTE
   // -------------------------------------------------------------------------
   // >>> HUECO PARA LA IMPLEMENTACIÓN HTTP FUTURA <<<
-  // El backend todavía no está definido. Cuando exista, esta implementación debe
-  // cumplir exactamente el mismo contrato de arriba, por ejemplo:
-  //   obtenerLectura(forzar) -> GET  <api>/lectura?forzar=1      -> Lectura (JSON)
-  //   leerConfig()           -> GET  <api>/config                -> config enmascarada
-  //   guardarConfig(c)       -> POST <api>/config                -> { ok, config | error }
-  //   probarConfig(c)        -> POST <api>/probar                -> Lectura
+  // El backend todavía no está definido. Cuando exista, esta implementación debe cumplir
+  // exactamente el mismo contrato de arriba, con XMLHttpRequest (disponible en todos los
+  // navegadores), por ejemplo:
+  //   obtenerLectura(forzar, cb) -> GET  <api>/lectura?forzar=1  -> cb(Lectura)
+  //   probarConfig(c, cb)        -> POST <api>/probar            -> cb(Lectura)
+  //   leerConfig / guardarConfig -> XMLHttpRequest síncrono o caché cargada al inicio
   //   prefLocal / guardarPrefLocal -> localStorage del navegador
-  // y enviar la clave de acceso (si la hay) en una cabecera. Mientras tanto
-  // responde "no disponible" y la interfaz muestra un aviso.
+  // y enviar la clave de acceso (si la hay) en una cabecera. Mientras tanto responde
+  // "no disponible" y la interfaz muestra un aviso.
   function crearHttpPendiente() {
     var NO = 'La versión web de GlucoVista todavía no está disponible. Usa la app Android.';
-    function prefs() { try { return global.localStorage; } catch (e) { return null; } }
+    function almacen() { try { return global.localStorage; } catch (e) { return null; } }
+    function noDisponible(c, cb) { setTimeout(function () { cb({ ok: false, error: NO }); }, 0); }
     return {
       tipo: 'http',
       disponible: false,
       plataforma: function () {
-        return Promise.resolve({ platform: 'web', version: '2.0.0', isTv: false, pip: false, miniMode: 'ninguno',
-          overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false });
+        return { platform: 'web', version: '2.1.0', isTv: false, pip: false, miniMode: 'ninguno',
+          overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false };
       },
-      leerConfig: function () { return Promise.resolve({ configured: false }); },
-      guardarConfig: function () { return Promise.resolve({ ok: false, error: NO }); },
-      probarConfig: function () { return Promise.resolve({ ok: false, error: NO }); },
-      obtenerLectura: function () { return Promise.resolve({ ok: false, error: NO }); },
-      prefLocal: function (k) { var s = prefs(); return Promise.resolve(s ? s.getItem('gv.' + k) : null); },
+      leerConfig: function () { return { configured: false }; },
+      guardarConfig: function () { return { ok: false, error: NO }; },
+      probarConfig: noDisponible,
+      obtenerLectura: noDisponible,
+      prefLocal: function (k) { var s = almacen(); return s ? s.getItem('gv.' + k) : null; },
       guardarPrefLocal: function (k, v) {
-        var s = prefs();
-        if (s) { if (v == null) s.removeItem('gv.' + k); else s.setItem('gv.' + k, String(v)); }
-        return Promise.resolve();
+        var s = almacen();
+        if (!s) return;
+        if (v == null) s.removeItem('gv.' + k); else s.setItem('gv.' + k, String(v));
       },
       modoMiniatura: function () {},
       abrirPermisoVentana: function () {},
-      notificacion: function () { return Promise.resolve(false); },
+      notificacion: function () { return false; },
       salir: function () {}
     };
   }

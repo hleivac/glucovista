@@ -1,0 +1,495 @@
+/* GENERADO por web/tools/generar_temas.py — no editar a mano.
+   Esquemas Material You (tema oscuro) derivados del color de cada rango. */
+
+/* ub: semilla #FF4D6A */
+body.t-ub { background-color: #1C1010; }
+body.t-ub { color: #EBE0E0; }
+body.t-ub .appbar { color: #EBE0E0; }
+body.t-ub .icon-btn { background-color: #332727; }
+body.t-ub .icon-btn { color: #EBE0E0; }
+body.t-ub .hero { background-color: #91002D; }
+body.t-ub .hero { color: #FFE1E2; }
+body.t-ub .tachado { background-color: #D7C2C2; }
+body.t-ub .chip-rango { background-color: #FFB3B5; }
+body.t-ub .chip-rango { color: #67001D; }
+body.t-ub .chip-tonal { background-color: #653B3D; }
+body.t-ub .chip-tonal { color: #FFDADA; }
+body.t-ub .chip-outline { border-color: #A08C8C; }
+body.t-ub .chip-outline { color: #D7C2C2; }
+body.t-ub .card { background-color: #281D1D; }
+body.t-ub .card-tit { color: #D7C2C2; }
+body.t-ub .spark-curva { stroke: #FFB3B5; }
+body.t-ub .spark-banda { fill: #3E3232; }
+body.t-ub .gauge-marca { fill: #EBE0E0; }
+body.t-ub .gauge-marca { stroke: #281D1D; }
+body.t-ub .gauge-et { fill: #D7C2C2; }
+body.t-ub .gauge-valor { fill: #EBE0E0; }
+body.t-ub .viejo-banner { background-color: #EBE0E0; }
+body.t-ub .viejo-banner { color: #372E2F; }
+body.t-ub .dialogo { background-color: #332727; }
+body.t-ub .dialogo { color: #EBE0E0; }
+body.t-ub .asa { background-color: #A08C8C; }
+body.t-ub .tenue { color: #D7C2C2; }
+body.t-ub .supporting { color: #D7C2C2; }
+body.t-ub .marca-txt { color: #FFB3B5; }
+body.t-ub .btn-filled { background-color: #FFB3B5; }
+body.t-ub .btn-filled { color: #67001D; }
+body.t-ub .btn-tonal { background-color: #653B3D; }
+body.t-ub .btn-tonal { color: #FFDADA; }
+body.t-ub .btn-outlined { border-color: #A08C8C; }
+body.t-ub .btn-outlined { color: #FFB3B5; }
+body.t-ub .btn-text { color: #FFB3B5; }
+body.t-ub .seg { border-color: #A08C8C; }
+body.t-ub .seg { color: #EBE0E0; }
+body.t-ub .seg.on { background-color: #653B3D; }
+body.t-ub .seg.on { color: #FFDADA; }
+body.t-ub .campo input { border-color: #A08C8C; }
+body.t-ub .campo select { border-color: #A08C8C; }
+body.t-ub .campo input { color: #EBE0E0; }
+body.t-ub .campo select { color: #EBE0E0; }
+body.t-ub .campo input { background-color: #332727; }
+body.t-ub .campo select { background-color: #332727; }
+body.t-ub .campo input:focus { border-color: #FFB3B5; }
+body.t-ub .campo select:focus { border-color: #FFB3B5; }
+body.t-ub .campo-et { color: #D7C2C2; }
+body.t-ub .campo-et { background-color: #332727; }
+body.t-ub .sw-pista { background-color: #3E3232; }
+body.t-ub .sw-pista { border-color: #A08C8C; }
+body.t-ub .sw-bola { background-color: #A08C8C; }
+body.t-ub .sw.on .sw-pista { background-color: #FFB3B5; }
+body.t-ub .sw.on .sw-pista { border-color: #FFB3B5; }
+body.t-ub .sw.on .sw-bola { background-color: #67001D; }
+body.t-ub .deslizador { background-color: #653B3D; }
+body.t-ub .deslizador::-webkit-slider-thumb { background-color: #FFB3B5; }
+body.t-ub .desl-valor { color: #FFB3B5; }
+body.t-ub .item { color: #EBE0E0; }
+body.t-ub .item-ico { color: #D7C2C2; }
+body.t-ub .seccion { background-color: #281D1D; }
+body.t-ub .seccion-tit { color: #FFB3B5; }
+body.t-ub .divisor { background-color: #544243; }
+body.t-ub .toast { background-color: #EBE0E0; }
+body.t-ub .toast { color: #372E2F; }
+body.t-ub .stat { background-color: #3E3232; }
+body.t-ub .paso { background-color: #3E3232; }
+body.t-ub .paso.on { background-color: #FFB3B5; }
+body.t-ub .tarjeta { border-color: #544243; }
+body.t-ub .tarjeta { background-color: #241919; }
+body.t-ub .tarjeta-ico { color: #FFB3B5; }
+body.t-ub .graf-linea { stroke: #D7C2C2; }
+body.t-ub .graf-rejilla { stroke: #544243; }
+body.t-ub .graf-eje { fill: #D7C2C2; }
+body.t-ub .deslizador { background-image: linear-gradient(#FFB3B5, #FFB3B5); }
+body.t-ub:not(.puntero) button:focus, body.t-ub:not(.puntero) input:focus, body.t-ub:not(.puntero) select:focus, body.t-ub:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #FFB3B5; }
+
+/* b: semilla #FF9F45 */
+body.t-b { background-color: #1A1209; }
+body.t-b { color: #E9E1DC; }
+body.t-b .appbar { color: #E9E1DC; }
+body.t-b .icon-btn { background-color: #312822; }
+body.t-b .icon-btn { color: #E9E1DC; }
+body.t-b .hero { background-color: #6D3900; }
+body.t-b .hero { color: #FFE3CF; }
+body.t-b .tachado { background-color: #D3C4B9; }
+body.t-b .chip-rango { background-color: #FFB77B; }
+body.t-b .chip-rango { color: #4C2700; }
+body.t-b .chip-tonal { background-color: #5C412B; }
+body.t-b .chip-tonal { color: #FFDCC2; }
+body.t-b .chip-outline { border-color: #9C8E84; }
+body.t-b .chip-outline { color: #D3C4B9; }
+body.t-b .card { background-color: #261E18; }
+body.t-b .card-tit { color: #D3C4B9; }
+body.t-b .spark-curva { stroke: #FFB77B; }
+body.t-b .spark-banda { fill: #3C332D; }
+body.t-b .gauge-marca { fill: #E9E1DC; }
+body.t-b .gauge-marca { stroke: #261E18; }
+body.t-b .gauge-et { fill: #D3C4B9; }
+body.t-b .gauge-valor { fill: #E9E1DC; }
+body.t-b .viejo-banner { background-color: #E9E1DC; }
+body.t-b .viejo-banner { color: #352F2B; }
+body.t-b .dialogo { background-color: #312822; }
+body.t-b .dialogo { color: #E9E1DC; }
+body.t-b .asa { background-color: #9C8E84; }
+body.t-b .tenue { color: #D3C4B9; }
+body.t-b .supporting { color: #D3C4B9; }
+body.t-b .marca-txt { color: #FFB77B; }
+body.t-b .btn-filled { background-color: #FFB77B; }
+body.t-b .btn-filled { color: #4C2700; }
+body.t-b .btn-tonal { background-color: #5C412B; }
+body.t-b .btn-tonal { color: #FFDCC2; }
+body.t-b .btn-outlined { border-color: #9C8E84; }
+body.t-b .btn-outlined { color: #FFB77B; }
+body.t-b .btn-text { color: #FFB77B; }
+body.t-b .seg { border-color: #9C8E84; }
+body.t-b .seg { color: #E9E1DC; }
+body.t-b .seg.on { background-color: #5C412B; }
+body.t-b .seg.on { color: #FFDCC2; }
+body.t-b .campo input { border-color: #9C8E84; }
+body.t-b .campo select { border-color: #9C8E84; }
+body.t-b .campo input { color: #E9E1DC; }
+body.t-b .campo select { color: #E9E1DC; }
+body.t-b .campo input { background-color: #312822; }
+body.t-b .campo select { background-color: #312822; }
+body.t-b .campo input:focus { border-color: #FFB77B; }
+body.t-b .campo select:focus { border-color: #FFB77B; }
+body.t-b .campo-et { color: #D3C4B9; }
+body.t-b .campo-et { background-color: #312822; }
+body.t-b .sw-pista { background-color: #3C332D; }
+body.t-b .sw-pista { border-color: #9C8E84; }
+body.t-b .sw-bola { background-color: #9C8E84; }
+body.t-b .sw.on .sw-pista { background-color: #FFB77B; }
+body.t-b .sw.on .sw-pista { border-color: #FFB77B; }
+body.t-b .sw.on .sw-bola { background-color: #4C2700; }
+body.t-b .deslizador { background-color: #5C412B; }
+body.t-b .deslizador::-webkit-slider-thumb { background-color: #FFB77B; }
+body.t-b .desl-valor { color: #FFB77B; }
+body.t-b .item { color: #E9E1DC; }
+body.t-b .item-ico { color: #D3C4B9; }
+body.t-b .seccion { background-color: #261E18; }
+body.t-b .seccion-tit { color: #FFB77B; }
+body.t-b .divisor { background-color: #50443C; }
+body.t-b .toast { background-color: #E9E1DC; }
+body.t-b .toast { color: #352F2B; }
+body.t-b .stat { background-color: #3C332D; }
+body.t-b .paso { background-color: #3C332D; }
+body.t-b .paso.on { background-color: #FFB77B; }
+body.t-b .tarjeta { border-color: #50443C; }
+body.t-b .tarjeta { background-color: #221A14; }
+body.t-b .tarjeta-ico { color: #FFB77B; }
+body.t-b .graf-linea { stroke: #D3C4B9; }
+body.t-b .graf-rejilla { stroke: #50443C; }
+body.t-b .graf-eje { fill: #D3C4B9; }
+body.t-b .deslizador { background-image: linear-gradient(#FFB77B, #FFB77B); }
+body.t-b:not(.puntero) button:focus, body.t-b:not(.puntero) input:focus, body.t-b:not(.puntero) select:focus, body.t-b:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #FFB77B; }
+
+/* ok: semilla #3DDC97 */
+body.t-ok { background-color: #0A160F; }
+body.t-ok { color: #DCE4DF; }
+body.t-ok .appbar { color: #DCE4DF; }
+body.t-ok .icon-btn { background-color: #232C27; }
+body.t-ok .icon-btn { color: #DCE4DF; }
+body.t-ok .hero { background-color: #005233; }
+body.t-ok .hero { color: #88FFC3; }
+body.t-ok .tachado { background-color: #BACAC1; }
+body.t-ok .chip-rango { background-color: #42E09A; }
+body.t-ok .chip-rango { color: #003922; }
+body.t-ok .chip-tonal { background-color: #294E3B; }
+body.t-ok .chip-tonal { color: #C1ECD4; }
+body.t-ok .chip-outline { border-color: #85948B; }
+body.t-ok .chip-outline { color: #BACAC1; }
+body.t-ok .card { background-color: #18221C; }
+body.t-ok .card-tit { color: #BACAC1; }
+body.t-ok .spark-curva { stroke: #42E09A; }
+body.t-ok .spark-banda { fill: #2D3731; }
+body.t-ok .gauge-marca { fill: #DCE4DF; }
+body.t-ok .gauge-marca { stroke: #18221C; }
+body.t-ok .gauge-et { fill: #BACAC1; }
+body.t-ok .gauge-valor { fill: #DCE4DF; }
+body.t-ok .viejo-banner { background-color: #DCE4DF; }
+body.t-ok .viejo-banner { color: #2B322E; }
+body.t-ok .dialogo { background-color: #232C27; }
+body.t-ok .dialogo { color: #DCE4DF; }
+body.t-ok .asa { background-color: #85948B; }
+body.t-ok .tenue { color: #BACAC1; }
+body.t-ok .supporting { color: #BACAC1; }
+body.t-ok .marca-txt { color: #42E09A; }
+body.t-ok .btn-filled { background-color: #42E09A; }
+body.t-ok .btn-filled { color: #003922; }
+body.t-ok .btn-tonal { background-color: #294E3B; }
+body.t-ok .btn-tonal { color: #C1ECD4; }
+body.t-ok .btn-outlined { border-color: #85948B; }
+body.t-ok .btn-outlined { color: #42E09A; }
+body.t-ok .btn-text { color: #42E09A; }
+body.t-ok .seg { border-color: #85948B; }
+body.t-ok .seg { color: #DCE4DF; }
+body.t-ok .seg.on { background-color: #294E3B; }
+body.t-ok .seg.on { color: #C1ECD4; }
+body.t-ok .campo input { border-color: #85948B; }
+body.t-ok .campo select { border-color: #85948B; }
+body.t-ok .campo input { color: #DCE4DF; }
+body.t-ok .campo select { color: #DCE4DF; }
+body.t-ok .campo input { background-color: #232C27; }
+body.t-ok .campo select { background-color: #232C27; }
+body.t-ok .campo input:focus { border-color: #42E09A; }
+body.t-ok .campo select:focus { border-color: #42E09A; }
+body.t-ok .campo-et { color: #BACAC1; }
+body.t-ok .campo-et { background-color: #232C27; }
+body.t-ok .sw-pista { background-color: #2D3731; }
+body.t-ok .sw-pista { border-color: #85948B; }
+body.t-ok .sw-bola { background-color: #85948B; }
+body.t-ok .sw.on .sw-pista { background-color: #42E09A; }
+body.t-ok .sw.on .sw-pista { border-color: #42E09A; }
+body.t-ok .sw.on .sw-bola { background-color: #003922; }
+body.t-ok .deslizador { background-color: #294E3B; }
+body.t-ok .deslizador::-webkit-slider-thumb { background-color: #42E09A; }
+body.t-ok .desl-valor { color: #42E09A; }
+body.t-ok .item { color: #DCE4DF; }
+body.t-ok .item-ico { color: #BACAC1; }
+body.t-ok .seccion { background-color: #18221C; }
+body.t-ok .seccion-tit { color: #42E09A; }
+body.t-ok .divisor { background-color: #3C4A42; }
+body.t-ok .toast { background-color: #DCE4DF; }
+body.t-ok .toast { color: #2B322E; }
+body.t-ok .stat { background-color: #2D3731; }
+body.t-ok .paso { background-color: #2D3731; }
+body.t-ok .paso.on { background-color: #42E09A; }
+body.t-ok .tarjeta { border-color: #3C4A42; }
+body.t-ok .tarjeta { background-color: #141E18; }
+body.t-ok .tarjeta-ico { color: #42E09A; }
+body.t-ok .graf-linea { stroke: #BACAC1; }
+body.t-ok .graf-rejilla { stroke: #3C4A42; }
+body.t-ok .graf-eje { fill: #BACAC1; }
+body.t-ok .deslizador { background-image: linear-gradient(#42E09A, #42E09A); }
+body.t-ok:not(.puntero) button:focus, body.t-ok:not(.puntero) input:focus, body.t-ok:not(.puntero) select:focus, body.t-ok:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #42E09A; }
+
+/* a: semilla #FFD84D */
+body.t-a { background-color: #171307; }
+body.t-a { color: #E6E2DB; }
+body.t-a .appbar { color: #E6E2DB; }
+body.t-a .icon-btn { background-color: #2D2A21; }
+body.t-a .icon-btn { color: #E6E2DB; }
+body.t-a .hero { background-color: #554500; }
+body.t-a .hero { color: #FFE6A7; }
+body.t-a .tachado { background-color: #CDC6B8; }
+body.t-a .chip-rango { background-color: #E8C338; }
+body.t-a .chip-rango { color: #3B2F00; }
+body.t-a .chip-tonal { background-color: #514627; }
+body.t-a .chip-tonal { color: #F1E1BC; }
+body.t-a .chip-outline { border-color: #969083; }
+body.t-a .chip-outline { color: #CDC6B8; }
+body.t-a .card { background-color: #231F17; }
+body.t-a .card-tit { color: #CDC6B8; }
+body.t-a .spark-curva { stroke: #E8C338; }
+body.t-a .spark-banda { fill: #38342C; }
+body.t-a .gauge-marca { fill: #E6E2DB; }
+body.t-a .gauge-marca { stroke: #231F17; }
+body.t-a .gauge-et { fill: #CDC6B8; }
+body.t-a .gauge-valor { fill: #E6E2DB; }
+body.t-a .viejo-banner { background-color: #E6E2DB; }
+body.t-a .viejo-banner { color: #33302B; }
+body.t-a .dialogo { background-color: #2D2A21; }
+body.t-a .dialogo { color: #E6E2DB; }
+body.t-a .asa { background-color: #969083; }
+body.t-a .tenue { color: #CDC6B8; }
+body.t-a .supporting { color: #CDC6B8; }
+body.t-a .marca-txt { color: #E8C338; }
+body.t-a .btn-filled { background-color: #E8C338; }
+body.t-a .btn-filled { color: #3B2F00; }
+body.t-a .btn-tonal { background-color: #514627; }
+body.t-a .btn-tonal { color: #F1E1BC; }
+body.t-a .btn-outlined { border-color: #969083; }
+body.t-a .btn-outlined { color: #E8C338; }
+body.t-a .btn-text { color: #E8C338; }
+body.t-a .seg { border-color: #969083; }
+body.t-a .seg { color: #E6E2DB; }
+body.t-a .seg.on { background-color: #514627; }
+body.t-a .seg.on { color: #F1E1BC; }
+body.t-a .campo input { border-color: #969083; }
+body.t-a .campo select { border-color: #969083; }
+body.t-a .campo input { color: #E6E2DB; }
+body.t-a .campo select { color: #E6E2DB; }
+body.t-a .campo input { background-color: #2D2A21; }
+body.t-a .campo select { background-color: #2D2A21; }
+body.t-a .campo input:focus { border-color: #E8C338; }
+body.t-a .campo select:focus { border-color: #E8C338; }
+body.t-a .campo-et { color: #CDC6B8; }
+body.t-a .campo-et { background-color: #2D2A21; }
+body.t-a .sw-pista { background-color: #38342C; }
+body.t-a .sw-pista { border-color: #969083; }
+body.t-a .sw-bola { background-color: #969083; }
+body.t-a .sw.on .sw-pista { background-color: #E8C338; }
+body.t-a .sw.on .sw-pista { border-color: #E8C338; }
+body.t-a .sw.on .sw-bola { background-color: #3B2F00; }
+body.t-a .deslizador { background-color: #514627; }
+body.t-a .deslizador::-webkit-slider-thumb { background-color: #E8C338; }
+body.t-a .desl-valor { color: #E8C338; }
+body.t-a .item { color: #E6E2DB; }
+body.t-a .item-ico { color: #CDC6B8; }
+body.t-a .seccion { background-color: #231F17; }
+body.t-a .seccion-tit { color: #E8C338; }
+body.t-a .divisor { background-color: #4C463A; }
+body.t-a .toast { background-color: #E6E2DB; }
+body.t-a .toast { color: #33302B; }
+body.t-a .stat { background-color: #38342C; }
+body.t-a .paso { background-color: #38342C; }
+body.t-a .paso.on { background-color: #E8C338; }
+body.t-a .tarjeta { border-color: #4C463A; }
+body.t-a .tarjeta { background-color: #1F1B13; }
+body.t-a .tarjeta-ico { color: #E8C338; }
+body.t-a .graf-linea { stroke: #CDC6B8; }
+body.t-a .graf-rejilla { stroke: #4C463A; }
+body.t-a .graf-eje { fill: #CDC6B8; }
+body.t-a .deslizador { background-image: linear-gradient(#E8C338, #E8C338); }
+body.t-a:not(.puntero) button:focus, body.t-a:not(.puntero) input:focus, body.t-a:not(.puntero) select:focus, body.t-a:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #E8C338; }
+
+/* ua: semilla #C48BFF */
+body.t-ua { background-color: #16121A; }
+body.t-ua { color: #E5E1E8; }
+body.t-ua .appbar { color: #E5E1E8; }
+body.t-ua .icon-btn { background-color: #2D2830; }
+body.t-ua .icon-btn { color: #E5E1E8; }
+body.t-ua .hero { background-color: #5C2C95; }
+body.t-ua .hero { color: #F2E2FF; }
+body.t-ua .tachado { background-color: #CBC4D2; }
+body.t-ua .chip-rango { background-color: #DDB8FF; }
+body.t-ua .chip-rango { color: #41127B; }
+body.t-ua .chip-tonal { background-color: #50415E; }
+body.t-ua .chip-tonal { color: #EFDBFF; }
+body.t-ua .chip-outline { border-color: #958E9B; }
+body.t-ua .chip-outline { color: #CBC4D2; }
+body.t-ua .card { background-color: #221E26; }
+body.t-ua .card-tit { color: #CBC4D2; }
+body.t-ua .spark-curva { stroke: #DDB8FF; }
+body.t-ua .spark-banda { fill: #38333B; }
+body.t-ua .gauge-marca { fill: #E5E1E8; }
+body.t-ua .gauge-marca { stroke: #221E26; }
+body.t-ua .gauge-et { fill: #CBC4D2; }
+body.t-ua .gauge-valor { fill: #E5E1E8; }
+body.t-ua .viejo-banner { background-color: #E5E1E8; }
+body.t-ua .viejo-banner { color: #322F35; }
+body.t-ua .dialogo { background-color: #2D2830; }
+body.t-ua .dialogo { color: #E5E1E8; }
+body.t-ua .asa { background-color: #958E9B; }
+body.t-ua .tenue { color: #CBC4D2; }
+body.t-ua .supporting { color: #CBC4D2; }
+body.t-ua .marca-txt { color: #DDB8FF; }
+body.t-ua .btn-filled { background-color: #DDB8FF; }
+body.t-ua .btn-filled { color: #41127B; }
+body.t-ua .btn-tonal { background-color: #50415E; }
+body.t-ua .btn-tonal { color: #EFDBFF; }
+body.t-ua .btn-outlined { border-color: #958E9B; }
+body.t-ua .btn-outlined { color: #DDB8FF; }
+body.t-ua .btn-text { color: #DDB8FF; }
+body.t-ua .seg { border-color: #958E9B; }
+body.t-ua .seg { color: #E5E1E8; }
+body.t-ua .seg.on { background-color: #50415E; }
+body.t-ua .seg.on { color: #EFDBFF; }
+body.t-ua .campo input { border-color: #958E9B; }
+body.t-ua .campo select { border-color: #958E9B; }
+body.t-ua .campo input { color: #E5E1E8; }
+body.t-ua .campo select { color: #E5E1E8; }
+body.t-ua .campo input { background-color: #2D2830; }
+body.t-ua .campo select { background-color: #2D2830; }
+body.t-ua .campo input:focus { border-color: #DDB8FF; }
+body.t-ua .campo select:focus { border-color: #DDB8FF; }
+body.t-ua .campo-et { color: #CBC4D2; }
+body.t-ua .campo-et { background-color: #2D2830; }
+body.t-ua .sw-pista { background-color: #38333B; }
+body.t-ua .sw-pista { border-color: #958E9B; }
+body.t-ua .sw-bola { background-color: #958E9B; }
+body.t-ua .sw.on .sw-pista { background-color: #DDB8FF; }
+body.t-ua .sw.on .sw-pista { border-color: #DDB8FF; }
+body.t-ua .sw.on .sw-bola { background-color: #41127B; }
+body.t-ua .deslizador { background-color: #50415E; }
+body.t-ua .deslizador::-webkit-slider-thumb { background-color: #DDB8FF; }
+body.t-ua .desl-valor { color: #DDB8FF; }
+body.t-ua .item { color: #E5E1E8; }
+body.t-ua .item-ico { color: #CBC4D2; }
+body.t-ua .seccion { background-color: #221E26; }
+body.t-ua .seccion-tit { color: #DDB8FF; }
+body.t-ua .divisor { background-color: #4B4450; }
+body.t-ua .toast { background-color: #E5E1E8; }
+body.t-ua .toast { color: #322F35; }
+body.t-ua .stat { background-color: #38333B; }
+body.t-ua .paso { background-color: #38333B; }
+body.t-ua .paso.on { background-color: #DDB8FF; }
+body.t-ua .tarjeta { border-color: #4B4450; }
+body.t-ua .tarjeta { background-color: #1E1A22; }
+body.t-ua .tarjeta-ico { color: #DDB8FF; }
+body.t-ua .graf-linea { stroke: #CBC4D2; }
+body.t-ua .graf-rejilla { stroke: #4B4450; }
+body.t-ua .graf-eje { fill: #CBC4D2; }
+body.t-ua .deslizador { background-image: linear-gradient(#DDB8FF, #DDB8FF); }
+body.t-ua:not(.puntero) button:focus, body.t-ua:not(.puntero) input:focus, body.t-ua:not(.puntero) select:focus, body.t-ua:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #DDB8FF; }
+
+/* viejo: semilla #8C95A8 */
+body.t-viejo { background-color: #111319; }
+body.t-viejo { color: #DFE2EA; }
+body.t-viejo .appbar { color: #DFE2EA; }
+body.t-viejo .icon-btn { background-color: #272A30; }
+body.t-viejo .icon-btn { color: #DFE2EA; }
+body.t-viejo .hero { background-color: #44474D; }
+body.t-viejo .hero { color: #E5E8F0; }
+body.t-viejo .tachado { background-color: #C3C6CE; }
+body.t-viejo .chip-rango { background-color: #C3C6CE; }
+body.t-viejo .chip-rango { color: #2E3036; }
+body.t-viejo .chip-tonal { background-color: #44474D; }
+body.t-viejo .chip-tonal { color: #DFE2EA; }
+body.t-viejo .chip-outline { border-color: #8E9198; }
+body.t-viejo .chip-outline { color: #C3C6CE; }
+body.t-viejo .card { background-color: #1D2025; }
+body.t-viejo .card-tit { color: #C3C6CE; }
+body.t-viejo .spark-curva { stroke: #C3C6CE; }
+body.t-viejo .spark-banda { fill: #32353A; }
+body.t-viejo .gauge-marca { fill: #DFE2EA; }
+body.t-viejo .gauge-marca { stroke: #1D2025; }
+body.t-viejo .gauge-et { fill: #C3C6CE; }
+body.t-viejo .gauge-valor { fill: #DFE2EA; }
+body.t-viejo .viejo-banner { background-color: #DFE2EA; }
+body.t-viejo .viejo-banner { color: #2E3036; }
+body.t-viejo .dialogo { background-color: #272A30; }
+body.t-viejo .dialogo { color: #DFE2EA; }
+body.t-viejo .asa { background-color: #8E9198; }
+body.t-viejo .tenue { color: #C3C6CE; }
+body.t-viejo .supporting { color: #C3C6CE; }
+body.t-viejo .marca-txt { color: #C3C6CE; }
+body.t-viejo .btn-filled { background-color: #C3C6CE; }
+body.t-viejo .btn-filled { color: #2E3036; }
+body.t-viejo .btn-tonal { background-color: #44474D; }
+body.t-viejo .btn-tonal { color: #DFE2EA; }
+body.t-viejo .btn-outlined { border-color: #8E9198; }
+body.t-viejo .btn-outlined { color: #C3C6CE; }
+body.t-viejo .btn-text { color: #C3C6CE; }
+body.t-viejo .seg { border-color: #8E9198; }
+body.t-viejo .seg { color: #DFE2EA; }
+body.t-viejo .seg.on { background-color: #44474D; }
+body.t-viejo .seg.on { color: #DFE2EA; }
+body.t-viejo .campo input { border-color: #8E9198; }
+body.t-viejo .campo select { border-color: #8E9198; }
+body.t-viejo .campo input { color: #DFE2EA; }
+body.t-viejo .campo select { color: #DFE2EA; }
+body.t-viejo .campo input { background-color: #272A30; }
+body.t-viejo .campo select { background-color: #272A30; }
+body.t-viejo .campo input:focus { border-color: #C3C6CE; }
+body.t-viejo .campo select:focus { border-color: #C3C6CE; }
+body.t-viejo .campo-et { color: #C3C6CE; }
+body.t-viejo .campo-et { background-color: #272A30; }
+body.t-viejo .sw-pista { background-color: #32353A; }
+body.t-viejo .sw-pista { border-color: #8E9198; }
+body.t-viejo .sw-bola { background-color: #8E9198; }
+body.t-viejo .sw.on .sw-pista { background-color: #C3C6CE; }
+body.t-viejo .sw.on .sw-pista { border-color: #C3C6CE; }
+body.t-viejo .sw.on .sw-bola { background-color: #2E3036; }
+body.t-viejo .deslizador { background-color: #44474D; }
+body.t-viejo .deslizador::-webkit-slider-thumb { background-color: #C3C6CE; }
+body.t-viejo .desl-valor { color: #C3C6CE; }
+body.t-viejo .item { color: #DFE2EA; }
+body.t-viejo .item-ico { color: #C3C6CE; }
+body.t-viejo .seccion { background-color: #1D2025; }
+body.t-viejo .seccion-tit { color: #C3C6CE; }
+body.t-viejo .divisor { background-color: #44474D; }
+body.t-viejo .toast { background-color: #DFE2EA; }
+body.t-viejo .toast { color: #2E3036; }
+body.t-viejo .stat { background-color: #32353A; }
+body.t-viejo .paso { background-color: #32353A; }
+body.t-viejo .paso.on { background-color: #C3C6CE; }
+body.t-viejo .tarjeta { border-color: #44474D; }
+body.t-viejo .tarjeta { background-color: #191C21; }
+body.t-viejo .tarjeta-ico { color: #C3C6CE; }
+body.t-viejo .graf-linea { stroke: #C3C6CE; }
+body.t-viejo .graf-rejilla { stroke: #44474D; }
+body.t-viejo .graf-eje { fill: #C3C6CE; }
+body.t-viejo .deslizador { background-image: linear-gradient(#C3C6CE, #C3C6CE); }
+body.t-viejo:not(.puntero) button:focus, body.t-viejo:not(.puntero) input:focus, body.t-viejo:not(.puntero) select:focus, body.t-viejo:not(.puntero) .enfocable:focus { outline: 3px solid #FFFFFF; outline-offset: 3px; box-shadow: 0 0 0 9px #C3C6CE; }
+
+/* Colores fijos de cada rango (indicador y gráfico) */
+.r-ub { fill: #FF9198; stroke: #FF9198; }
+.fondo-ub { background-color: #FF9198; }
+.r-b { fill: #F99A40; stroke: #F99A40; }
+.fondo-b { background-color: #F99A40; }
+.r-ok { fill: #1CC985; stroke: #1CC985; }
+.fondo-ok { background-color: #1CC985; }
+.r-a { fill: #D0AE1D; stroke: #D0AE1D; }
+.fondo-a { background-color: #D0AE1D; }
+.r-ua { fill: #CD9BFF; stroke: #CD9BFF; }
+.fondo-ua { background-color: #CD9BFF; }
+body.t-viejo .gauge .r-ub, body.t-viejo .gauge .r-b, body.t-viejo .gauge .r-ok, body.t-viejo .gauge .r-a, body.t-viejo .gauge .r-ua { fill: #5C5E65; stroke: #5C5E65; }
