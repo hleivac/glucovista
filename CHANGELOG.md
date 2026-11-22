@@ -1,0 +1,32 @@
+# Cambios
+
+Cada versión publicada lleva estas notas en su release de GitHub y en `glucovista-version.json` (ver `tools/publicar-release.sh`). La sección de cada versión empieza con `## X.Y.Z` y su texto es el que muestra la app al ofrecer la actualización: conviene que sea breve.
+
+## 2.4.0
+- Actualizaciones desde la app con GitHub Releases: búsqueda automática una vez al día (o solo manual), aviso discreto cuando hay una versión nueva y «Descargar e instalar» con verificación de suma SHA-256, paquete, versión y firma antes de instalar.
+- Ajustes → Actualizaciones: Automático o Solo manual, y botón «Buscar actualizaciones».
+
+## 2.3.2
+- En teléfonos y tablets la notificación con la glucosa viene activada al terminar el primer uso (en Android 13+ se explica antes de pedir el permiso).
+- Nuevo ajuste «Miniatura automática al salir»: activado en TV, desactivado en teléfonos. «Modo miniatura ahora» sigue en el menú.
+
+## 2.3.1
+- Ventana flotante rediseñada: compacta, translúcida, con el número en el color del rango y una columna con el rango y la antigüedad.
+- Apariencia → Ventana flotante: tamaño, opacidad y esquina, con vista previa en vivo.
+
+## 2.3.0
+- Contraseña y tokens cifrados con el almacén de claves de Android; sin respaldos ni transferencias de las preferencias; «Olvidar cuenta».
+- Alertas sonoras: urgente baja, baja, alta, urgente alta, sin datos y caída rápida, con repetición, silenciar y horario de silencio.
+- Correcciones de seguridad de una revisión independiente; APK firmada con una llave privada nueva (requiere desinstalar una vez desde la 2.2.0).
+
+## 2.2.0
+- Personalización: modo claro, oscuro o automático; estilos Material You e iPhone; alto contraste; paletas estándar, daltonismo, pastel o propia; temas predefinidos y código para compartir.
+- Tamaño del número y unidades mg/dL o mmol/L.
+
+## 2.1.0
+- Interfaz Material You con el color del rango.
+- Compatible con Android 5.0 y su WebView de fábrica; protección contra pantalla quemada y opción de abrir al encender el equipo.
+
+## 2.0.0
+- Primera versión: pantalla de glucosa para TV Android, teléfonos y tablets, con LibreLinkUp, Nightscout o DEMO.
+- Miniatura (Picture-in-Picture o ventana flotante), notificación con la glucosa y firmware para la pantalla ESP32 «Cheap Yellow Display».

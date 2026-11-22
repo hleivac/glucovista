@@ -15,7 +15,9 @@ public final class Actualizacion {
 
     /** Repositorio y punto de consulta: definidos SOLO aquí. */
     public static final String REPO = "hleivac/glucovista";
-    public static final String ENDPOINT = "https://api.github.com/repos/" + REPO + "/releases/latest";
+    public static final String ENDPOINT = endpoint();   // calculado: no se copia como constante en otras clases
+
+    private static String endpoint() { return "https://api.github.com/repos/" + REPO + "/releases/latest"; }
     public static final String ASSET_JSON = "glucovista-version.json";
     public static final String PAQUETE = "com.glucovista.app";
 

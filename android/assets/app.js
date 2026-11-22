@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.3.2';
+  var VERSION = '2.4.0';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -34,6 +34,7 @@
     sondeo: null,
     temporizadorViejo: null,
     compactoNativo: false,
+    act: { info: null, estado: null, mensaje: '', descargando: false, permiso: false },
     puntero: false,
     tema: 'viejo',
     estado: 'cargando',
@@ -482,8 +483,10 @@
     if (!st.activa) {
       caja.hidden = true;
       E.alertaPrev = null;
+      pintarChipAct();
       return;
     }
+    $('chipAct').hidden = true;          // nunca compite con una alerta de glucosa
     var silenciada = !!st.silenciada && st.silenciadoHasta > ahora();
     caja.className = 'alerta ' + (st.color === 'viejo' || !st.color ? 'alerta-neutra' : 'fondo-' + st.color);
     texto('alertaTit', st.nombre || 'Alerta');
@@ -850,6 +853,8 @@
     for (var i = 0; i < ESCENARIOS.length; i++) if (ESCENARIOS[i][0] === cfg().demoScenario) esc0 = ESCENARIOS[i];
     texto('escSub', esc0 ? esc0[1] : '');
     $('itemSalir').hidden = !E.plat.canExit;
+    $('itemAct').hidden = E.plat.platform !== 'android';
+    texto('actuSub', textoActMenu());
     var r = E.lectura;
     texto('actSub', r && r.fetchedAt ? 'Última consulta: ' + horaTxt(new Date(r.fetchedAt * 1000)) : 'Pedir una lectura nueva');
     abrir('dlgMenu');
@@ -877,6 +882,7 @@
     }
     else if (a === 'escenario') abrirEscenarios();
     else if (a === 'actualizar') { cerrarTodo(); toast('Actualizando…', 1500); pedir(true); }
+    else if (a === 'actualizaciones') abrirActualizaciones(false);
     else if (a === 'acerca') { texto('version', 'v' + VERSION); abrir('dlgAcerca'); }
     else if (a === 'salir') datos.salir();
   }
@@ -922,6 +928,11 @@
 
   function refrescarNocheVisible() { $('ajNocheOpc').hidden = !leerSwitch($('ajNocheSw')); }
 
+  function textoAjAct() {
+    return E.ajAct === 'manual' ? 'Solo cuando pulses «Buscar actualizaciones». Nunca se instala nada sin que lo pidas.'
+      : 'Una vez al día, al abrir la app. Si hay una versión nueva aparece un aviso; nunca se instala nada sin que lo pidas.';
+  }
+
   function textoAutoMini(p) {
     var modo = p.miniMode === 'pip' ? 'Picture-in-Picture' : 'la ventana flotante';
     return 'Al salir (Inicio, otra app o Atrás) pasa sola a ' + modo + '. Desactivada, funciona como cualquier app; «Modo miniatura ahora» sigue en el menú.';
@@ -942,6 +953,10 @@
     ponerRangos();
     ponerDeslizador('ajNivel', num(c.nightLevel, 60));
     ponerSwitch($('ajBurn'), c.burnIn !== false);
+    marcarSegmento($('segAct'), 'data-act', E.plat.updateMode === 'manual' ? 'manual' : 'auto');
+    E.ajAct = E.plat.updateMode === 'manual' ? 'manual' : 'auto';
+    $('ajAct').hidden = E.plat.platform !== 'android';
+    texto('ajActSub', textoAjAct());
     ponerSwitch($('ajAutoMini'), !!E.plat.autoMini);
     $('ajAutoMini').hidden = E.plat.platform !== 'android';
     texto('ajAutoMiniSub', textoAutoMini(E.plat));
@@ -999,7 +1014,7 @@
     cambios.nightLevel = num($('ajNivel').value, 60);
     cambios.burnIn = leerSwitch($('ajBurn'));
     cambios.openOnBoot = leerSwitch($('ajBoot'));
-    if (E.plat.platform === 'android') cambios.autoMini = leerSwitch($('ajAutoMini'));
+    if (E.plat.platform === 'android') { cambios.autoMini = leerSwitch($('ajAutoMini')); cambios.updateMode = E.ajAct; }
     cambios.timezone = zonaHoraria();
     if (!(cambios.urgLow < cambios.low && cambios.low < cambios.high && cambios.high < cambios.urgHigh)) {
       mostrarResultado(el, 'error', 'Los rangos deben cumplir: urgente baja &lt; baja &lt; alta &lt; urgente alta.');
@@ -1017,6 +1032,7 @@
       btn.disabled = false;
       if (!res || !res.ok) { mostrarResultado(el, 'error', esc((res && res.error) || 'No se pudo guardar.')); enfocar(btn); return; }
       if (cambios.autoMini != null) E.plat.autoMini = cambios.autoMini;
+      if (cambios.updateMode) E.plat.updateMode = cambios.updateMode;
       var cambioFuente = res.config.source !== c.source || probar || res.config.demoScenario !== c.demoScenario;
       E.config = res.config;
       if (cambioFuente) { E.lectura = null; E.error = null; E.consultado = false; }
@@ -1371,9 +1387,10 @@
     setPolling: function (b) {
       var antes = E.polling;
       E.polling = !!b;
-      if (E.polling && !antes) { pedir(false); programarSondeo(); }
+      if (E.polling && !antes) { pedir(false); programarSondeo(); buscarActAuto(); }
     },
     nativeEvent: function (n) {
+      if (String(n).indexOf('upd-') === 0) { eventoAct(n, arguments[1], arguments[2], arguments[3]); return; }
       if (n === 'sonido-sistema') {
         var nombre = arguments.length > 1 ? arguments[1] : null;
         if (nombre) { E.config.hasSystemSound = true; texto('alSistemaSub', 'Elegido: ' + nombre); toast('Sonido del sistema: ' + nombre); }
@@ -1398,6 +1415,19 @@
     });
     on($('btnAvisoSalir'), 'click', function () { datos.salir(); });
     on($('btnNotifSi'), 'click', function () { cerrar(); datos.primerUsoTerminado(true); });
+    on($('chipAct'), 'click', function (e) { e.stopPropagation(); abrirActualizaciones(false); });
+    on($('btnBuscarAct'), 'click', function () { abrirActualizaciones(true); });
+    on($('btnActBuscar'), 'click', buscarActManual);
+    on($('btnActInstalar'), 'click', descargarAct);
+    on($('btnActCancelar'), 'click', function () { datos.cancelarActualizacion(); texto('actProgTxt', 'Cancelando…'); });
+    on($('btnActPermiso'), 'click', function () { if (!datos.abrirPermisoInstalar()) { E.act.sinAjuste = true; pintarAct(); } });
+    on($('segAct'), 'click', function (e) {
+      var b = ancestro(e.target, 'data-act');
+      if (!b) return;
+      E.ajAct = b.getAttribute('data-act');
+      marcarSegmento($('segAct'), 'data-act', E.ajAct);
+      texto('ajActSub', textoAjAct());
+    });
     on($('btnNotifNo'), 'click', function () {
       cerrar();
       datos.notificacion(false);      // decidido: queda desactivada y no se vuelve a ofrecer sola
@@ -1582,7 +1612,112 @@
     render();
     pedir(false);
     programarSondeo();
+    buscarActAuto();
   }
+
+  // ---------------------------------------------------------------------------
+  // Actualizaciones (GitHub Releases; la decisión y la verificación son nativas)
+  // ---------------------------------------------------------------------------
+  /** Búsqueda automática: el nativo decide si toca (máx. 1 vez al día). En silencio salvo versión nueva. */
+  function buscarActAuto() {
+    if (!cfg().configured || E.plat.platform !== 'android' || !datos.buscarActualizacion) return;
+    datos.buscarActualizacion(false, function (r) {
+      if (r && r.estado === 'nueva' && r.info) { E.act.info = r.info; E.act.estado = 'nueva'; E.act.mensaje = r.mensaje; }
+      pintarChipAct();
+    });
+  }
+
+  /** Aviso discreto y enfocable en la pantalla principal; nunca durante una alerta de glucosa. */
+  function pintarChipAct() {
+    var chip = $('chipAct'), info = E.act.info;
+    var hayAlerta = !$('alerta').hidden;
+    chip.hidden = !info || hayAlerta;
+    if (info) texto('chipActTxt', 'Versión ' + info.versionName + ' disponible');
+  }
+
+  function textoActMenu() {
+    if (E.act.info) return 'Versión ' + E.act.info.versionName + ' disponible';
+    return E.plat.updateMode === 'manual' ? 'Solo manual: búscalas cuando quieras' : 'Se buscan solas una vez al día';
+  }
+
+  function abrirActualizaciones(buscar) {
+    E.plat = datos.plataforma() || {};
+    var st = datos.estadoActualizacion() || {};
+    if (st.estado === 'nueva' && st.info) { E.act.info = st.info; E.act.estado = 'nueva'; E.act.mensaje = st.mensaje; }
+    E.act.descargando = !!st.descargando;
+    E.act.permiso = false;
+    texto('actVersion', 'Versión instalada: ' + VERSION);
+    pintarAct();
+    abrir('dlgAct', E.act.info ? $('btnActInstalar') : $('btnActBuscar'));
+    if (buscar) buscarActManual();
+  }
+
+  function buscarActManual() {
+    E.act.estado = 'buscando';
+    E.act.mensaje = 'Buscando actualizaciones…';
+    pintarAct();
+    datos.buscarActualizacion(true, function (r) {
+      r = r || {};
+      E.act.estado = r.estado || 'error';
+      E.act.mensaje = r.mensaje || 'No se pudo consultar las actualizaciones. Se volverá a intentar más tarde.';
+      E.act.info = r.estado === 'nueva' && r.info ? r.info : null;
+      pintarAct();
+      pintarChipAct();
+      enfocar(E.act.info ? $('btnActInstalar') : $('btnActBuscar'));
+    });
+  }
+
+  function mb(b) { return (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
+
+  function pintarAct() {
+    var a = E.act, info = a.info;
+    texto('actEstado', a.mensaje || (info ? 'Versión ' + info.versionName + ' disponible.' : 'Pulsa «Buscar actualizaciones» para consultar.'));
+    var notas = $('actNotas');
+    notas.hidden = !info || !info.notas;
+    if (info && info.notas) notas.textContent = info.notas + (info.size ? '\n\nDescarga: ' + mb(info.size) : '');
+    $('actProg').hidden = !a.descargando;
+    $('btnActInstalar').hidden = !info || a.descargando || a.permiso;
+    texto('btnActInstalar', a.permiso ? 'Instalar' : 'Descargar e instalar');
+    $('btnActCancelar').hidden = !a.descargando;
+    $('btnActBuscar').hidden = a.descargando || a.estado === 'buscando' || !!info;
+    $('actPermiso').hidden = !a.permiso;
+    $('btnActPermiso').hidden = !a.permiso;
+    if (a.permiso) $('btnActInstalar').hidden = false;
+    $('actAdb').hidden = !(a.permisoTv || !E.plat.sdk || E.plat.sdk < 26 || a.sinAjuste);
+  }
+
+  function descargarAct() {
+    if (E.act.permiso) { E.act.mensaje = 'Instalando…'; datos.instalarActualizacion(); pintarAct(); return; }
+    E.act.descargando = true;
+    E.act.mensaje = 'Descargando ' + (E.act.info ? 'la versión ' + E.act.info.versionName : 'la actualización') + '…';
+    progresoAct(0, 0, E.act.info ? E.act.info.size : 0);
+    pintarAct();
+    enfocar($('btnActCancelar'));
+    datos.descargarActualizacion();
+  }
+
+  function progresoAct(pct, bytes, total) {
+    $('actBarra').style.backgroundSize = Math.max(0, Math.min(100, pct)) + '% 100%';
+    texto('actProgTxt', (pct >= 0 ? pct + ' %' : '') + (total ? ' · ' + mb(bytes) + ' de ' + mb(total) : ''));
+  }
+
+  function eventoAct(n, a1, a2, a3) {
+    var A = E.act;
+    if (n === 'upd-progreso') { A.descargando = true; progresoAct(a1, a2, a3); return; }
+    if (n === 'upd-verificada') { A.descargando = false; A.mensaje = 'Descarga verificada (SHA-256, firma y versión). Instalando…'; }
+    else if (n === 'upd-error') { A.descargando = false; A.permiso = false; A.mensaje = a1 || 'No se pudo completar la actualización.'; }
+    else if (n === 'upd-permiso') { A.descargando = false; A.permiso = true; A.permisoTv = !!a1; A.mensaje = 'Falta un permiso para instalar.'; }
+    else if (n === 'upd-instalacion') {
+      A.descargando = false;
+      if (a1 === 'iniciada') { A.permiso = false; A.mensaje = 'Instalando… Si Android lo pide, confirma la actualización en su pantalla.'; }
+      else if (a1 === 'confirmar') A.mensaje = 'Confirma la actualización en la pantalla de Android.';
+      else if (a1 === 'ok') A.mensaje = 'Actualización instalada. GlucoVista se reinicia con la versión nueva.';
+      else A.mensaje = a2 || 'No se pudo instalar la actualización.';
+    }
+    if (arriba() === 'dlgAct') { pintarAct(); enfocar(enfocables($('dlgAct')).pop()); }
+    else if (n === 'upd-error' || (n === 'upd-instalacion' && a1 === 'error')) toast(A.mensaje, 6000);
+  }
+
 
   function iniciar() {
     ajustarEscala();

@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.3.2.apk}
+APK=${1:-../builds/GlucoVista-2.4.0.apk}
 # Huella SHA-256 del certificado de la llave privada del dueño (publicada en el README).
 CERT_ESPERADO=9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10
 # Llave debug pública incluida en uber-apk-signer: NUNCA debe firmar una versión publicada.
@@ -28,8 +28,8 @@ M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 25" "versionCode 25"
-tiene "$Y" "versionName: 2.3.2" "versionName 2.3.2"
+tiene "$Y" "versionCode: 26" "versionCode 26"
+tiene "$Y" "versionName: 2.4.0" "versionName 2.4.0"
 tiene "$Y" "minSdkVersion: 21" "minSdk 21"
 tiene "$Y" "targetSdkVersion: 34" "targetSdk 34"
 for p in INTERNET SYSTEM_ALERT_WINDOW FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
@@ -84,6 +84,18 @@ grep -q 'HmacSHA256' "$SM/com/glucovista/app/Hash.smali" && ok "huella de sesió
 grep -q 'system:' "$SM/com/glucovista/app/RedSegura.smali" && ok "ExtraRoots solo con raíces system: (H-13)" || mal "RedSegura"
 grep -q 'Content-Security-Policy' "$W/dec/assets/index.html" && grep -q "default-src 'none'" "$W/dec/assets/index.html" && ok "CSP en index.html (I-01)" || mal "falta la CSP"
 if git -C .. ls-files | grep -Eq '\.(jks|keystore)$|signing\.env'; then mal "hay llaves de firma en el repositorio"; else ok "ninguna llave de firma en el repositorio"; fi
+echo "Actualizaciones (2.4.0):"
+tiene "$M" 'android.permission.REQUEST_INSTALL_PACKAGES"' "permiso REQUEST_INSTALL_PACKAGES"
+if grep -A3 "com.glucovista.app.InstallStatusReceiver" "$M" | grep -q 'android:exported="false"'; then ok "receptor InstallStatusReceiver no exportado"; else mal "InstallStatusReceiver exportado o ausente"; fi
+SA="$SM/com/glucovista/app/Actualizacion.smali"
+grep -q '"hleivac/glucovista"' "$SA" && ok "repositorio hleivac/glucovista" || mal "constante REPO incorrecta"
+grep -q '"https://api.github.com/repos/hleivac/glucovista/releases/latest"' "$SA" && ok "endpoint releases/latest" || mal "endpoint incorrecto"
+if [ "$(grep -rl 'hleivac/glucovista' "$SM" | wc -l)" = 1 ]; then ok "el repositorio está definido en una sola clase"; else mal "el repositorio aparece en más de una clase"; fi
+for h in api.github.com github.com objects.githubusercontent.com release-assets.githubusercontent.com; do
+  grep -q "\"$h\"" "$SA" && ok "  host permitido $h" || mal "  falta el host $h"
+done
+if grep -qiE 'Authorization|Bearer|ghp_|github_pat_' "$SM/com/glucovista/app/Actualizador.smali" "$SA"; then mal "credenciales en el código de actualizaciones"; else ok "sin credenciales en el código de actualizaciones"; fi
+grep -q 'setInstanceFollowRedirects' "$SM/com/glucovista/app/Actualizador.smali" && ok "redirecciones manuales verificadas" || mal "redirecciones"
 echo "Recursos y assets:"
 for f in index.html app.css temas.css logica.js app.js datos.js icon.svg; do
   if cmp -s "$W/dec/assets/$f" "../web/$f"; then ok "assets/$f idéntico a web/$f"; else mal "assets/$f distinto de web/$f"; fi
@@ -98,12 +110,12 @@ anot=$(grep -c 'Landroid/webkit/JavascriptInterface;' "$S")
 # todos los métodos públicos salvo el constructor deben estar anotados
 pub=$(grep '^.method public' "$S" | grep -vc 'constructor')
 [ "$anot" = "$pub" ] && ok "$anot de $pub métodos públicos anotados" || mal "anotados $anot de $pub"
-for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount finishFirstUse openNotificationSettings; do
+for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount finishFirstUse openNotificationSettings checkUpdate getUpdateState downloadUpdate cancelUpdate installUpdate openInstallSettings; do
   awk -v m="$m" '$0 ~ "^.method public .*"m"\\(" {f=1} f && /JavascriptInterface/ {print "si"; exit} f && /^.end method/ {exit}' "$S" | grep -q si && ok "  $m" || mal "  $m sin anotación"
 done
 cmp -s "$W/dec/assets/LICENSE.txt" ../LICENSE && ok "LICENSE.txt (GPL-3.0) incluida en la APK" || mal "falta LICENSE.txt en la APK"
 [ -f "$W/dec/assets/certs/isrg-root-x1.pem" ] && ok "raíces ISRG para Android < 7.1" || mal "faltan assets/certs"
-for c in MiniPolicy StartPolicy Tonal VentanaFlotante ExtraRoots Apariencia SecretKeyValue KeystoreBox AlertEngine AlertManager AlertSound ToneSynth AlertActionReceiver AlertAlarmReceiver RedSegura; do
+for c in MiniPolicy StartPolicy Tonal VentanaFlotante ExtraRoots Apariencia SecretKeyValue KeystoreBox AlertEngine AlertManager AlertSound ToneSynth AlertActionReceiver AlertAlarmReceiver RedSegura Actualizacion Actualizador InstallStatusReceiver; do
   [ -f "$W/dec/smali/com/glucovista/app/$c.smali" ] && ok "clase $c" || mal "falta la clase $c"
 done
 echo "Compatibilidad con el WebView de Android 5.0 (Chromium 37):"

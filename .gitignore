@@ -14,3 +14,6 @@ signing.env
 
 # Carpeta local del dueño (no se versiona)
 docs/
+
+# Archivos generados por tools/publicar-release.sh
+builds/release-*/

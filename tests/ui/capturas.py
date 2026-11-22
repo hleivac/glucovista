@@ -23,7 +23,7 @@ TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.3.2"}
+ACEPTADO = {"avisoAceptado": "2.4.0"}
 
 problemas = []
 errores_js = []
@@ -653,6 +653,72 @@ def main():
         verificar(pg.get_attribute("#ajAutoMini", "aria-checked") == "true", "TV: miniatura automática activada por defecto")
         pg.evaluate("document.getElementById('ajAutoMini').scrollIntoView({block: 'center'})")
         foto(pg, "64-tv-ajustes-miniatura-automatica", revisar=False)
+        ctx.close()
+
+        # 2.4.0: actualizaciones desde GitHub Releases
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO, "act": "privado"}, "act-privado")
+        pg.wait_for_timeout(400)
+        verificar(not pg.is_visible("#chipAct"), "repo privado: la búsqueda automática no debe mostrar nada")
+        verificar("checkUpdate:false" in pg.evaluate("window.__mockLlamadas"), "al abrir debe consultar (automática)")
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
+        pg.click('[data-accion="ajustes"]'); pg.wait_for_timeout(300)
+        verificar(pg.is_visible("#ajAct") and "on" in pg.get_attribute('#segAct [data-act="auto"]', "class"), "Ajustes: actualizaciones en Automático por defecto")
+        pg.evaluate("document.getElementById('ajAct').scrollIntoView({block: 'center'})")
+        foto(pg, "65-ajustes-actualizaciones", revisar=False)
+        pg.click('#segAct [data-act="manual"]')
+        pg.click("#btnBuscarAct"); pg.wait_for_timeout(400)
+        verificar("estarán disponibles cuando el proyecto se publique" in pg.inner_text("#actEstado"), "manual con repo privado: mensaje claro")
+        foto(pg, "66-actualizaciones-repo-privado", revisar=False)
+        ctx.close()
+        for disp, nombre in [(TV, "67-tv-version-disponible"), (iphone, "68-telefono-version-disponible")]:
+            plat = {} if disp is TV else dict(telefono, autoMini=False, notifEnabled=True)
+            ctx, pg = pagina(nav, disp, {"config": dict(DEMO), "ui": ACEPTADO, "act": "nueva", "plat": plat}, nombre)
+            pg.wait_for_timeout(500)
+            verificar(pg.is_visible("#chipAct") and "2.4.1" in pg.inner_text("#chipAct"), f"{nombre}: falta el aviso de versión disponible")
+            verificar(pg.evaluate("document.activeElement.id") != "chipAct", "el aviso no debe robar el foco")
+            foto(pg, nombre + "-aviso", revisar=False)
+            if disp is TV:
+                for _ in range(6):
+                    if pg.evaluate("document.activeElement.id") == "chipAct": break
+                    pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(80)
+                verificar(pg.evaluate("document.activeElement.id") == "chipAct", "TV: el aviso debe ser enfocable con el control remoto")
+                pg.keyboard.press("Enter")
+            else:
+                pg.click("#chipAct")
+            pg.wait_for_timeout(300)
+            verificar(pg.is_visible("#dlgAct") and pg.is_visible("#btnActInstalar") and "2.4.1" in pg.inner_text("#actEstado"), f"{nombre}: diálogo de versión disponible")
+            verificar(not any(c.startswith("downloadUpdate") for c in pg.evaluate("window.__mockLlamadas")), "nunca descargar sin que el usuario lo pida")
+            foto(pg, nombre, revisar=False)
+            ctx.close()
+        # Progreso de la descarga y cancelar
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO, "act": "nueva", "actDescarga": "progreso"}, "act-progreso")
+        pg.wait_for_timeout(400)
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
+        pg.click('[data-accion="actualizaciones"]'); pg.wait_for_timeout(250)
+        pg.click("#btnActInstalar"); pg.wait_for_timeout(400)
+        verificar(pg.is_visible("#actProg") and "42 %" in pg.inner_text("#actProgTxt") and pg.is_visible("#btnActCancelar"), "progreso visible con 42 % y botón cancelar")
+        foto(pg, "69-actualizacion-progreso", revisar=False)
+        pg.click("#btnActCancelar"); pg.wait_for_timeout(200)
+        verificar("cancelada" in pg.inner_text("#actEstado"), "cancelar la descarga")
+        ctx.close()
+        # Falta el permiso de instalar (TV sin el ajuste: alternativa por ADB)
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO, "act": "nueva", "actDescarga": "permiso", "plat": {"sdk": 30}}, "act-permiso")
+        pg.wait_for_timeout(400)
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
+        pg.click('[data-accion="actualizaciones"]'); pg.wait_for_timeout(250)
+        pg.click("#btnActInstalar"); pg.wait_for_timeout(600)
+        verificar(pg.is_visible("#actPermiso") and pg.is_visible("#btnActPermiso"), "debe explicar el permiso de instalar")
+        pg.click("#btnActPermiso"); pg.wait_for_timeout(150)
+        verificar(pg.is_visible("#actAdb") and "adb install -r" in pg.inner_text("#actAdb"), "TV sin el ajuste: alternativa por ADB")
+        foto(pg, "70-actualizacion-permiso-tv", revisar=False)
+        pg.click("#btnActInstalar"); pg.wait_for_timeout(200)
+        verificar("installUpdate" in pg.evaluate("window.__mockLlamadas"), "Instalar tras el permiso")
+        ctx.close()
+        # Una alerta activa oculta el aviso
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="urgbaja"), "ui": ACEPTADO, "act": "nueva",
+                                   "alerta": {"activa": "ub", "nombre": "Urgente baja", "mensaje": "49 mg/dL", "color": "ub"}}, "act-alerta")
+        pg.wait_for_timeout(600)
+        verificar(pg.is_visible("#alerta") and not pg.is_visible("#chipAct"), "con una alerta activa no se muestra el aviso de versión")
         ctx.close()
 
         # 8) Regresión de seguridad en la interfaz (PoC ui_nan.py y ui_xss.py de la revisión)

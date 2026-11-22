@@ -28,6 +28,7 @@
   <symbol id="i-notif" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-demo" viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5.5-10V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-actualizar" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-descarga" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
   <symbol id="i-salir" viewBox="0 0 24 24"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h10M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -84,6 +85,7 @@
         <span class="chip chip-rango" id="rangoChip"><svg class="ico-chip ico-rango"><use id="rangoIco" xlink:href="#i-r-ok"/></svg><span id="rango"></span></span>
         <span class="chip chip-tonal" id="edadChip"><svg class="ico-chip"><use xlink:href="#i-reloj"/></svg><span id="edad"></span></span>
         <span class="chip chip-outline" id="fuente"></span>
+        <button type="button" class="chip chip-tonal chip-act" id="chipAct" hidden><svg class="ico-chip"><use xlink:href="#i-descarga"/></svg><span id="chipActTxt"></span></button>
         <span class="chip chip-outline" id="problema" hidden><svg class="ico-chip"><use xlink:href="#i-alerta"/></svg><span id="problemaTxt"></span></span>
       </div>
     </div>
@@ -149,6 +151,7 @@
       <button class="item" type="button" data-accion="notif" id="itemNotif" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-notif"/></svg><span class="item-txt"><span class="item-tit">Notificación con la glucosa</span><span class="supporting" id="notifSub"></span></span><span class="sw" id="swNotif"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item" type="button" data-accion="escenario" id="itemEscenario"><svg class="item-ico"><use xlink:href="#i-demo"/></svg><span class="item-txt"><span class="item-tit">Escenario DEMO</span><span class="supporting" id="escSub"></span></span></button>
       <button class="item" type="button" data-accion="actualizar"><svg class="item-ico"><use xlink:href="#i-actualizar"/></svg><span class="item-txt"><span class="item-tit">Actualizar ahora</span><span class="supporting" id="actSub">Pedir una lectura nueva</span></span></button>
+      <button class="item" type="button" data-accion="actualizaciones" id="itemAct"><svg class="item-ico"><use xlink:href="#i-descarga"/></svg><span class="item-txt"><span class="item-tit">Actualizaciones</span><span class="supporting" id="actuSub"></span></span></button>
       <button class="item" type="button" data-accion="acerca"><svg class="item-ico"><use xlink:href="#i-info"/></svg><span class="item-txt"><span class="item-tit">Acerca de</span><span class="supporting">Versión y aviso legal</span></span></button>
       <button class="item" type="button" data-accion="salir" id="itemSalir"><svg class="item-ico"><use xlink:href="#i-salir"/></svg><span class="item-txt"><span class="item-tit">Salir de GlucoVista</span><span class="supporting">Cierra la app, la ventana flotante y la miniatura</span></span></button>
     </div>
@@ -189,6 +192,16 @@
       <button class="item item-sw" type="button" id="ajBurn" role="switch" aria-checked="true"><svg class="item-ico"><use xlink:href="#i-pantalla"/></svg><span class="item-txt"><span class="item-tit">Protección contra pantalla quemada</span><span class="supporting">Mueve el contenido unos píxeles cada pocos minutos</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item item-sw" type="button" id="ajAutoMini" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-mini"/></svg><span class="item-txt"><span class="item-tit">Miniatura automática al salir</span><span class="supporting" id="ajAutoMiniSub"></span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item item-sw" type="button" id="ajBoot" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Abrir GlucoVista al encender el equipo</span><span class="supporting" id="ajBootSub"></span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+    </div>
+    <div class="seccion" id="ajAct">
+      <div class="seccion-tit">Actualizaciones</div>
+      <p class="ayuda tenue">GlucoVista consulta las versiones publicadas del proyecto en GitHub. Solo se envía la petición; ningún dato de salud.</p>
+      <div class="segmentado" id="segAct">
+        <button type="button" class="seg" data-act="auto"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Automático</button>
+        <button type="button" class="seg" data-act="manual"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Solo manual</button>
+      </div>
+      <p class="ayuda tenue" id="ajActSub"></p>
+      <div class="acciones acciones-izq"><button class="btn btn-tonal" id="btnBuscarAct" type="button">Buscar actualizaciones</button></div>
     </div>
     <div class="seccion">
       <div class="seccion-tit" id="tRangos">Rangos (mg/dL)</div>
@@ -402,6 +415,29 @@
       <p class="tenue">© 2026 hleivac. GlucoVista es software libre: puedes redistribuirlo y modificarlo bajo los términos de la Licencia Pública General de GNU, versión 3 o (a tu elección) cualquier versión posterior. Se distribuye con la esperanza de que sea útil, pero <strong>SIN NINGUNA GARANTÍA</strong>, ni siquiera la de comerciabilidad o idoneidad para un fin determinado. El texto completo va incluido en la app (LICENSE.txt) y está en gnu.org/licenses/gpl-3.0.html. Incluye certificados raíz públicos de Mozilla (MPL-2.0).</p>
     </div>
     <div class="acciones"><button class="btn btn-text" type="button" data-cerrar>Cerrar</button></div>
+  </section>
+
+  <section class="dialogo" id="dlgAct" role="dialog" aria-labelledby="tAct" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tAct">Actualizaciones</h1>
+    <p class="act-version tenue" id="actVersion"></p>
+    <p class="act-estado" id="actEstado" role="status"></p>
+    <div class="act-notas tarjeta" id="actNotas" hidden></div>
+    <div class="act-prog" id="actProg" hidden>
+      <div class="act-barra deslizador" id="actBarra"></div>
+      <p class="tenue" id="actProgTxt"></p>
+    </div>
+    <div class="act-permiso" id="actPermiso" hidden>
+      <p>Para instalar, Android necesita que permitas a GlucoVista <b>«Instalar apps desconocidas»</b>. Abre el ajuste, actívalo, vuelve y pulsa <b>Instalar</b>.</p>
+      <p class="tenue" id="actAdb">Si tu equipo no tiene ese ajuste (muchos TV), instala la APK desde un computador con <code>adb install -r</code> o con un pendrive.</p>
+    </div>
+    <div class="acciones">
+      <button class="btn btn-text" type="button" data-cerrar>Cerrar</button>
+      <button class="btn btn-outlined" id="btnActCancelar" type="button" hidden>Cancelar descarga</button>
+      <button class="btn btn-outlined" id="btnActPermiso" type="button" hidden>Abrir el ajuste</button>
+      <button class="btn btn-tonal" id="btnActBuscar" type="button">Buscar actualizaciones</button>
+      <button class="btn btn-filled" id="btnActInstalar" type="button" hidden>Descargar e instalar</button>
+    </div>
   </section>
 
   <section class="dialogo" id="dlgNotif" role="dialog" aria-labelledby="tNotif" hidden>

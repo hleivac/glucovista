@@ -5,9 +5,9 @@
  */
 (function () {
   var M = window.__GV_MOCK || {};
-  var plat = Object.assign({ platform: 'android', version: '2.3.2', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
+  var plat = Object.assign({ platform: 'android', version: '2.4.0', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
     overlayPermission: false, miniMode: 'overlay-permiso', notifSupported: false, notifEnabled: false,
-    canExit: true, inPip: false, notifPermission: 'no-hace-falta', notifDenied: false, autoMini: true, notifStored: null }, M.plat || {});
+    canExit: true, inPip: false, notifPermission: 'no-hace-falta', notifDenied: false, autoMini: true, notifStored: null, updateMode: 'auto', canInstall: false }, M.plat || {});
   var cfg = Object.assign({ source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '',
     patientName: '', urgLow: 55, low: 70, high: 180, urgHigh: 250, staleMin: 5, nightMode: 'off',
     nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '', burnIn: true, openOnBoot: false,
@@ -68,6 +68,7 @@
       ['lluPassword', 'nsToken'].forEach(function (k) { if (c[k] === '' || c[k] === '********') delete c[k]; });
       if (c.customColors != null && !/^(#[0-9A-Fa-f]{6},){4}#[0-9A-Fa-f]{6}$/.test(c.customColors)) return JSON.stringify({ ok: false, error: 'Colores inválidos' });
       if (c.alerts) { Object.keys(c.alerts).forEach(function (k) { cfg.alerts[k] = Object.assign({}, cfg.alerts[k], c.alerts[k]); }); delete c.alerts; }
+      if (c.updateMode) { plat.updateMode = c.updateMode; window.__mockLlamadas.push('updateMode:' + c.updateMode); delete c.updateMode; }
       if (c.autoMini != null) { plat.autoMini = !!c.autoMini; window.__mockLlamadas.push('autoMini:' + plat.autoMini); delete c.autoMini; }
       Object.assign(cfg, c);
       window.__mockLlamadas.push('saveConfig');
@@ -103,6 +104,36 @@
       } else { plat.notifEnabled = true; plat.notifPermission = 'concedido'; }
       return 'pedida';
     },
+    // Actualizaciones (mismo contrato que JsBridge/Actualizador)
+    checkUpdate: function (manual, id) {
+      window.__mockLlamadas.push('checkUpdate:' + !!manual);
+      var NUEVA = { versionCode: 27, versionName: '2.4.1', size: 262144, minSdk: 21, notas: 'Correcciones en la ventana flotante y textos más claros en Ajustes.' };
+      var r = { omitida: { estado: 'omitida', mensaje: '' },
+        privado: { estado: 'no-publicado', mensaje: 'Las actualizaciones desde la app estarán disponibles cuando el proyecto se publique.' },
+        aldia: { estado: 'al-dia', mensaje: 'Tienes la última versión.' },
+        sinred: { estado: 'sin-red', mensaje: 'Sin conexión: no se pudo consultar GitHub.' },
+        nueva: { estado: 'nueva', mensaje: 'Versión 2.4.1 disponible.', info: NUEVA } }[M.act || 'privado'];
+      if (!manual && r.estado !== 'nueva') r = { estado: 'omitida', mensaje: '' };   // la automática calla
+      responder(id, r);
+    },
+    getUpdateState: function () {
+      return JSON.stringify(M.act === 'nueva' ? { estado: 'nueva', mensaje: 'Versión 2.4.1 disponible.', descargando: false,
+        info: { versionCode: 27, versionName: '2.4.1', size: 262144, minSdk: 21, notas: 'Correcciones en la ventana flotante y textos más claros en Ajustes.' } } : { estado: 'omitida' });
+    },
+    downloadUpdate: function () {
+      window.__mockLlamadas.push('downloadUpdate');
+      var total = 262144, pasos = M.actDescarga === 'progreso' ? [0, 18, 42] : [0, 30, 60, 100];
+      pasos.forEach(function (p, i) { setTimeout(function () { GV.nativeEvent('upd-progreso', p, Math.round(total * p / 100), total); }, 40 * (i + 1)); });
+      if (M.actDescarga === 'progreso') return;
+      setTimeout(function () {
+        GV.nativeEvent('upd-verificada');
+        if (M.actDescarga === 'permiso') GV.nativeEvent('upd-permiso', plat.isTv);
+        else GV.nativeEvent('upd-instalacion', 'iniciada', null);
+      }, 40 * (pasos.length + 2));
+    },
+    cancelUpdate: function () { window.__mockLlamadas.push('cancelUpdate'); setTimeout(function () { GV.nativeEvent('upd-error', 'Descarga cancelada.'); }, 30); },
+    installUpdate: function () { window.__mockLlamadas.push('installUpdate'); setTimeout(function () { GV.nativeEvent('upd-instalacion', 'iniciada', null); }, 30); },
+    openInstallSettings: function () { window.__mockLlamadas.push('openInstallSettings'); return !plat.isTv; },
     openNotificationSettings: function () { window.__mockLlamadas.push('openNotificationSettings'); },
     exitApp: function () { window.__mockLlamadas.push('exitApp'); },
     uiGet: function (k) { return ui[k] == null ? null : ui[k]; },

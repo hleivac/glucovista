@@ -15,7 +15,7 @@ cd "$(dirname "$0")"
 HERE=$(pwd)
 TOOLS=${TOOLS:-/home/claude/tools}
 OUT=${OUT:-$HERE/../builds}
-VERSION=2.3.2
+VERSION=2.4.0
 
 if [ -n "${GV_SIGNING_ENV:-}" ]; then
   [ -r "$GV_SIGNING_ENV" ] || { echo "ERROR: no se puede leer GV_SIGNING_ENV=$GV_SIGNING_ENV" >&2; exit 2; }
@@ -80,7 +80,7 @@ sdkInfo:
 packageInfo:
   forcedPackageId: 127
 versionInfo:
-  versionCode: 25
+  versionCode: 26
   versionName: $VERSION
 resourcesAreCompressed: false
 doNotCompress:
