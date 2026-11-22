@@ -90,6 +90,23 @@ def pagina(nav, contexto, mock, nombre_ctx):
     return ctx, pg
 
 
+def renders_ventana(nav):
+    """Renders de la ventana flotante (2.3.1) sobre fondos variados: tamaños, rangos, estados, temas."""
+    ctx = nav.new_context(viewport={"width": 1340, "height": 900}, device_scale_factor=2)
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errores_js.append(f"ventana-flotante: {e}"))
+    pg.goto((RAIZ / "tests" / "ui" / "ventana-flotante.html").as_uri())
+    pg.wait_for_timeout(400)
+    vf = pg.evaluate("window.__vf")
+    verificar(vf and vf["tiles"] == 36, f"render de la ventana flotante incompleto: {vf}")
+    area = vf["areaMediana"] / (200 * 92)
+    verificar(0.35 <= area <= 0.62, f"ventana mediana: {area:.0%} del área anterior (objetivo ≈ 50 %)")
+    for sec, nombre in [("#s1", "89-ventana-flotante-tamanos"), ("#s2", "88-ventana-flotante-fondos"), ("#s3", "87-ventana-flotante-tv")]:
+        pg.locator(sec).screenshot(path=str(SALIDA / f"{nombre}.png"))
+        print("captura", nombre)
+    ctx.close()
+
+
 def foto(pg, nombre, revisar=True):
     pg.wait_for_timeout(400)   # deja terminar las animaciones de apertura (M3, 320 ms)
     if revisar:
@@ -484,15 +501,7 @@ def main():
         ctx.close()
 
         # Ventana flotante: render de prueba con los mismos colores que la app nativa
-        ctx = nav.new_context(viewport={"width": 1000, "height": 560}, device_scale_factor=1.5)
-        pg = ctx.new_page()
-        pg.on("pageerror", lambda e: errores_js.append(f"ventana-flotante: {e}"))
-        pg.goto((RAIZ / "tests" / "ui" / "ventana-flotante.html").as_uri())
-        pg.wait_for_timeout(300)
-        verificar(pg.evaluate("document.querySelectorAll('canvas').length") == 12, "render de la ventana flotante incompleto")
-        pg.screenshot(path=str(SALIDA / "89-ventana-flotante-render.png"), full_page=True)
-        print("captura 89-ventana-flotante-render")
-        ctx.close()
+        renders_ventana(nav)
 
         # 6) Teléfono (iPhone 13) vertical y horizontal, con notificación disponible
         iphone = dict(p.devices["iPhone 13"])

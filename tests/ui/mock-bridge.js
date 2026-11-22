@@ -12,7 +12,7 @@
     patientName: '', urgLow: 55, low: 70, high: 180, urgHigh: 250, staleMin: 5, nightMode: 'off',
     nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '', burnIn: true, openOnBoot: false,
     appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
-    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl',
+    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl', floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-der',
     alerts: { ub: { on: true, sound: 'insistente', repeat: 5 }, b: { on: false, sound: 'suave', repeat: 30 }, a: { on: false, sound: 'suave', repeat: 30 },
       ua: { on: false, sound: 'insistente', repeat: 30 }, sindatos: { on: false, sound: 'campana', repeat: 30 }, caida: { on: false, sound: 'caida', repeat: 30 } },
     alertNoDataMin: 20, alertVolume: 80, alertQuiet: false, alertQuietFrom: '23:00', alertQuietTo: '07:00', alertScreenOff: false, hasSystemSound: false, secretLost: false }, M.config || {});

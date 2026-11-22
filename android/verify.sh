@@ -103,7 +103,7 @@ for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMod
 done
 cmp -s "$W/dec/assets/LICENSE.txt" ../LICENSE && ok "LICENSE.txt (GPL-3.0) incluida en la APK" || mal "falta LICENSE.txt en la APK"
 [ -f "$W/dec/assets/certs/isrg-root-x1.pem" ] && ok "raíces ISRG para Android < 7.1" || mal "faltan assets/certs"
-for c in MiniPolicy StartPolicy Tonal GlucoseViewScheme ExtraRoots Apariencia SecretKeyValue KeystoreBox AlertEngine AlertManager AlertSound ToneSynth AlertActionReceiver AlertAlarmReceiver RedSegura; do
+for c in MiniPolicy StartPolicy Tonal VentanaFlotante ExtraRoots Apariencia SecretKeyValue KeystoreBox AlertEngine AlertManager AlertSound ToneSynth AlertActionReceiver AlertAlarmReceiver RedSegura; do
   [ -f "$W/dec/smali/com/glucovista/app/$c.smali" ] && ok "clase $c" || mal "falta la clase $c"
 done
 echo "Compatibilidad con el WebView de Android 5.0 (Chromium 37):"

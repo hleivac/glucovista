@@ -4,93 +4,110 @@
 <meta charset="utf-8">
 <title>Render de prueba: ventana flotante</title>
 <style>
-  body { margin: 0; padding: 24px; background: #5a6270; font-family: Roboto, sans-serif; color: #fff; }
-  h1 { font-size: 22px; margin: 0 0 4px; } p { margin: 0 0 18px; font-size: 14px; opacity: .85; }
+  body { margin: 0; padding: 20px; background: #2b2f36; font-family: Roboto, sans-serif; color: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 18px 0 8px; }
+  p { margin: 0 0 12px; font-size: 13px; opacity: .85; max-width: 1100px; }
+  section { padding: 4px 0 8px; }
   .grilla { display: flex; flex-wrap: wrap; }
-  figure { margin: 0 18px 18px 0; }
-  figcaption { font-size: 13px; margin-top: 6px; }
-  canvas { display: block; width: 200px; height: 92px; }
+  figure { margin: 0 14px 14px 0; }
+  figcaption { font-size: 12px; margin-top: 5px; opacity: .9; }
+  .tile { position: relative; width: 300px; height: 112px; border-radius: 8px; overflow: hidden; }
+  .tile canvas.bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .tile canvas.vf { position: absolute; }
+  .tv { position: relative; width: 960px; height: 540px; border-radius: 10px; overflow: hidden; }
+  .tv canvas.bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .tv canvas.vf { position: absolute; }
+  .antes { position: absolute; border: 2px dashed rgba(255,255,255,.75); border-radius: 28px; box-sizing: border-box; }
+  .etq { position: absolute; font-size: 12px; background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 4px; }
 </style>
 </head>
 <body>
-<h1>Ventana flotante (render de prueba)</h1>
-<p>Reproduce GlucoseView.onDraw (200 × 92 dp, esquinas de 28 dp) con los colores de GlucoseViewScheme calculados por web/logica.js. Fondo gris = lo que haya detrás en el TV.</p>
-<div class="grilla" id="g"></div>
+<h1>Ventana flotante 2.3.1 (render de prueba)</h1>
+<p>Reproduce GlucoseView/VentanaFlotante con <code>GVLogica.dibujarVentana</code> (mismos colores y medidas que la app, comprobados en las pruebas de Java). Escala 1 px CSS = 1 dp. Fondos generados: degradado saturado, imagen clara e imagen oscura.</p>
+<section id="s1"><h2>Tamaños × rangos (fondo saturado, oscuro, 72 %)</h2><div class="grilla" id="g1"></div></section>
+<section id="s2"><h2>Estados, temas y opacidad sobre los tres fondos</h2><div class="grilla" id="g2"></div></section>
+<section id="s3"><h2>TV 960 × 540 dp: ventana mediana arriba a la derecha (en línea punteada, el tamaño anterior de 200 × 92 dp) y pequeña abajo a la izquierda</h2><div class="tv" id="tv"></div></section>
 <script src="../../web/logica.js"></script>
 <script>
 (function () {
-  var L = window.GVLogica, DP = 2;
-  var NOMBRES = ['Urgente baja', 'Baja', 'En rango', 'Alta', 'Urgente alta'];
-  // Igual que GlucoseViewScheme.of(state, settings, oscuro)
-  function esquema(estado, ap, oscuro) {
-    var sem = L.semillasDe(ap), viejo = estado === 5;
-    var seed = viejo ? L.NEUTRA : sem.semillas[estado], c = viejo ? 4 : sem.croma;
-    if (ap.highContrast) {
-      var fondo = oscuro ? '#000000' : '#FFFFFF', texto = oscuro ? '#FFFFFF' : '#000000';
-      var ac = viejo ? texto : L.tono(seed, oscuro ? 85 : 28, c);
-      return [fondo, ac, texto, ac];
-    }
-    if (oscuro) return viejo ? [L.tono(seed, 24, 4), L.tono(seed, 70, 4), L.tono(seed, 88, 6), null]
-      : [L.tono(seed, 30, c), L.tono(seed, 92, c), L.tono(seed, 82, Math.min(c, 22)), null];
-    return viejo ? [L.tono(seed, 90, 4), L.tono(seed, 40, 4), L.tono(seed, 20, 6), null]
-      : [L.tono(seed, 90, c), L.tono(seed, 10, c), L.tono(seed, 25, Math.min(c, 22)), null];
-  }
-  function redondeado(x, a, b, w, h, r) {
-    x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
-    x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
-  }
-  function flecha(x, cx, cy, len, trend, color) {
-    var deg = [-90, -45, 0, 45, 90][Math.max(-2, Math.min(2, trend)) + 2], a = deg * Math.PI / 180;
-    var dx = Math.cos(a), dy = -Math.sin(a), tipX = cx + dx * len / 2, tipY = cy + dy * len / 2;
-    var tailX = cx - dx * len / 2, tailY = cy - dy * len / 2, head = len * 0.42;
-    var bx = tipX - dx * head, by = tipY - dy * head, px = -dy, py = dx, w = len * 0.30;
-    x.strokeStyle = color; x.fillStyle = color; x.lineWidth = len * 0.16; x.lineCap = 'round';
-    x.beginPath(); x.moveTo(tailX, tailY); x.lineTo(bx + dx * 2, by + dy * 2); x.stroke();
-    x.beginPath(); x.moveTo(tipX, tipY); x.lineTo(bx + px * w, by + py * w); x.lineTo(bx - px * w, by - py * w); x.closePath(); x.fill();
-  }
-  function dibujar(caso) {
-    var cv = document.createElement('canvas'), W = 200 * DP, H = 92 * DP;
-    cv.width = W; cv.height = H;
-    var x = cv.getContext('2d'), sc = esquema(caso.estado, caso.ap, caso.oscuro), fresco = caso.estado !== 5;
-    redondeado(x, 0, 0, W, H, 28 * DP); x.fillStyle = sc[0]; x.fill();
-    if (sc[3]) {
-      x.lineWidth = 4 * DP; x.strokeStyle = sc[3];
-      if (!fresco) x.setLineDash([10 * DP, 6 * DP]);
-      redondeado(x, 2 * DP, 2 * DP, W - 4 * DP, H - 4 * DP, 26 * DP); x.stroke(); x.setLineDash([]);
-    }
-    var val = L.textoValor(caso.mg, caso.ap.units), padX = 20 * DP, valSize = H * 0.50, baseY = H * 0.58;
-    x.font = 'bold ' + valSize + 'px Roboto, sans-serif'; x.fillStyle = sc[1];
-    var vw = x.measureText(val).width; x.fillText(val, padX, baseY);
-    var mid = baseY - valSize * 0.36;
-    if (!fresco) {
-      var t = (caso.ap.highContrast ? 8 : 5) * DP; x.fillStyle = sc[2];
-      redondeado(x, padX - 4 * DP, mid - t / 2, vw + 8 * DP, t, t / 2); x.fill();
+  var L = window.GVLogica, DPR = window.devicePixelRatio || 1;
+  function fondo(cv, tipo, w, h) {
+    cv.width = w * DPR; cv.height = h * DPR;
+    var x = cv.getContext('2d'); x.scale(DPR, DPR);
+    var g;
+    if (tipo === 'saturado') {
+      g = x.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#ff006e'); g.addColorStop(0.35, '#fb5607'); g.addColorStop(0.6, '#ffbe0b'); g.addColorStop(0.8, '#3a86ff'); g.addColorStop(1, '#8338ec');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < 14; i++) {
+        var r = x.createRadialGradient((i * 97) % w, (i * 53) % h, 2, (i * 97) % w, (i * 53) % h, 60 + (i % 4) * 25);
+        r.addColorStop(0, i % 2 ? 'rgba(0,230,180,.55)' : 'rgba(255,40,160,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = r; x.fillRect(0, 0, w, h);
+      }
+    } else if (tipo === 'claro') {
+      g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#eef3f8'); g.addColorStop(1, '#f7efe2');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.fillStyle = 'rgba(255,255,255,.95)';
+      for (var j = 0; j < 8; j++) { x.beginPath(); x.arc((j * 131) % w, 30 + (j * 37) % (h - 30), 26 + j * 4, 0, 7); x['fill'](); }
+      x.fillStyle = 'rgba(30,40,60,.10)';
+      for (var k = 0; k < 6; k++) x.fillRect(20 + k * 150, h - 30, 110, 8);
     } else {
-      var as = H * 0.36; flecha(x, padX + vw + 10 * DP + as / 2, mid, as, caso.trend, sc[1]);
+      g = x.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#02030a'); g.addColorStop(0.5, '#0d1530'); g.addColorStop(1, '#1b0f24');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      for (var m = 0; m < 60; m++) { x.fillStyle = 'rgba(255,240,200,' + (0.3 + (m % 5) / 8) + ')'; x.fillRect((m * 71) % w, (m * 29) % h, 2, 2); }
+      var rr = x.createRadialGradient(w * 0.75, h * 0.3, 4, w * 0.75, h * 0.3, 90);
+      rr.addColorStop(0, 'rgba(255,190,120,.55)'); rr.addColorStop(1, 'rgba(255,190,120,0)'); x.fillStyle = rr; x.fillRect(0, 0, w, h);
     }
-    var linea = fresco ? NOMBRES[caso.estado] + ' · hace 2 min' : 'Sin datos · hace 25 min';
-    var ts = H * 0.17; x.font = '500 ' + ts + 'px Roboto, sans-serif';
-    while (x.measureText(linea).width > W - 2 * padX && ts > 8 * DP) { ts -= DP; x.font = '500 ' + ts + 'px Roboto, sans-serif'; }
-    x.fillStyle = sc[2]; x.fillText(linea, padX, H - 16 * DP);
-    var fig = document.createElement('figure'), cap = document.createElement('figcaption');
-    cap.textContent = caso.nombre;
-    fig.appendChild(cv); fig.appendChild(cap); document.getElementById('g').appendChild(fig);
   }
-  function A(o) { var b = { palette: 'estandar', highContrast: false, units: 'mgdl' }; for (var k in o) b[k] = o[k]; return b; }
-  [
-    { nombre: 'Estándar · oscuro · en rango', ap: A({}), oscuro: true, estado: 2, mg: 112, trend: 0 },
-    { nombre: 'Estándar · oscuro · baja', ap: A({}), oscuro: true, estado: 1, mg: 63, trend: -1 },
-    { nombre: 'Estándar · oscuro · urgente alta', ap: A({}), oscuro: true, estado: 4, mg: 292, trend: 2 },
-    { nombre: 'Estándar · claro · alta', ap: A({}), oscuro: false, estado: 3, mg: 214, trend: 1 },
-    { nombre: 'Sin datos recientes · oscuro', ap: A({}), oscuro: true, estado: 5, mg: 131, trend: 0 },
-    { nombre: 'Sin datos recientes · claro', ap: A({}), oscuro: false, estado: 5, mg: 131, trend: 0 },
-    { nombre: 'Alto contraste · oscuro · urgente baja', ap: A({ highContrast: true }), oscuro: true, estado: 0, mg: 48, trend: -2 },
-    { nombre: 'Alto contraste · claro · en rango', ap: A({ highContrast: true }), oscuro: false, estado: 2, mg: 112, trend: 0 },
-    { nombre: 'Alto contraste · sin datos', ap: A({ highContrast: true }), oscuro: true, estado: 5, mg: 131, trend: 0 },
-    { nombre: 'Daltonismo · oscuro · en rango', ap: A({ palette: 'daltonismo' }), oscuro: true, estado: 2, mg: 112, trend: 1 },
-    { nombre: 'Pastel · claro · baja', ap: A({ palette: 'pastel' }), oscuro: false, estado: 1, mg: 66, trend: -1 },
-    { nombre: 'mmol/L · oscuro · en rango', ap: A({ units: 'mmol' }), oscuro: true, estado: 2, mg: 112, trend: 0 }
-  ].forEach(dibujar);
+  function ventana(cont, caso, W, H, tv) {
+    var cv = document.createElement('canvas'); cv.className = 'vf';
+    var r = L.dibujarVentana(cv, { estado: caso.estado, mg: caso.mg, trend: caso.trend, edad: caso.edad == null ? 2 : caso.edad,
+      ap: caso.ap, oscuro: caso.oscuro !== false, alerta: !!caso.alerta, dp: DPR });
+    cv.style.width = (r.w / DPR) + 'px'; cv.style.height = (r.h / DPR) + 'px';
+    var pos = caso.ap.floatPos || 'ar-der', m = tv ? L.margenesVentana(W, H, 1, true, pos) : { x: 12, y: 12 };
+    if (pos.indexOf('izq') > 0) cv.style.left = m.x + 'px'; else cv.style.right = m.x + 'px';
+    if (pos.indexOf('ab') === 0) cv.style.bottom = m.y + 'px'; else cv.style.top = m.y + 'px';
+    cont.appendChild(cv);
+    return { w: r.w / DPR, h: r.h / DPR, x: m.x, y: m.y };
+  }
+  function tile(g, caso, bg, nombre) {
+    var fig = document.createElement('figure'), t = document.createElement('div'), cap = document.createElement('figcaption');
+    t.className = 'tile';
+    var b = document.createElement('canvas'); b.className = 'bg'; fondo(b, bg, 300, 112); t.appendChild(b);
+    var d = ventana(t, caso, 300, 112, false);
+    cap.textContent = nombre + ' · ' + Math.round(d.w) + '×' + Math.round(d.h) + ' dp';
+    fig.appendChild(t); fig.appendChild(cap); g.appendChild(fig);
+  }
+  function A(o) { var b = { palette: 'estandar', highContrast: false, units: 'mgdl', floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-der' }; for (var k in o) b[k] = o[k]; return b; }
+  var RANGOS = [[0, 48, -2, 'Urgente baja'], [1, 63, -1, 'Baja'], [2, 112, 0, 'En rango'], [3, 214, 1, 'Alta']];
+  var g1 = document.getElementById('g1');
+  ['pequeno', 'mediano', 'grande'].forEach(function (tam) {
+    RANGOS.forEach(function (r) { tile(g1, { estado: r[0], mg: r[1], trend: r[2], ap: A({ floatSize: tam }) }, 'saturado', tam + ' · ' + r[3]); });
+  });
+  var g2 = document.getElementById('g2');
+  ['saturado', 'claro', 'oscuro'].forEach(function (bg) {
+    tile(g2, { estado: 2, mg: 112, trend: 1, ap: A({}) }, bg, bg + ' · en rango');
+    tile(g2, { estado: 5, mg: 131, trend: 0, edad: 25, ap: A({}) }, bg, bg + ' · sin datos');
+    tile(g2, { estado: 0, mg: 49, trend: -3, ap: A({}), alerta: true }, bg, bg + ' · alerta urgente baja');
+    tile(g2, { estado: 4, mg: 292, trend: 2, ap: A({}), oscuro: false }, bg, bg + ' · tema claro');
+    tile(g2, { estado: 1, mg: 66, trend: -1, ap: A({ highContrast: true }) }, bg, bg + ' · alto contraste');
+    tile(g2, { estado: 5, mg: 131, trend: 0, edad: 25, ap: A({ highContrast: true }) }, bg, bg + ' · alto contraste sin datos');
+    tile(g2, { estado: 2, mg: 112, trend: 0, ap: A({ floatOpacity: 40 }) }, bg, bg + ' · opacidad 40 %');
+    tile(g2, { estado: 2, mg: 112, trend: 0, ap: A({ units: 'mmol', palette: 'daltonismo' }) }, bg, bg + ' · mmol/L daltonismo');
+  });
+  var tv = document.getElementById('tv');
+  var b = document.createElement('canvas'); b.className = 'bg'; fondo(b, 'saturado', 960, 540); tv.appendChild(b);
+  var d = ventana(tv, { estado: 2, mg: 112, trend: 0, ap: A({}) }, 960, 540, true);
+  var antes = document.createElement('div'); antes.className = 'antes';
+  antes.style.width = '200px'; antes.style.height = '92px'; antes.style.right = d.x + 'px'; antes.style.top = d.y + 'px';
+  tv.appendChild(antes);
+  var e = document.createElement('div'); e.className = 'etq'; e.style.right = d.x + 'px'; e.style.top = (d.y + 98) + 'px';
+  e.textContent = 'nueva: ' + Math.round(d.w) + '×' + Math.round(d.h) + ' dp = ' + Math.round(100 * d.w * d.h / (200 * 92)) + ' % del área anterior';
+  tv.appendChild(e);
+  ventana(tv, { estado: 3, mg: 214, trend: 1, ap: A({ floatSize: 'pequeno', floatPos: 'ab-izq' }) }, 960, 540, true);
+  window.__vf = { tiles: document.querySelectorAll('.tile').length, areaMediana: d.w * d.h, ancho: d.w, alto: d.h };
 })();
 </script>
 </body>

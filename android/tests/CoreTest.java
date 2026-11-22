@@ -75,7 +75,8 @@ public class CoreTest {
                 "secretos", "secretosClavePerdida", "alertasEpisodios", "alertasRepeticion", "alertasSilencio", "alertasSinDatos", "alertasCaida", "alertasAjustes", "sonidos",
                 // Regresión de la revisión de seguridad (casos tomados de las pruebas de concepto)
                 "regH04NaN", "regH05Anidado", "regH10Futuro", "regI05Numeros", "regH18Colores", "regH12Destino",
-                "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas"};
+                "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas",
+                "ventanaColoresWeb", "ventanaContraste", "ventanaPosicion", "ventanaAjustes"};
         for (String n : names) {
             int before = failed;
             try {
@@ -541,21 +542,6 @@ public class CoreTest {
             Settings s = new Settings(); s.palette = nombres[i];
             eq(Json.num(Json.obj(pal, nombres[i]), "croma"), Apariencia.croma(s), "croma de " + nombres[i]);
         }
-        // Ventana flotante: contraste en todas las paletas × modo × alto contraste × estado
-        String[] paletas = {"estandar", "daltonismo", "pastel", "personalizada"};
-        int combos = 0;
-        for (String p : paletas) for (int osc = 0; osc < 2; osc++) for (int ac = 0; ac < 2; ac++) for (int st = 0; st <= Ranges.STALE; st++) {
-            Settings s = new Settings();
-            s.palette = p; s.highContrast = ac == 1;
-            s.customColors = "#808080,#110000,#FFFFEE,#00FF00,#0000FF";
-            int[] sc = GlucoseViewScheme.of(st, s, osc == 1);
-            double minimo = ac == 1 ? 7.0 : (st == Ranges.STALE ? 4.5 : 7.0);
-            double cv = Tonal.contrast(sc[1], sc[0]), ct = Tonal.contrast(sc[2], sc[0]);
-            check(cv >= minimo, "ventana flotante " + p + (osc == 1 ? " oscuro" : " claro") + (ac == 1 ? " AC" : "") + " estado " + st + ": valor " + cv);
-            check(ct >= (ac == 1 ? 7.0 : 4.5), "ventana flotante " + p + (osc == 1 ? " oscuro" : " claro") + (ac == 1 ? " AC" : "") + " estado " + st + ": texto " + ct);
-            combos++;
-        }
-        eq(96, combos, "combinaciones de la ventana flotante (4 paletas × 2 modos × 2 contrastes × 6 estados)");
     }
 
     static void apariencia() throws Exception {
@@ -1175,5 +1161,147 @@ public class CoreTest {
         e3.silenciadoHasta = t + 30 * 86400L;
         d = AlertEngine.evaluar(s, lect(50, 0, t + 60), t + 60, 1, e3);
         eq(AlertEngine.UB, d.sonar, "reloj atrasado/estado absurdo: la urgente baja vuelve a sonar");
+    }
+
+    // ------------------------------------------------------------------
+    // Ventana flotante (2.3.1)
+    // ------------------------------------------------------------------
+    static String argb(int c) { return String.format("#%08X", c); }
+    static String rgb(int c) { return String.format("#%06X", c & 0xFFFFFF); }
+
+    /** Los colores de VentanaFlotante.java son exactamente los de logica.js (vista previa). */
+    static void ventanaColoresWeb() throws Exception {
+        List<Object> casos = Json.arr(Json.obj(Json.parse(fx("tonos.json"))), "ventana");
+        check(casos != null && casos.size() >= 380, "casos de la ventana flotante en el archivo de control");
+        for (Object o : casos) {
+            Map<String, Object> c = Json.obj(o);
+            Settings s = new Settings();
+            s.palette = Json.str(c, "paleta");
+            s.customColors = "#808080,#110000,#FFFFEE,#00FF00,#0000FF";
+            s.highContrast = Json.bool(c, "ac");
+            s.floatOpacity = Json.num(c, "opacidad").intValue();
+            int st = Json.num(c, "estado").intValue();
+            VentanaFlotante.Colores k = VentanaFlotante.colores(st, s, Json.bool(c, "oscuro"), Json.bool(c, "alerta"));
+            String q = s.palette + (Json.bool(c, "oscuro") ? " oscuro" : " claro") + (s.highContrast ? " AC" : "") + " " + s.floatOpacity + "% estado " + st;
+            eq(Json.str(c, "fondo"), argb(k.fondo), "fondo " + q);
+            eq(Json.str(c, "borde"), argb(k.borde), "borde " + q);
+            eq(Json.str(c, "valor"), rgb(k.valor), "valor " + q);
+            eq(Json.str(c, "texto"), rgb(k.texto), "texto " + q);
+            eq(Json.str(c, "texto2"), rgb(k.texto2), "texto2 " + q);
+            eq(Json.str(c, "acento"), rgb(k.acento), "acento " + q);
+            eq(Json.str(c, "sombra"), rgb(k.sombra), "sombra " + q);
+            eq(Json.num(c, "bordeDp"), (double) k.bordeDp, "grosor del borde " + q);
+        }
+    }
+
+    /**
+     * Contraste en el peor caso (vidrio translúcido sobre blanco y sobre negro), todas las paletas,
+     * modos, estados y alto contraste:
+     *  - con la opacidad por defecto (72 %): textos ≥ 4,5:1 y número ≥ 3:1 (texto grande, AA);
+     *  - contra el vidrio opaco (lo que deja la sombra bajo cada letra, con cualquier opacidad):
+     *    textos ≥ 7:1 y número ≥ 4,5:1 (gris del dato viejo ≥ 3:1);
+     *  - alto contraste: fondo opaco y todo ≥ 7:1.
+     */
+    static void ventanaContraste() {
+        String[] paletas = {"estandar", "daltonismo", "pastel", "personalizada"};
+        int combos = 0;
+        double minNum = 99, minTxt = 99;
+        for (String p : paletas) for (int osc = 0; osc < 2; osc++) for (int ac = 0; ac < 2; ac++) for (int st = 0; st <= Ranges.STALE; st++) {
+            Settings s = new Settings();
+            s.palette = p; s.highContrast = ac == 1;
+            s.customColors = "#808080,#110000,#FFFFEE,#00FF00,#0000FF";
+            boolean viejo = st == Ranges.STALE;
+            String q = p + (osc == 1 ? " oscuro" : " claro") + (ac == 1 ? " AC" : "") + " estado " + st;
+            VentanaFlotante.Colores k = VentanaFlotante.colores(st, s, osc == 1, false);
+            if (ac == 1) {
+                check((k.fondo >>> 24) == 0xFF, "alto contraste: fondo opaco " + q);
+                check(k.bordeDp >= 3, "alto contraste: borde grueso " + q);
+                for (int c : new int[]{k.valor, k.texto, k.texto2}) check(Tonal.contrast(c, k.fondo) >= 7.0, "alto contraste ≥ 7 " + q);
+            } else {
+                check(VentanaFlotante.contrastePeor(k.texto, k.fondo) >= 4.5, "texto del rango ≥ 4,5 con 72 % " + q);
+                check(VentanaFlotante.contrastePeor(k.texto2, k.fondo) >= 4.5, "antigüedad ≥ 4,5 con 72 % " + q);
+                double cn = VentanaFlotante.contrastePeor(k.valor, k.fondo);
+                check(cn >= 3.0, "número ≥ 3 con 72 % " + q + ": " + cn);
+                minNum = Math.min(minNum, cn);
+                minTxt = Math.min(minTxt, Math.min(VentanaFlotante.contrastePeor(k.texto, k.fondo), VentanaFlotante.contrastePeor(k.texto2, k.fondo)));
+                for (int op : new int[]{40, 55, 100}) {
+                    s.floatOpacity = op;
+                    VentanaFlotante.Colores k2 = VentanaFlotante.colores(st, s, osc == 1, false);
+                    check(Tonal.contrast(k2.texto, k2.sombra) >= 7 && Tonal.contrast(k2.texto2, k2.sombra) >= 7, "textos ≥ 7 sobre la sombra " + op + "% " + q);
+                    check(Tonal.contrast(k2.valor, k2.sombra) >= (viejo ? 3.0 : 4.5), "número sobre la sombra " + op + "% " + q);
+                    check((k2.fondo >>> 24) == Math.round(op * 255f / 100f), "opacidad " + op + "% " + q);
+                }
+                check((k.borde >>> 24) == 0x80, "borde a media opacidad " + q);
+                check((VentanaFlotante.colores(st, s, osc == 1, true).borde >>> 24) == 0xFF, "con alerta: borde sólido " + q);
+            }
+            combos++;
+        }
+        eq(96, combos, "combinaciones (4 paletas × 2 modos × 2 contrastes × 6 estados)");
+        System.out.println(String.format("      ventana flotante, peor caso con 72 %%: número %.2f:1, textos %.2f:1", minNum, minTxt));
+    }
+
+    /** Tamaño, posición y márgenes por equipo. */
+    static void ventanaPosicion() {
+        // Mediano: alrededor de la mitad del área de la tarjeta anterior (200 × 92 dp)
+        float numW = 38f * 0.5f * 3, cif = 38f * 0.71f, col = 62f;   // "112" condensado y columna típica
+        float w = VentanaFlotante.ancho(numW, true, cif, col);
+        float area = w * VentanaFlotante.ALTO;
+        check(area <= 200f * 92f * 0.62f && area >= 200f * 92f * 0.35f, "mediano ≈ mitad del área anterior: " + Math.round(w) + "×" + (int) VentanaFlotante.ALTO + " dp");
+        check(VentanaFlotante.ancho(numW, false, cif, col) < w, "sin flecha la tarjeta se achica (sin hueco)");
+        eq(0.8f, VentanaFlotante.escala("pequeno"), "escala pequeño");
+        eq(1.0f, VentanaFlotante.escala("mediano"), "escala mediano");
+        eq(1.3f, VentanaFlotante.escala("grande"), "escala grande");
+        eq(1.0f, VentanaFlotante.escala("otro"), "tamaño desconocido = mediano");
+        // TV 1920×1080 (densidad 2): zona segura 3,5 % / 4 %
+        int[] m = VentanaFlotante.margenes(1920, 1080, 2f, true, "ar-der");
+        eq(67, m[0], "TV: margen horizontal 3,5 %");
+        eq(43, m[1], "TV: margen vertical 4 %");
+        m = VentanaFlotante.margenes(3840, 2160, 3f, true, "ab-izq");
+        eq(134, m[0], "TV 4K: margen horizontal");
+        eq(86, m[1], "TV 4K abajo: mismo margen vertical");
+        // Teléfono 1080×2400 (densidad 2,625)
+        m = VentanaFlotante.margenes(1080, 2400, 2.625f, false, "ar-der");
+        eq(32, m[0], "teléfono: 3 % del ancho");
+        eq(96, m[1], "teléfono arriba: 4 % (deja ver la barra de estado)");
+        m = VentanaFlotante.margenes(1080, 2400, 2.625f, false, "ab-izq");
+        eq(144, m[1], "teléfono abajo: 6 % (barra de navegación)");
+        m = VentanaFlotante.margenes(480, 480, 1f, false, "ar-der");
+        eq(24, m[1], "teléfono chico: mínimo 24 dp arriba");
+        check(VentanaFlotante.izquierda("ab-izq") && !VentanaFlotante.izquierda("ar-der"), "lado");
+        check(VentanaFlotante.abajo("ab-der") && !VentanaFlotante.abajo("ar-izq"), "arriba/abajo");
+        // Textos de la columna
+        Reading r = lect(112, 0, NOW - 180);
+        String[] ln = VentanaFlotante.lineas(r, Ranges.IN_RANGE, NOW);
+        eq("En rango", ln[0], "línea del rango");
+        eq("hace 3 min", ln[1], "línea de la antigüedad");
+        ln = VentanaFlotante.lineas(lect(112, 0, NOW - 25 * 60), Ranges.STALE, NOW);
+        eq("Sin datos", ln[0], "sin datos: primera línea");
+        eq("hace 25 min", ln[1], "sin datos: antigüedad");
+        ln = VentanaFlotante.lineas(null, Ranges.STALE, NOW);
+        eq("Sin datos", ln[0], "sin lectura");
+    }
+
+    /** Ajustes de la ventana flotante: valores por defecto, listas blancas y límites. */
+    static void ventanaAjustes() throws Exception {
+        Settings s = new Settings();
+        eq("mediano", s.floatSize, "tamaño por defecto");
+        eq(72, s.floatOpacity, "opacidad por defecto");
+        eq("ar-der", s.floatPos, "posición por defecto");
+        Settings m = s.merged(Json.obj(Json.parse("{\"floatSize\":\"grande\",\"floatOpacity\":15,\"floatPos\":\"ab-izq\"}")));
+        eq("grande", m.floatSize, "tamaño grande");
+        eq(40, m.floatOpacity, "opacidad mínima 40");
+        eq("ab-izq", m.floatPos, "abajo a la izquierda");
+        m = s.merged(Json.obj(Json.parse("{\"floatSize\":\"<b>\",\"floatOpacity\":250,\"floatPos\":\"centro\"}")));
+        eq("mediano", m.floatSize, "tamaño inválido ignorado");
+        eq(100, m.floatOpacity, "opacidad máxima 100");
+        eq("ar-der", m.floatPos, "posición inválida ignorada");
+        KeyValue kv = new KeyValue.Memory();
+        s.merged(Json.obj(Json.parse("{\"floatSize\":\"pequeno\",\"floatOpacity\":55,\"floatPos\":\"ab-der\"}"))).save(kv);
+        Settings l = Settings.load(kv);
+        check("pequeno".equals(l.floatSize) && l.floatOpacity == 55 && "ab-der".equals(l.floatPos), "guardar/cargar");
+        kv.put("floatOpacity", "9999");
+        eq(100, Settings.load(kv).floatOpacity, "valor guardado fuera de rango se acota");
+        Map<String, Object> pub = l.toPublicMap();
+        check("pequeno".equals(pub.get("floatSize")) && Integer.valueOf(55).equals(pub.get("floatOpacity")), "interfaz recibe los ajustes");
     }
 }

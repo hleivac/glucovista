@@ -42,5 +42,25 @@ Object.keys(L.PALETAS).forEach(function (k) {
 [[L.NEUTRA, 24, 4], [L.NEUTRA, 70, 4], [L.NEUTRA, 88, 6], ['#123456', 30, 70], ['#FEDCBA', 92, 70]].forEach(function (x) {
   control.tonos.push({ semilla: x[0], tono: x[1], croma: x[2], esperado: L.tono(x[0], x[1], x[2]) });
 });
+// Ventana flotante: los mismos colores en VentanaFlotante.java (prueba cruzada en CoreTest)
+control.ventana = [];
+var PERS = '#808080,#110000,#FFFFEE,#00FF00,#0000FF';
+['estandar', 'daltonismo', 'pastel', 'personalizada'].forEach(function (pal) {
+  [true, false].forEach(function (osc) {
+    [false, true].forEach(function (ac) {
+      [40, 72, 100].forEach(function (op) {
+        for (var est = 0; est <= 5; est++) {
+          [false, true].forEach(function (al) {
+            if (ac && op !== 72) return;
+            var ap = { palette: pal, customColors: PERS, highContrast: ac, floatOpacity: op };
+            var k = L.coloresVentana(est, ap, osc, al);
+            control.ventana.push({ paleta: pal, oscuro: osc, ac: ac, opacidad: op, estado: est, alerta: al,
+              fondo: k.fondo, borde: k.borde, acento: k.acento, valor: k.valor, texto: k.texto, texto2: k.texto2, sombra: k.sombra, bordeDp: k.bordeDp });
+          });
+        }
+      });
+    });
+  });
+});
 fs.writeFileSync(path.join(raiz, 'android', 'tests', 'fixtures', 'tonos.json'), JSON.stringify(control, null, 1));
 console.log('temas.css: ' + Math.round(css.length / 1024) + ' KB, ' + css.split('\n').length + ' líneas; tonos.json: ' + control.tonos.length + ' casos');

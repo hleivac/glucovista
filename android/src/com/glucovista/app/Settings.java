@@ -19,6 +19,8 @@ public final class Settings {
     public static final List<String> STYLES = Arrays.asList("material", "ios");
     public static final List<String> PALETTES = Arrays.asList("estandar", "daltonismo", "pastel", "personalizada");
     public static final List<String> SIZES = Arrays.asList("auto", "grande", "enorme");
+    public static final List<String> FLOAT_SIZES = Arrays.asList(VentanaFlotante.TAMANOS);
+    public static final List<String> FLOAT_POS = Arrays.asList(VentanaFlotante.POSICIONES);
     public static final List<String> UNITS = Arrays.asList("mgdl", "mmol");
     public static final String DEFAULT_CUSTOM = "#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF";
 
@@ -39,6 +41,9 @@ public final class Settings {
     public String style = "material", palette = "estandar", customColors = DEFAULT_CUSTOM;
     public boolean highContrast = false;
     public String numberSize = "auto", units = "mgdl";
+    /** Ventana flotante: tamaño, opacidad del fondo (40–100 %) y esquina. */
+    public String floatSize = "mediano", floatPos = "ar-der";
+    public int floatOpacity = VentanaFlotante.OPACIDAD_DEF;
     // Alertas (índices: AlertEngine.UB, B, A, UA, SIN, CAIDA)
     public static final List<String> SOUNDS = Arrays.asList("insistente", "suave", "campana", "caida", "aviso", "sistema");
     public final boolean[] alertOn = {true, false, false, false, false, false};
@@ -81,6 +86,9 @@ public final class Settings {
         s.customColors = cc != null ? cc : DEFAULT_CUSTOM;
         s.highContrast = "1".equals(kv.get("highContrast", "0"));
         s.numberSize = oneOf(kv.get("numberSize", null), SIZES, "auto");
+        s.floatSize = oneOf(kv.get("floatSize", null), FLOAT_SIZES, "mediano");
+        s.floatPos = oneOf(kv.get("floatPos", null), FLOAT_POS, "ar-der");
+        s.floatOpacity = VentanaFlotante.opacidad(intOf(kv.get("floatOpacity", null), VentanaFlotante.OPACIDAD_DEF));
         s.units = oneOf(kv.get("units", null), UNITS, "mgdl");
         for (int i = 0; i < 6; i++) {
             String t = AlertEngine.TIPOS[i];
@@ -127,6 +135,9 @@ public final class Settings {
         kv.put("customColors", customColors);
         kv.put("highContrast", highContrast ? "1" : "0");
         kv.put("numberSize", numberSize);
+        kv.put("floatSize", floatSize);
+        kv.put("floatPos", floatPos);
+        kv.put("floatOpacity", String.valueOf(floatOpacity));
         kv.put("units", units);
         for (int i = 0; i < 6; i++) {
             String t = AlertEngine.TIPOS[i];
@@ -154,6 +165,7 @@ public final class Settings {
         s.appearanceMode = appearanceMode; s.lightFrom = lightFrom; s.lightTo = lightTo; s.style = style;
         s.palette = palette; s.customColors = customColors; s.highContrast = highContrast;
         s.numberSize = numberSize; s.units = units;
+        s.floatSize = floatSize; s.floatPos = floatPos; s.floatOpacity = floatOpacity;
         System.arraycopy(alertOn, 0, s.alertOn, 0, 6);
         System.arraycopy(alertSound, 0, s.alertSound, 0, 6);
         System.arraycopy(alertRepeat, 0, s.alertRepeat, 0, 6);
@@ -197,6 +209,9 @@ public final class Settings {
         m.put("customColors", customColors);
         m.put("highContrast", highContrast);
         m.put("numberSize", numberSize);
+        m.put("floatSize", floatSize);
+        m.put("floatPos", floatPos);
+        m.put("floatOpacity", floatOpacity);
         m.put("units", units);
         Map<String, Object> al = Json.map();
         for (int i = 0; i < 6; i++) {
@@ -291,6 +306,9 @@ public final class Settings {
         }
         if (in.containsKey("highContrast")) s.highContrast = Json.bool(in, "highContrast");
         if (in.containsKey("numberSize")) s.numberSize = oneOf(Json.str(in, "numberSize"), SIZES, s.numberSize);
+        if (in.containsKey("floatSize")) s.floatSize = oneOf(Json.str(in, "floatSize"), FLOAT_SIZES, s.floatSize);
+        if (in.containsKey("floatPos")) s.floatPos = oneOf(Json.str(in, "floatPos"), FLOAT_POS, s.floatPos);
+        s.floatOpacity = clampIn(in, "floatOpacity", s.floatOpacity, VentanaFlotante.OPACIDAD_MIN, VentanaFlotante.OPACIDAD_MAX);
         if (in.containsKey("units")) s.units = oneOf(Json.str(in, "units"), UNITS, s.units);
         Map<String, Object> al = Json.obj(in, "alerts");
         if (al != null) {

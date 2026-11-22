@@ -112,5 +112,42 @@ eq(true, L.esOscuro('auto', 0, null, 20 * 60, '07:00', '20:00'), 'navegador: 20:
 eq(false, L.esOscuro('auto', 29, null, 10 * 60), 'Android 10 sin dato del sistema: horario por defecto');
 eq(false, L.esOscuro('auto', 0, null, 23 * 60, '22:00', '06:00'), 'horario que cruza medianoche');
 
+// ---------------------------------------------------------------- 5) ventana flotante (vidrio)
+var peorNum = 99, peorTxt = 99, minOp = { osc: 0, cla: 0 };
+['estandar', 'daltonismo', 'pastel', 'personalizada'].forEach(function (pal) {
+  [true, false].forEach(function (osc) {
+    [false, true].forEach(function (ac) {
+      for (var est = 0; est <= 5; est++) {
+        var ap = { palette: pal, customColors: '#808080,#110000,#FFFFEE,#00FF00,#0000FF', highContrast: ac, floatOpacity: 72 };
+        var k = L.coloresVentana(est, ap, osc, false), q = pal + (osc ? ' oscuro' : ' claro') + (ac ? ' AC' : '') + ' ' + est;
+        if (ac) {
+          check(L.contraste(k.valor, k.vidrio) >= 7 && L.contraste(k.texto, k.vidrio) >= 7, 'ventana AC ≥ 7 ' + q);
+          continue;
+        }
+        var cn = L.contrastePeor(k.valor, k.fondo), ct = Math.min(L.contrastePeor(k.texto, k.fondo), L.contrastePeor(k.texto2, k.fondo));
+        check(cn >= 3, 'ventana 72 %: número ≥ 3 sobre blanco y negro ' + q + ' (' + cn.toFixed(2) + ')');
+        check(ct >= 4.5, 'ventana 72 %: textos ≥ 4,5 sobre blanco y negro ' + q + ' (' + ct.toFixed(2) + ')');
+        check(L.contraste(k.texto2, k.sombra) >= 7, 'ventana: texto ≥ 7 sobre la sombra ' + q);
+        peorNum = Math.min(peorNum, cn); peorTxt = Math.min(peorTxt, ct);
+        // opacidad mínima con la que los textos pasan sin ayuda de la sombra
+        for (var op = 40; op <= 100; op++) {
+          ap.floatOpacity = op;
+          var k2 = L.coloresVentana(est, ap, osc, false);
+          if (Math.min(L.contrastePeor(k2.texto, k2.fondo), L.contrastePeor(k2.texto2, k2.fondo)) >= 4.5 &&
+              L.contrastePeor(k2.valor, k2.fondo) >= 3) { minOp[osc ? 'osc' : 'cla'] = Math.max(minOp[osc ? 'osc' : 'cla'], op); break; }
+        }
+      }
+    });
+  });
+});
+console.log('ventana flotante, peor caso con 72 %: número ' + peorNum.toFixed(2) + ':1, textos ' + peorTxt.toFixed(2) +
+  ':1; opacidad mínima sin ayuda de la sombra: oscuro ' + minOp.osc + ' %, claro ' + minOp.cla + ' %');
+check(minOp.osc <= 72 && minOp.cla <= 72, 'la opacidad por defecto (72 %) basta sin sombra');
+var mg = L.margenesVentana(1920, 1080, 2, true, 'ar-der');
+eq(67, mg.x, 'ventana: margen TV 3,5 %'); eq(43, mg.y, 'ventana: margen TV 4 %');
+eq(144, L.margenesVentana(1080, 2400, 2.625, false, 'ab-izq').y, 'ventana: teléfono abajo 6 %');
+eq(0.8, L.escalaVentana('pequeno'), 'escala pequeño'); eq(1.3, L.escalaVentana('grande'), 'escala grande');
+eq(40, L.opacidadVentana(10), 'opacidad mínima'); eq(72, L.opacidadVentana('x'), 'opacidad por defecto');
+
 console.log('\n' + ok + ' comprobaciones correctas, ' + fallas + ' fallidas');
 process.exit(fallas ? 1 : 0);

@@ -2,91 +2,166 @@ package com.glucovista.app;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.view.View;
 
 /**
- * Ventana flotante en estilo Material 3: tarjeta de esquinas de 28 dp con el fondo tonal
- * del rango (tono 30 del color del rango), valor y flecha en tono 90 y antigüedad en tono 80.
- * Sin datos recientes: esquema neutro gris, valor atenuado con una barra de tachado redondeada.
+ * Ventana flotante compacta de «vidrio» (diseño y colores en VentanaFlotante, puro y probado):
+ * [acento | número + flecha | rango / antigüedad]. La tarjeta mide exactamente su contenido.
+ * El fondo es translúcido; el texto se dibuja opaco con una sombra suave del color del vidrio
+ * para leerse sobre carátulas claras o muy coloridas. Sin animaciones: se redibuja cuando
+ * cambia la lectura y cada 20 s para la antigüedad.
  */
 public final class GlucoseView extends View {
     private Reading reading;
     private Settings settings = new Settings();
+    private boolean alerta;
     private final float dp;
-    private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint small = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fondo = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint borde = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint num = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint l1 = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint l2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint barra = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
-
+    private final Rect bounds = new Rect();
+    private final DashPathEffect punteado;
 
     public GlucoseView(Context ctx) {
         super(ctx);
         dp = ctx.getResources().getDisplayMetrics().density;
-        big.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        small.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        num.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        if (Build.VERSION.SDK_INT >= 21) {
+            num.setFontFeatureSettings("tnum");     // cifras de ancho fijo: el número no "baila"
+            num.setLetterSpacing(-0.02f);
+        }
+        Typeface medio = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        l1.setTypeface(medio);
+        l2.setTypeface(medio);
+        borde.setStyle(Paint.Style.STROKE);
+        punteado = new DashPathEffect(new float[]{6 * dp, 4 * dp}, 0);
     }
 
-    public void update(Reading r, Settings s) {
+    /** alerta: hay una alerta activa sin silenciar (borde sólido y más grueso). */
+    public void update(Reading r, Settings s, boolean alerta) {
         reading = r;
         if (s != null) settings = s;
+        this.alerta = alerta;
+        requestLayout();      // el ancho depende del texto
         invalidate();
+    }
+
+    public Settings settings() { return settings; }
+
+    private float e() { return VentanaFlotante.escala(settings.floatSize) * dp; }   // px por "dp de diseño"
+
+    private int estado(long now) { return Ranges.stateOf(reading, settings, now); }
+
+    private String valor() {
+        return Apariencia.textoValor(reading == null || !Reading.mgdlValido(reading.mgdl) ? null : reading.mgdl, settings.units);
+    }
+
+    private boolean conFlecha(int estado) {
+        return estado != Ranges.STALE && reading != null && reading.trend != null;
+    }
+
+    private float cifras() {
+        num.getTextBounds("0", 0, 1, bounds);
+        return bounds.height();
+    }
+
+    private void prepararPinceles(float e) {
+        num.setTextSize(VentanaFlotante.VALOR * e);
+        l1.setTextSize(VentanaFlotante.TEXTO * e);
+        l2.setTextSize(VentanaFlotante.TEXTO * e);
+    }
+
+    @Override
+    protected void onMeasure(int wSpec, int hSpec) {
+        long now = System.currentTimeMillis() / 1000L;
+        float e = e();
+        prepararPinceles(e);
+        int st = estado(now);
+        String[] ln = VentanaFlotante.lineas(reading, st, now);
+        float col = Math.max(l1.measureText(ln[0]), l2.measureText(ln[1]));
+        float w = VentanaFlotante.ancho(num.measureText(valor()) / e, conFlecha(st), cifras() / e, col / e) * e;
+        setMeasuredDimension((int) Math.ceil(w), Math.round(VentanaFlotante.ALTO * e));
     }
 
     @Override
     protected void onDraw(Canvas c) {
         long now = System.currentTimeMillis() / 1000L;
+        float e = e();
+        prepararPinceles(e);
         int w = getWidth(), h = getHeight();
-        int state = Ranges.stateOf(reading, settings, now);
-        boolean fresh = state != Ranges.STALE;
+        int st = estado(now);
+        boolean viejo = st == Ranges.STALE;
         boolean oscuro = Gluco.esOscuro(getContext(), settings);
-        int[] sc = GlucoseViewScheme.of(state, settings, oscuro);
+        VentanaFlotante.Colores k = VentanaFlotante.colores(st, settings, oscuro, alerta);
+        float rad = VentanaFlotante.RADIO * e;
 
+        // Vidrio y borde fino del color del rango
         rect.set(0, 0, w, h);
-        float rad = 28 * dp;
-        bg.setColor(sc[0]);
-        c.drawRoundRect(rect, rad, rad, bg);
-        if (sc[3] != 0) {   // alto contraste: borde grueso del color del rango
-            Paint borde = new Paint(Paint.ANTI_ALIAS_FLAG);
-            borde.setStyle(Paint.Style.STROKE);
-            borde.setStrokeWidth(4 * dp);
-            borde.setColor(sc[3]);
-            if (!fresh) borde.setPathEffect(new android.graphics.DashPathEffect(new float[]{10 * dp, 6 * dp}, 0));
-            RectF r2 = new RectF(2 * dp, 2 * dp, w - 2 * dp, h - 2 * dp);
-            c.drawRoundRect(r2, rad - 2 * dp, rad - 2 * dp, borde);
-        }
+        fondo.setColor(k.fondo);
+        c.drawRoundRect(rect, rad, rad, fondo);
+        float bw = k.bordeDp * dp;
+        borde.setStrokeWidth(bw);
+        borde.setColor(k.borde);
+        borde.setPathEffect(k.bordePunteado ? punteado : null);
+        rect.set(bw / 2, bw / 2, w - bw / 2, h - bw / 2);
+        c.drawRoundRect(rect, rad - bw / 2, rad - bw / 2, borde);
 
-        String val = Apariencia.textoValor(reading == null ? null : reading.mgdl, settings.units);
-        float padX = 20 * dp;
-        float valSize = h * 0.50f;
-        big.setTextSize(valSize);
-        big.setColor(sc[1]);
-        float vw = big.measureText(val);
-        float baseY = h * 0.58f;
-        c.drawText(val, padX, baseY, big);
-        float mid = baseY - valSize * 0.36f;
-        if (!fresh) {
-            // Tachado M3: barra redondeada sobre el número atenuado.
-            bar.setColor(sc[2]);
-            float t = (settings.highContrast ? 8 : 5) * dp;
-            c.drawRoundRect(new RectF(padX - 4 * dp, mid - t / 2, padX + vw + 4 * dp, mid + t / 2), t / 2, t / 2, bar);
-        } else if (reading.trend != null) {
-            float as = h * 0.36f;
-            Draw.trendArrow(c, padX + vw + 10 * dp + as / 2, mid, as, reading.trend, sc[1]);  // 10 dp de aire con el número
-        }
+        // Barra de acento
+        float x = VentanaFlotante.PAD_IZQ * e;
+        float bx = VentanaFlotante.BARRA * e;
+        barra.setColor(k.acento);
+        rect.set(x, h * 0.24f, x + bx, h * 0.76f);
+        c.drawRoundRect(rect, bx / 2, bx / 2, barra);
+        x += bx + VentanaFlotante.BARRA_NUM * e;
 
-        Integer age = reading == null ? null : reading.ageMinutes(now);
-        String line;
-        if (reading == null || reading.mgdl == null) line = "Sin datos";
-        else if (fresh) line = Ranges.SHORT[state] + " · " + Ranges.ageText(age);
-        else line = "Sin datos · " + (age == null ? "hora desconocida" : Ranges.ageText(age));
-        small.setTextSize(h * 0.17f);
-        small.setColor(sc[2]);
-        float maxW = w - 2 * padX;
-        while (small.measureText(line) > maxW && small.getTextSize() > 8 * dp) small.setTextSize(small.getTextSize() - dp);
-        c.drawText(line, padX, h - 16 * dp, small);
+        // Número (opaco, con sombra suave) y flecha del mismo peso
+        float sombra = 3f * e;
+        String val = valor();
+        num.setColor(k.valor);
+        num.setShadowLayer(sombra, 0, 0.5f * e, k.sombra);
+        float cif = cifras();
+        float base = h / 2f + cif / 2f;
+        float vw = num.measureText(val);
+        // Con poca opacidad la sombra se refuerza (doble pasada) para leerse sobre imágenes claras.
+        int pasadas = (!settings.highContrast && VentanaFlotante.opacidad(settings.floatOpacity) < 70) ? 2 : 1;
+        for (int i = 0; i < pasadas; i++) c.drawText(val, x, base, num);
+        float centro = h / 2f;
+        if (viejo && reading != null && Reading.mgdlValido(reading.mgdl)) {
+            float t = (settings.highContrast ? 4f : 3f) * e;            // tachado
+            barra.setColor(k.texto2);
+            rect.set(x - 2 * e, centro - t / 2, x + vw + 2 * e, centro + t / 2);
+            c.drawRoundRect(rect, t / 2, t / 2, barra);
+        }
+        x += vw;
+        if (conFlecha(st)) {
+            float largo = cif * VentanaFlotante.FLECHA;
+            x += VentanaFlotante.NUM_FLECHA * e;
+            Draw.trendArrowBold(c, x + largo / 2, centro, largo, reading.trend, k.valor, k.sombra);
+            x += largo;
+        }
+        x += VentanaFlotante.FLECHA_COL * e;
+
+        // Columna: rango arriba, antigüedad abajo, centradas respecto del número
+        String[] ln = VentanaFlotante.lineas(reading, st, now);
+        float ts = VentanaFlotante.TEXTO * e, salto = ts * VentanaFlotante.INTERLINEA, alto = ts * 0.72f;
+        float y1 = centro - salto / 2 + alto / 2;
+        l1.setColor(k.texto);
+        l1.setShadowLayer(sombra * 0.8f, 0, 0.5f * e, k.sombra);
+        l2.setColor(k.texto2);
+        l2.setShadowLayer(sombra * 0.8f, 0, 0.5f * e, k.sombra);
+        for (int i = 0; i < pasadas; i++) {
+            c.drawText(ln[0], x, y1, l1);
+            c.drawText(ln[1], x, y1 + salto, l2);
+        }
     }
 }

@@ -98,7 +98,7 @@ body.puntero :focus { outline: none; box-shadow: none; }
 .flecha:empty { display: none; }
 .flecha svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sub { margin-top: 1.6vh; font-size: 1.55rem; font-weight: 500; letter-spacing: .01em; opacity: .9; }
-.edad-compacta { display: none; }
+.col-compacta { display: none; }
 .viejo-banner {
   display: none; margin-top: 2.2vh; max-width: 100%;
   border-radius: 24px; padding: .6rem 1.6rem .7rem; font-size: 1.3rem; line-height: 1.35; text-align: center;
@@ -171,11 +171,20 @@ body.compacto .appbar, body.compacto .lado, body.compacto .chips, body.compacto 
 body.compacto .capa, body.compacto .toast { display: none !important; }
 body.compacto .vista { padding: 2vh 2vw; }
 body.compacto .contenido { margin-top: 0; }
-body.compacto .hero { border-radius: 9vh; padding: 2vh 4vw; }
-body.compacto .edad-compacta { display: block; font-size: 15vh; font-weight: 500; margin-top: 1.5vh; white-space: nowrap; }
-body.compacto .viejo-banner { font-size: 10vh; padding: .2em .8em; margin-top: 1.5vh; white-space: nowrap; border-radius: 999px; }
-body.compacto .viejo-banner strong { display: none; }
-body.compacto[data-estado="viejo"] .edad-compacta, body.compacto[data-estado="vacio"] .edad-compacta { display: none; }
+/* Mismo lenguaje que la ventana flotante nativa: número condensado + columna lateral (rango / antigüedad) */
+body.compacto .hero { border-radius: 9vh; padding: 2vh 5vw; -webkit-flex-direction: row; flex-direction: row; }
+body.compacto .valor {
+  font-family: "sans-serif-condensed", "Roboto Condensed", Roboto, "Segoe UI", sans-serif;
+  letter-spacing: -.02em;
+}
+body.compacto .col-compacta {
+  display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-flex: none; flex: none; margin-left: 5vw; white-space: nowrap; line-height: 1.2;
+  font-family: "sans-serif-medium", Roboto, sans-serif; font-weight: 500;
+}
+body.compacto .col-rango { font-size: 15vh; }
+body.compacto .col-edad { font-size: 13vh; opacity: .85; }
+body.compacto .viejo-banner { display: none !important; }
 
 /* Atenuación nocturna (debajo de los diálogos) */
 .atenuar {
@@ -525,3 +534,11 @@ body.compacto .alerta { display: none !important; }
 .olvidar { margin-top: .9rem; }
 .olvidar .ayuda { margin: 0 0 .5rem; }
 .aviso-http { font-weight: 500; }
+
+/* Apariencia: vista previa de la ventana flotante sobre un fondo de ejemplo (imagen colorida con zonas claras) */
+.vf-previa {
+  position: relative; height: 180px; margin: .6rem 0 .8rem; border-radius: 14px; overflow: hidden;
+  background-color: #34495e;
+  background-image: linear-gradient(115deg, #0b3954 0%, #087e8b 30%, #f2efe6 52%, #ffb703 70%, #e63946 100%);
+}
+.vf-previa canvas { position: absolute; display: block; }
