@@ -41,9 +41,13 @@ public final class MainActivity extends Activity {
         super.onCreate(saved);
         Gluco.ensureChannels(this);
         Gluco.migrar232(this);               // conserva el comportamiento de instalaciones anteriores
+        actual = new java.lang.ref.WeakReference<MainActivity>(this);
         final android.content.Context app = getApplicationContext();
         new Thread(new Runnable() {          // cifra credenciales en texto plano de versiones anteriores
-            @Override public void run() { try { Gluco.migrarSecretos(app); } catch (Throwable ignored) {} }
+            @Override public void run() {
+                try { Gluco.migrarSecretos(app); } catch (Throwable ignored) {}
+                try { if (Actualizador.guardada(app) == null) Actualizador.limpiar(app); } catch (Throwable ignored) {}   // descargas viejas
+            }
         }, "gv-migracion").start();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setBackgroundColor(0xFF070A12);
@@ -127,8 +131,31 @@ public final class MainActivity extends Activity {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Actualizaciones: resultado de la instalación (InstallStatusReceiver)
+    // ------------------------------------------------------------------
+    private static volatile java.lang.ref.WeakReference<MainActivity> actual;
+
+    static void avisarInstalacion(String estado, String mensaje) {
+        java.lang.ref.WeakReference<MainActivity> w = actual;
+        MainActivity a = w == null ? null : w.get();
+        if (a != null) a.js("window.GV&&GV.nativeEvent('upd-instalacion'," + Json.write(estado) + "," + (mensaje == null ? "null" : Json.write(mensaje)) + ")");
+    }
+
+    /** «Instalar apps desconocidas» para GlucoVista (Android 8+). false si el equipo no tiene ese ajuste. */
+    boolean openInstallSettings() {
+        if (Build.VERSION.SDK_INT < 26) return false;
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return true;
+        } catch (RuntimeException e) {
+            return false;    // muchos TV no tienen esta pantalla: la interfaz explica la instalación por ADB
+        }
+    }
+
     @Override
     protected void onDestroy() {
+        if (actual != null && actual.get() == this) actual = null;
         if (web != null) {
             web.removeJavascriptInterface("GlucoVistaAndroid");
             web.destroy();

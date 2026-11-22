@@ -50,6 +50,7 @@ public final class JsBridge {
             next.save(Gluco.configStore(app));
             Map<String, Object> entrada = Json.obj(Json.tryParse(json));
             if (entrada != null && entrada.containsKey("autoMini")) Gluco.setAutoMini(app, Json.bool(entrada, "autoMini"));
+            if (entrada != null && entrada.containsKey("updateMode")) Actualizador.setModo(app, Json.str(entrada, "updateMode"));
             if (otraCuenta) Gluco.borrarSesion(app);       // otra cuenta o fuente: fuera token y sesión
             boolean algunaAlerta = false;
             for (boolean b : next.alertOn) algunaAlerta |= b;
@@ -152,6 +153,8 @@ public final class JsBridge {
         m.put("notifPermission", MiniPolicy.permisoNotif(Build.VERSION.SDK_INT, Gluco.notifPermitida(app)));
         m.put("notifDenied", !tv && !Gluco.notifPermitida(app) && Gluco.state(app).getBool(MainActivity.KEY_NOTIF_DENEGADA, false));
         m.put("autoMini", Gluco.autoMini(app));
+        m.put("updateMode", Actualizador.automatico(app) ? "auto" : "manual");
+        m.put("canInstall", Actualizador.puedeInstalar(app));
         m.put("canExit", true);
         m.put("inPip", act.inPip);
         m.put("systemDark", Gluco.sistemaOscuro(app));
@@ -207,6 +210,90 @@ public final class JsBridge {
         st.putBool(GlucoseNotificationService.KEY_ENABLED, true);   // si rechaza el permiso, vuelve a false
         act.runOnUiThread(new Runnable() { @Override public void run() { act.requestNotificationPermission(); } });
         return "pedida";
+    }
+
+    // ------------------------------------------------------------------ actualizaciones
+    /** Busca una versión nueva en GitHub Releases (manual=false: regla de una vez al día). */
+    @JavascriptInterface
+    public void checkUpdate(final boolean manual, final String id) {
+        new Thread(new Runnable() {
+            @Override public void run() { resolve(id, Json.write(Actualizador.buscar(app, manual))); }
+        }, "gv-actualizacion").start();
+    }
+
+    /** Versión nueva ya conocida (sin consultar la red), para el menú. */
+    @JavascriptInterface
+    public String getUpdateState() {
+        Actualizacion.Info i = Actualizador.guardada(app);
+        Map<String, Object> m = Actualizador.resultado(i != null ? Actualizacion.NUEVA : Actualizacion.OMITIDA, i);
+        m.put("descargando", Actualizador.descargando);
+        m.put("descargada", Actualizador.descargada(app) != null);
+        return Json.write(m);
+    }
+
+    private volatile int ultimoPct = -1;
+
+    /** «Descargar e instalar»: solo por pedido explícito del usuario. Progreso por eventos. */
+    @JavascriptInterface
+    public void downloadUpdate() {
+        if (Actualizador.descargando) return;
+        ultimoPct = -1;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    java.io.File f = Actualizador.descargar(app, new Actualizador.Progreso() {
+                        @Override public void avance(long bytes, long total) {
+                            Actualizacion.Info i = Actualizador.guardada(app);
+                            long t = total > 0 ? total : (i != null ? i.size : 0);
+                            int pct = t > 0 ? (int) Math.min(100, bytes * 100 / t) : -1;
+                            if (pct != ultimoPct) {
+                                ultimoPct = pct;
+                                act.js("window.GV&&GV.nativeEvent('upd-progreso'," + pct + "," + bytes + "," + t + ")");
+                            }
+                        }
+                        @Override public boolean cancelado() { return Actualizador.cancelar; }
+                    });
+                    act.js("window.GV&&GV.nativeEvent('upd-verificada')");
+                    instalarArchivo(f);
+                } catch (Throwable e) {
+                    String m = e.getMessage() == null ? "No se pudo descargar la actualización." : e.getMessage();
+                    act.js("window.GV&&GV.nativeEvent('upd-error'," + Json.write(m) + ")");
+                }
+            }
+        }, "gv-descarga").start();
+    }
+
+    private void instalarArchivo(java.io.File f) {
+        try {
+            String r = Actualizador.instalar(app, f);
+            if ("permiso".equals(r)) act.js("window.GV&&GV.nativeEvent('upd-permiso'," + Gluco.isTv(app) + ")");
+            else act.js("window.GV&&GV.nativeEvent('upd-instalacion','iniciada',null)");
+        } catch (Throwable e) {
+            String m = e.getMessage() == null ? "No se pudo instalar la actualización." : e.getMessage();
+            act.js("window.GV&&GV.nativeEvent('upd-error'," + Json.write(m) + ")");
+        }
+    }
+
+    @JavascriptInterface
+    public void cancelUpdate() { Actualizador.cancelar = true; }
+
+    /** Reintenta la instalación del archivo ya verificado (después de autorizar «Instalar apps desconocidas»). */
+    @JavascriptInterface
+    public void installUpdate() {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                java.io.File f = Actualizador.descargada(app);
+                if (f == null) act.js("window.GV&&GV.nativeEvent('upd-error'," + Json.write("Vuelve a descargar la actualización.") + ")");
+                else instalarArchivo(f);
+            }
+        }, "gv-instalar").start();
+    }
+
+    @JavascriptInterface
+    public boolean openInstallSettings() {
+        final boolean[] ok = {Build.VERSION.SDK_INT >= 26};
+        act.runOnUiThread(new Runnable() { @Override public void run() { act.openInstallSettings(); } });
+        return ok[0];
     }
 
     @JavascriptInterface

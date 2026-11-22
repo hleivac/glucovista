@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Actualizaciones desde GitHub Releases: solo cuando el usuario pulsa «Descargar e instalar» -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Solo para «Alertas con la pantalla apagada»: wakelock parcial breve durante la consulta -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -82,6 +84,10 @@
 
         <receiver
             android:name="com.glucovista.app.AlertAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name="com.glucovista.app.InstallStatusReceiver"
             android:exported="false" />
 
         <receiver

@@ -77,7 +77,8 @@ public class CoreTest {
                 "regH04NaN", "regH05Anidado", "regH10Futuro", "regI05Numeros", "regH18Colores", "regH12Destino",
                 "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas",
                 "ventanaColoresWeb", "ventanaContraste", "ventanaPosicion", "ventanaAjustes",
-                "salidaMiniatura", "notifPorDefecto", "actualizacionDesde231"};
+                "salidaMiniatura", "notifPorDefecto", "actualizacionDesde231",
+                "actVersiones", "actHosts", "actRelease", "actInfo", "actEstados", "actFrecuencia", "actVerificar"};
         for (String n : names) {
             int before = failed;
             try {
@@ -1361,5 +1362,134 @@ public class CoreTest {
         check(!MiniPolicy.autoMiniInicial(false, false), "teléfono nuevo: miniatura automática desactivada");
         eq(null, MiniPolicy.notifMigrada(null, false), "teléfono nuevo: la notificación se decide al terminar el primer uso");
         check(MiniPolicy.autoMiniInicial(true, false) && MiniPolicy.autoMiniInicial(true, true), "TV: siempre activada");
+    }
+
+    // ------------------------------------------------------------------
+    // 2.4.0: actualizaciones desde GitHub Releases
+    // ------------------------------------------------------------------
+    static final String SHA = "3fa1c0de9b8e7d6c5b4a39281706f5e4d3c2b1a0ffeeddccbbaa998877665544";
+    static final String CERT = "9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10";
+
+    static String releaseJson(String tag, String hostJson, String hostApk, String version) {
+        return "{\"tag_name\":\"" + tag + "\",\"draft\":false,\"prerelease\":false,\"assets\":["
+                + "{\"name\":\"GlucoVista-" + version + ".apk\",\"browser_download_url\":\"https://" + hostApk + "/hleivac/glucovista/releases/download/" + tag + "/GlucoVista-" + version + ".apk\"},"
+                + "{\"name\":\"glucovista-version.json\",\"browser_download_url\":\"https://" + hostJson + "/hleivac/glucovista/releases/download/" + tag + "/glucovista-version.json\"}]}";
+    }
+
+    static String infoJson(int vc, String vn, String apk, String sha, long size, int minSdk, String cert) {
+        return "{\"versionCode\":" + vc + ",\"versionName\":\"" + vn + "\",\"apk\":\"" + apk + "\",\"sha256\":\"" + sha + "\",\"size\":" + size
+                + ",\"minSdk\":" + minSdk + ",\"certSha256\":\"" + cert + "\",\"notas\":\"Ventana flotante nueva.\"}";
+    }
+
+    static Actualizacion.Info infoValida() {
+        Actualizacion.Release rel = Actualizacion.leerRelease(releaseJson("v2.4.1", "github.com", "github.com", "2.4.1"));
+        return Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", SHA, 250000, 21, CERT), rel);
+    }
+
+    static void actVersiones() {
+        eq(1, Actualizacion.compararVersiones("2.10.0", "2.9.3"), "2.10.0 > 2.9.3 (numérico, no texto)");
+        eq(-1, Actualizacion.compararVersiones("2.4.0", "2.4.1"), "2.4.0 < 2.4.1");
+        eq(0, Actualizacion.compararVersiones("2.4.0", "2.4.0"), "iguales");
+        eq(-1, Actualizacion.compararVersiones("v2.4", "2.4.0"), "texto inválido es el menor");
+        eq(1, Actualizacion.compararVersiones("3.0.0", "2.99.99"), "mayor manda");
+        eq("hleivac/glucovista", Actualizacion.REPO, "repositorio");
+        eq("https://api.github.com/repos/hleivac/glucovista/releases/latest", Actualizacion.ENDPOINT, "endpoint");
+    }
+
+    static void actHosts() {
+        for (String u : new String[]{"https://api.github.com/repos/x", "https://github.com/a/b/releases/download/v1/x.apk",
+                "https://objects.githubusercontent.com/github-production-release-asset/1?x=1", "https://release-assets.githubusercontent.com/a",
+                "https://GitHub.com/a", "https://github.com:443/a"}) check(Actualizacion.urlPermitida(u), "permitida: " + u);
+        for (String u : new String[]{"http://github.com/a", "https://api.github.com.evil.tld/x", "https://evil.tld/github.com",
+                "https://user@github.com/a", "https://github.com@evil.tld/a", "https://github.com:8443/a", "https://raw.githubusercontent.com/a",
+                "ftp://github.com/a", "https://githubusercontent.com/a", "javascript:alert(1)", "", null}) check(!Actualizacion.urlPermitida(u), "rechazada: " + u);
+        eq("https://github.com/otra", Actualizacion.redireccion("https://github.com/a/b", "/otra"), "redirección relativa");
+        eq("https://objects.githubusercontent.com/x", Actualizacion.redireccion("https://github.com/a", "https://objects.githubusercontent.com/x"), "redirección a host permitido");
+        eq(null, Actualizacion.redireccion("https://github.com/a", "https://evil.tld/x.apk"), "redirección a otro host: rechazada");
+        eq(null, Actualizacion.redireccion("https://github.com/a", "http://objects.githubusercontent.com/x"), "redirección a http: rechazada");
+        eq(null, Actualizacion.redireccion("https://github.com/a", "//evil.tld/x"), "redirección sin esquema: rechazada");
+        eq(null, Actualizacion.redireccion("https://github.com/a", null), "sin Location");
+    }
+
+    static void actRelease() {
+        Actualizacion.Release r = Actualizacion.leerRelease(releaseJson("v2.4.1", "github.com", "github.com", "2.4.1"));
+        check(r != null && "v2.4.1".equals(r.tag) && r.urlJson.endsWith("/glucovista-version.json"), "release válida");
+        check(Actualizacion.leerRelease(releaseJson("v2.4.1", "evil.tld", "github.com", "2.4.1")) == null, "JSON en un host no permitido: rechazada");
+        check(Actualizacion.leerRelease(releaseJson("2.4.1", "github.com", "github.com", "2.4.1")) == null, "etiqueta sin v: rechazada");
+        check(Actualizacion.leerRelease(releaseJson("v2.4.1", "github.com", "github.com", "2.4.1").replace("\"draft\":false", "\"draft\":true")) == null, "borrador: ignorada");
+        check(Actualizacion.leerRelease(releaseJson("v2.4.1", "github.com", "github.com", "2.4.1").replace("\"prerelease\":false", "\"prerelease\":true")) == null, "prerelease: ignorada");
+        check(Actualizacion.leerRelease("{\"tag_name\":\"v2.4.1\",\"assets\":[]}") == null, "sin el JSON de GlucoVista");
+        check(Actualizacion.leerRelease("<html>") == null, "no JSON");
+        StringBuilder hondo = new StringBuilder();
+        for (int i = 0; i < 100; i++) hondo.append('[');
+        check(Actualizacion.leerRelease(hondo.toString()) == null, "JSON demasiado anidado");
+    }
+
+    static void actInfo() {
+        Actualizacion.Release rel = Actualizacion.leerRelease(releaseJson("v2.4.1", "github.com", "github.com", "2.4.1"));
+        Actualizacion.Info i = infoValida();
+        check(i != null && i.versionCode == 27 && "2.4.1".equals(i.versionName) && i.size == 250000 && i.minSdk == 21, "JSON de versión válido");
+        check(i != null && i.urlApk.endsWith("/GlucoVista-2.4.1.apk"), "URL de la APK tomada de la release");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", SHA, 250000, 21, CERT.toUpperCase().replaceAll("(..)(?!$)", "$1:")), rel) != null, "certSha256 con «:» y mayúsculas");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.2", "GlucoVista-2.4.2.apk", SHA, 250000, 21, CERT), rel) == null, "versión distinta de la etiqueta");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "otra.apk", SHA, 250000, 21, CERT), rel) == null, "nombre de APK inesperado");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", "xyz", 250000, 21, CERT), rel) == null, "sha256 inválido");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", SHA, 26L * 1024 * 1024, 21, CERT), rel) == null, "más de 25 MB");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", SHA, 250000, 19, CERT), rel) == null, "minSdk imposible");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", SHA, 250000, 21, CERT).replace("27,", "27.5,"), rel) == null, "versionCode no entero");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", SHA, 250000, 21, CERT).replace("\"versionCode\":27", "\"versionCode\":\"NaN\""), rel) == null, "versionCode NaN");
+        check(Actualizacion.leerInfo("{\"versionCode\":27}", rel) == null, "faltan campos");
+        Actualizacion.Release sinApk = Actualizacion.leerRelease("{\"tag_name\":\"v2.4.1\",\"assets\":[{\"name\":\"glucovista-version.json\",\"browser_download_url\":\"https://github.com/x.json\"}]}");
+        check(Actualizacion.leerInfo(infoJson(27, "2.4.1", "GlucoVista-2.4.1.apk", SHA, 250000, 21, CERT), sinApk) == null, "la release no trae la APK");
+    }
+
+    static void actEstados() {
+        eq(null, Actualizacion.estadoHttp(200), "200: seguir");
+        eq(Actualizacion.NO_PUBLICADO, Actualizacion.estadoHttp(404), "404 (repo privado o sin releases)");
+        eq(Actualizacion.NO_PUBLICADO, Actualizacion.estadoHttp(403), "403");
+        eq(Actualizacion.LIMITE, Actualizacion.estadoHttp(429), "429 límite");
+        eq(Actualizacion.ERROR, Actualizacion.estadoHttp(500), "500");
+        check(Actualizacion.esperarTrasHttp(403) && Actualizacion.esperarTrasHttp(429) && !Actualizacion.esperarTrasHttp(404), "403/429: esperar a mañana");
+        eq(Actualizacion.MSG_NO_PUBLICADO, Actualizacion.mensaje(Actualizacion.NO_PUBLICADO, null), "mensaje repo aún privado");
+        eq(Actualizacion.MSG_SIN_RED, Actualizacion.mensaje(Actualizacion.SIN_RED, null), "mensaje sin conexión");
+        eq(Actualizacion.MSG_AL_DIA, Actualizacion.mensaje(Actualizacion.AL_DIA, null), "mensaje al día");
+        Actualizacion.Info i = infoValida();
+        eq("Versión 2.4.1 disponible.", Actualizacion.mensaje(Actualizacion.NUEVA, i), "mensaje versión disponible");
+        eq(Actualizacion.NUEVA, Actualizacion.comparar(i, 26, 30), "más nueva que la instalada (26)");
+        eq(Actualizacion.AL_DIA, Actualizacion.comparar(i, 27, 30), "misma versión: al día");
+        eq(Actualizacion.AL_DIA, Actualizacion.comparar(i, 30, 30), "nunca ofrecer una versión anterior");
+        i.minSdk = 26;
+        eq(Actualizacion.AL_DIA, Actualizacion.comparar(i, 26, 21), "la nueva necesita Android 8: no se ofrece en Android 5");
+    }
+
+    static void actFrecuencia() {
+        long t = NOW;
+        check(Actualizacion.tocaBuscar(true, 0, 0, t), "nunca buscó: busca");
+        check(!Actualizacion.tocaBuscar(true, t - 3600, 0, t), "hace 1 h: no");
+        check(Actualizacion.tocaBuscar(true, t - 86400, 0, t), "hace 24 h: sí");
+        check(!Actualizacion.tocaBuscar(false, 0, 0, t), "solo manual: nunca automática");
+        check(!Actualizacion.tocaBuscar(true, 0, t + 60, t), "durante la espera por límite: no");
+        check(Actualizacion.tocaBuscar(true, t + 9999, 0, t), "reloj atrasado: se vuelve a buscar");
+        check(!Actualizacion.manualPermitida(t + 60, t) && Actualizacion.manualPermitida(t, t), "manual respeta la espera por límite");
+        eq(t + 60L, Actualizacion.manana(t, 1439), "23:59 -> espera hasta las 00:00");
+        eq(t + 1440L * 60, Actualizacion.manana(t, 0), "00:00 -> hasta el día siguiente");
+    }
+
+    static void actVerificar() {
+        Actualizacion.Info i = infoValida();
+        String P = Actualizacion.PAQUETE;
+        eq(null, Actualizacion.verificar(SHA, i, 250000, P, 27, 26, CERT, CERT, 21, 30), "todo correcto");
+        check(Actualizacion.verificar("00" + SHA.substring(2), i, 250000, P, 27, 26, CERT, CERT, 21, 30).contains("SHA-256"), "sha distinto");
+        check(Actualizacion.verificar(SHA, i, 249999, P, 27, 26, CERT, CERT, 21, 30).contains("tamaño"), "tamaño distinto");
+        check(Actualizacion.verificar(SHA, i, 250000, "com.otra.app", 27, 26, CERT, CERT, 21, 30).contains("no es GlucoVista"), "otro paquete");
+        check(Actualizacion.verificar(SHA, i, 250000, P, 26, 26, CERT, CERT, 21, 30) != null, "versionCode distinto del publicado");
+        check(Actualizacion.verificar(SHA, i, 250000, P, 27, 27, CERT, CERT, 21, 30).contains("más nueva"), "nunca downgrade ni reinstalar la misma");
+        String otro = "1e08a903aef9c3a721510b64ec764d01d3d094eb954161b62544ea8f187b5953";
+        check(Actualizacion.verificar(SHA, i, 250000, P, 27, 26, otro, CERT, 21, 30).contains("mismo certificado"), "firmada con otra llave (p. ej. la debug)");
+        i.certSha256 = otro;
+        check(Actualizacion.verificar(SHA, i, 250000, P, 27, 26, CERT, CERT, 21, 30).contains("publicado"), "certificado distinto del JSON aunque coincida con la app");
+        i.certSha256 = CERT;
+        check(Actualizacion.verificar(SHA, i, 250000, P, 27, 26, null, CERT, 21, 30) != null, "sin certificado legible");
+        check(Actualizacion.verificar(SHA, i, 250000, P, 27, 26, CERT, CERT, 26, 21).contains("Android"), "minSdk de la APK mayor que el equipo");
     }
 }
