@@ -67,7 +67,7 @@
           <span class="flecha" id="flecha" aria-hidden="true"></span>
         </div>
         <div class="sub" id="sub"><span class="unidad" id="unidad">mg/dL</span><span class="tend" id="tendTxt"></span></div>
-        <div class="edad-compacta" id="edadCompacta"></div>
+        <div class="col-compacta" id="colCompacta"><span class="col-rango" id="rangoCompacto"></span><span class="col-edad" id="edadCompacta"></span></div>
         <div class="viejo-banner" id="avisoViejo" role="alert"><strong id="avisoViejoTit">Sin datos recientes</strong><span id="avisoViejoTxt"></span></div>
       </section>
       <div class="alerta" id="alerta" role="alert" hidden>
@@ -287,6 +287,22 @@
       <div class="segmentado" id="segUnid">
         <button type="button" class="seg" data-unid="mgdl"><svg class="seg-check"><use xlink:href="#i-check"/></svg>mg/dL</button>
         <button type="button" class="seg" data-unid="mmol"><svg class="seg-check"><use xlink:href="#i-check"/></svg>mmol/L</button>
+      </div>
+    </div>
+    <div class="seccion" id="apVentana">
+      <div class="seccion-tit">Ventana flotante</div>
+      <p class="ayuda tenue">La tarjeta pequeña que queda sobre otras apps en los equipos sin Picture-in-Picture. Vista previa a tamaño real sobre un fondo de ejemplo.</p>
+      <div class="vf-previa" id="vfPrevia" aria-hidden="true"><canvas id="vfCanvas" width="10" height="10"></canvas></div>
+      <div class="segmentado" id="segVfTam">
+        <button type="button" class="seg" data-vft="pequeno"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Pequeño</button>
+        <button type="button" class="seg" data-vft="mediano"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Mediano</button>
+        <button type="button" class="seg" data-vft="grande"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Grande</button>
+      </div>
+      <div class="desl"><div class="desl-cab"><span>Opacidad del fondo</span><span class="desl-valor" id="vVfOpac"></span></div><input type="range" class="deslizador" id="apVfOpac" min="40" max="100" step="2" data-sufijo=" %"></div>
+      <p class="ayuda tenue" id="vfOpacAyuda" hidden>Con menos de 70 % el texto se apoya en su sombra para leerse sobre imágenes claras.</p>
+      <div class="segmentado seg-chico" id="segVfPos">
+        <button type="button" class="seg" data-vfp="ar-izq">Arriba izq.</button><button type="button" class="seg" data-vfp="ar-der">Arriba der.</button>
+        <button type="button" class="seg" data-vfp="ab-izq">Abajo izq.</button><button type="button" class="seg" data-vfp="ab-der">Abajo der.</button>
       </div>
     </div>
     <div class="seccion">

@@ -23,7 +23,7 @@ TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.3.0"}
+ACEPTADO = {"avisoAceptado": "2.3.1"}
 
 problemas = []
 errores_js = []
@@ -101,7 +101,7 @@ def renders_ventana(nav):
     verificar(vf and vf["tiles"] == 36, f"render de la ventana flotante incompleto: {vf}")
     area = vf["areaMediana"] / (200 * 92)
     verificar(0.35 <= area <= 0.62, f"ventana mediana: {area:.0%} del área anterior (objetivo ≈ 50 %)")
-    for sec, nombre in [("#s1", "89-ventana-flotante-tamanos"), ("#s2", "88-ventana-flotante-fondos"), ("#s3", "87-ventana-flotante-tv")]:
+    for sec, nombre in [("#s1", "89a-ventana-flotante-tamanos"), ("#s2", "89b-ventana-flotante-fondos"), ("#s3", "89c-ventana-flotante-tv")]:
         pg.locator(sec).screenshot(path=str(SALIDA / f"{nombre}.png"))
         print("captura", nombre)
     ctx.close()
@@ -385,6 +385,35 @@ def main():
         c = pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig())")
         verificar(c.get("style") == "ios" and c.get("palette") == "personalizada" and c.get("appearanceMode") == "claro", f"no se guardó la apariencia: {c.get('style')}, {c.get('palette')}")
         foto(pg, "86-tema-guardado-ios-claro-propio")
+        ctx.close()
+        # Apariencia → Ventana flotante: vista previa en vivo y guardado (tamaño, opacidad, posición)
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO}, "ventana-ajustes")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        pg.click('[data-accion="apariencia"]')
+        pg.wait_for_timeout(200)
+        pg.evaluate("document.getElementById('apVentana').scrollIntoView()")
+        pg.wait_for_timeout(150)
+        w0 = pg.evaluate("document.getElementById('vfCanvas').offsetWidth")
+        verificar(w0 > 120 and "on" in pg.get_attribute('#segVfTam [data-vft="mediano"]', "class"), f"vista previa de la ventana flotante: ancho {w0}")
+        pg.click('#segVfTam [data-vft="grande"]')
+        pg.click('#segVfPos [data-vfp="ab-izq"]')
+        pg.evaluate("var i=document.getElementById('apVfOpac'); i.value=50; i.dispatchEvent(new Event('input'));")
+        pg.wait_for_timeout(150)
+        w1 = pg.evaluate("document.getElementById('vfCanvas').offsetWidth")
+        pos = pg.evaluate("[document.getElementById('vfCanvas').style.left, document.getElementById('vfCanvas').style.bottom]")
+        verificar(w1 > w0 * 1.2, f"tamaño grande no agranda la vista previa: {w0} -> {w1}")
+        verificar(pos[0].endswith("px") and pos[1].endswith("px"), f"posición abajo-izquierda: {pos}")
+        verificar(pg.is_visible("#vfOpacAyuda"), "con 50 % debe explicar que el texto se apoya en su sombra")
+        verificar(pg.inner_text("#vVfOpac") == "50 %", "etiqueta de la opacidad")
+        pg.click('#segPrev [data-prev="viejo"]')
+        pg.evaluate("document.getElementById('apVentana').scrollIntoView()")
+        foto(pg, "99-apariencia-ventana-flotante", revisar=False)
+        pg.click("#btnGuardarAp")
+        pg.wait_for_timeout(200)
+        cv = pg.evaluate("JSON.parse(GlucoVistaAndroid.getConfig())")
+        verificar(cv.get("floatSize") == "grande" and cv.get("floatPos") == "ab-izq" and int(cv.get("floatOpacity")) == 50, f"no se guardó la ventana flotante: {cv.get('floatSize')}, {cv.get('floatPos')}, {cv.get('floatOpacity')}")
         ctx.close()
         # Importar el código en "otro equipo"
         ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO}, "importar")

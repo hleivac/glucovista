@@ -5,7 +5,7 @@
  */
 (function () {
   var M = window.__GV_MOCK || {};
-  var plat = Object.assign({ platform: 'android', version: '2.3.0', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
+  var plat = Object.assign({ platform: 'android', version: '2.3.1', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
     overlayPermission: false, miniMode: 'overlay-permiso', notifSupported: false, notifEnabled: false,
     canExit: true, inPip: false }, M.plat || {});
   var cfg = Object.assign({ source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '',

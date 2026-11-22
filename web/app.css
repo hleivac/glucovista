@@ -185,6 +185,10 @@ body.compacto .col-compacta {
 body.compacto .col-rango { font-size: 15vh; }
 body.compacto .col-edad { font-size: 13vh; opacity: .85; }
 body.compacto .viejo-banner { display: none !important; }
+/* flecha del mismo peso visual que las cifras condensadas en negrita */
+body.compacto .flecha { width: .56em; height: .6em; margin-left: .1em; }
+body.compacto .flecha line { stroke-width: 23; }
+body.compacto .flecha polygon { stroke-width: 9; }
 
 /* Atenuación nocturna (debajo de los diálogos) */
 .atenuar {

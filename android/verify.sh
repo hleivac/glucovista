@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.3.0.apk}
+APK=${1:-../builds/GlucoVista-2.3.1.apk}
 # Huella SHA-256 del certificado de la llave privada del dueño (publicada en el README).
 CERT_ESPERADO=9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10
 # Llave debug pública incluida en uber-apk-signer: NUNCA debe firmar una versión publicada.
@@ -28,8 +28,8 @@ M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 23" "versionCode 23"
-tiene "$Y" "versionName: 2.3.0" "versionName 2.3.0"
+tiene "$Y" "versionCode: 24" "versionCode 24"
+tiene "$Y" "versionName: 2.3.1" "versionName 2.3.1"
 tiene "$Y" "minSdkVersion: 21" "minSdk 21"
 tiene "$Y" "targetSdkVersion: 34" "targetSdk 34"
 for p in INTERNET SYSTEM_ALERT_WINDOW FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
@@ -128,7 +128,9 @@ TAM=$(stat -c %s ../web/temas.css)
 if [ "$TAM" -le 163840 ]; then ok "temas.css generado: $((TAM / 1024)) KB (límite 160 KB)"; else mal "temas.css demasiado grande: $((TAM / 1024)) KB"; fi
 REGEN=$(mktemp -d)
 cp ../web/temas.css "$REGEN/antes.css"
+cp tests/fixtures/tonos.json "$REGEN/tonos.json"
 node ../web/tools/generar_temas.js >/dev/null && cmp -s ../web/temas.css "$REGEN/antes.css" && ok "temas.css al día con logica.js" || mal "temas.css no coincide con el generador (ejecuta web/tools/generar_temas.js)"
+cmp -s tests/fixtures/tonos.json "$REGEN/tonos.json" && ok "archivo de control de tonos y ventana flotante al día (Java = web)" || mal "tonos.json desactualizado (ejecuta web/tools/generar_temas.js)"
 rm -rf "$REGEN"
 if node ../tests/temas/probar.js > "$W/temas.txt" 2>&1; then ok "$(grep -E '^contraste' "$W/temas.txt" | cut -c1-60)…; $(tail -1 "$W/temas.txt")"; else mal "pruebas de temas"; tail -15 "$W/temas.txt"; fi
 echo "Sin librerías externas:"

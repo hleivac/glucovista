@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.3.0';
+  var VERSION = '2.3.1';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -1162,6 +1162,7 @@
     $('apResultado').hidden = true;
     refrescarApariencia(false);
     abrir('dlgApariencia', document.querySelector('#segPrev .seg.on'));
+    pintarVentanaPrevia();          // ya visible: la vista previa puede medir su caja
   }
 
   function refrescarApariencia(conservarEditor) {

@@ -15,7 +15,7 @@ import android.os.Build;
 public final class Gluco {
     private Gluco() {}
 
-    public static final String VERSION = "2.3.0";
+    public static final String VERSION = "2.3.1";
     public static final String PREFS_CONFIG = "glucovista_config";
     public static final String PREFS_SESSION = "glucovista_session";
     public static final String PREFS_STATE = "glucovista_estado";

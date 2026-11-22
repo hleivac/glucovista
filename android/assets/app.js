@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.3.0';
+  var VERSION = '2.3.1';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -57,9 +57,11 @@
   var SONIDOS = [['insistente', 'Insistente'], ['suave', 'Suave'], ['campana', 'Campana'], ['caida', 'Descendente'], ['aviso', 'Aviso corto'], ['sistema', 'Sonido del sistema']];
   var REPETIR = [[5, 'Cada 5 min'], [10, 'Cada 10 min'], [15, 'Cada 15 min'], [30, 'Cada 30 min'], [45, 'Cada 45 min'], [60, 'Cada 60 min'], [120, 'Cada 2 h']];
   var PLAZOS = [[10, 'Tras 10 min'], [15, 'Tras 15 min'], [20, 'Tras 20 min'], [30, 'Tras 30 min'], [45, 'Tras 45 min'], [60, 'Tras 60 min']];
-  var CAMPOS_AP = ['appearanceMode', 'lightFrom', 'lightTo', 'style', 'palette', 'customColors', 'highContrast', 'numberSize', 'units'];
+  var CAMPOS_AP = ['appearanceMode', 'lightFrom', 'lightTo', 'style', 'palette', 'customColors', 'highContrast', 'numberSize', 'units',
+    'floatSize', 'floatOpacity', 'floatPos'];
   var AP_DEFECTO = { appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
-    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl' };
+    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl',
+    floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-der' };
   var NOMBRES_CORTOS = { ub: 'Urgente baja', b: 'Baja', ok: 'En rango', a: 'Alta', ua: 'Urgente alta' };
   var MUESTRA_PREVIA = { ub: [48, -2], b: [63, -1], ok: [112, 0], a: [214, 1], ua: [292, 2], viejo: [131, 0] };
 
@@ -261,7 +263,9 @@
     var cs = window.getComputedStyle(hero);
     var anchoDisp = hero.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var altoDisp = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    var extras = ['sub', 'avisoViejo', 'edadCompacta'];
+    var col = $('colCompacta');
+    if (col.offsetWidth) anchoDisp -= col.offsetWidth + parseFloat(window.getComputedStyle(col).marginLeft);   // vista compacta: columna al lado
+    var extras = ['sub', 'avisoViejo'];
     for (var i = 0; i < extras.length; i++) {
       var el = $(extras[i]);
       if (el.offsetHeight) {
@@ -376,7 +380,8 @@
     texto('tendTxt', normal && r.trend != null && r.trendText ? ' · ' + r.trendText : '');
     texto('rango', normal ? NOMBRES_RANGO[estado] : (estado === 'cargando' ? 'Cargando…' : ''));
     texto('edad', normal ? textoEdad(m) : '');
-    texto('edadCompacta', normal ? textoEdad(m) : '');
+    texto('rangoCompacto', normal ? NOMBRES_CORTOS[estado] : (estado === 'cargando' ? 'Cargando…' : 'Sin datos'));
+    texto('edadCompacta', normal || estado === 'viejo' ? (m == null ? 'hora desconocida' : textoEdad(m)) : '');
 
     var aviso = '', titulo = 'Sin datos recientes';
     if (estado === 'viejo' && compacto) aviso = 'Sin datos · ' + (m == null ? 'hora desconocida' : textoEdad(m));
@@ -1157,6 +1162,7 @@
     $('apResultado').hidden = true;
     refrescarApariencia(false);
     abrir('dlgApariencia', document.querySelector('#segPrev .seg.on'));
+    pintarVentanaPrevia();          // ya visible: la vista previa puede medir su caja
   }
 
   function refrescarApariencia(conservarEditor) {
@@ -1184,8 +1190,31 @@
     texto('prevRango', viejo ? 'SIN DATOS' : NOMBRES_RANGO[E.estadoPrev]);
     ponerIcono($('prevIco'), E.estadoPrev);
     clase(document.querySelector('.vista-previa'), 'previa-viejo', viejo);
+    marcarSegmento($('segVfTam'), 'data-vft', p.floatSize);
+    marcarSegmento($('segVfPos'), 'data-vfp', p.floatPos);
+    ponerDeslizador('apVfOpac', GVL.opacidadVentana(p.floatOpacity));
     aplicarClasesCuerpo();
     render();
+    pintarVentanaPrevia();
+  }
+
+  /** Vista previa de la ventana flotante a tamaño real (1 dp = 1 px CSS), en la esquina elegida. */
+  var EST_PREVIA = { ub: 0, b: 1, ok: 2, a: 3, ua: 4, viejo: 5 };
+  function pintarVentanaPrevia() {
+    var cv = $('vfCanvas'), caja = $('vfPrevia'), p = E.apPrev;
+    if (!cv || !p || !caja.offsetWidth) return;
+    var est = E.estadoPrev && EST_PREVIA[E.estadoPrev] != null ? E.estadoPrev : 'ok', mp = MUESTRA_PREVIA[est];
+    var dpr = window.devicePixelRatio || 1, idx = EST_PREVIA[est];
+    var r = GVL.dibujarVentana(cv, { estado: idx, mg: mp[0], trend: mp[1], edad: idx === 5 ? 25 : 2, ap: p, oscuro: esOscuroAhora(), alerta: false, dp: dpr });
+    cv.style.width = (r.w / dpr) + 'px';
+    cv.style.height = (r.h / dpr) + 'px';
+    var m = GVL.margenesVentana(caja.clientWidth, caja.clientHeight, 1, true, p.floatPos);
+    var izq = p.floatPos === 'ar-izq' || p.floatPos === 'ab-izq', abajo = p.floatPos === 'ab-izq' || p.floatPos === 'ab-der';
+    cv.style.left = izq ? m.x + 'px' : 'auto';
+    cv.style.right = izq ? 'auto' : m.x + 'px';
+    cv.style.top = abajo ? 'auto' : m.y + 'px';
+    cv.style.bottom = abajo ? m.y + 'px' : 'auto';
+    $('vfOpacAyuda').hidden = !!p.highContrast || GVL.opacidadVentana(p.floatOpacity) >= 70;
   }
 
   /** Los 5 colores propios ya validados y normalizados uno por uno (nunca texto arbitrario). */
@@ -1418,6 +1447,13 @@
     segmento('segTam', 'data-tam', function (v) { E.apPrev.numberSize = v; refrescarApariencia(true); });
     segmento('segUnid', 'data-unid', function (v) { E.apPrev.units = v; refrescarApariencia(true); });
     segmento('segPrev', 'data-prev', function (v) { E.estadoPrev = v; refrescarApariencia(true); });
+    segmento('segVfTam', 'data-vft', function (v) { E.apPrev.floatSize = v; refrescarApariencia(true); });
+    segmento('segVfPos', 'data-vfp', function (v) { E.apPrev.floatPos = v; refrescarApariencia(true); });
+    on($('apVfOpac'), 'input', function () {
+      if (!E.apPrev) return;
+      E.apPrev.floatOpacity = GVL.opacidadVentana(this.value);
+      pintarVentanaPrevia();
+    });
     segmento('presets', 'data-preset', function (v) { aplicarPreset(parseInt(v, 10)); });
     on($('apContraste'), 'click', function () { E.apPrev.highContrast = !E.apPrev.highContrast; refrescarApariencia(true); });
     on($('apDesde'), 'change', function () { E.apPrev.lightFrom = this.value; refrescarApariencia(true); });

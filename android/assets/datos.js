@@ -119,7 +119,7 @@
       tipo: 'http',
       disponible: false,
       plataforma: function () {
-        return { platform: 'web', version: '2.3.0', isTv: false, pip: false, miniMode: 'ninguno',
+        return { platform: 'web', version: '2.3.1', isTv: false, pip: false, miniMode: 'ninguno',
           overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false };
       },
       leerConfig: function () { return { configured: false }; },

@@ -8,7 +8,7 @@
 2. Desde un computador con [ADB](https://developer.android.com/tools/adb) en la misma red:
    ```bash
    adb connect IP_DEL_TV
-   adb install -r GlucoVista-2.3.0.apk
+   adb install -r GlucoVista-2.3.1.apk
    ```
    (También sirve copiar la APK a un pendrive e instalarla con un explorador de archivos.)
 3. GlucoVista aparece en el inicio del TV. Al abrirla por primera vez, acepta el aviso, elige la fuente y conecta la cuenta: la conexión se prueba antes de guardar.
@@ -19,7 +19,7 @@ Desde la 2.3.0 la APK se firma con una **llave privada nueva** (antes se usaba u
 
 ```bash
 adb uninstall com.glucovista.app
-adb install GlucoVista-2.3.0.apk
+adb install GlucoVista-2.3.1.apk
 adb shell appops set com.glucovista.app SYSTEM_ALERT_WINDOW allow   # volver a dar el permiso de ventana flotante
 ```
 
@@ -29,7 +29,9 @@ En adelante las actualizaciones se instalan encima, como siempre. Para comprobar
 96:61:01:7C:53:63:EA:B4:B7:AC:92:FE:BD:F9:E1:6F:FA:5C:E7:09:F2:A3:F3:BA:7D:AE:7A:52:1F:1B:FA:10
 ```
 
-(por ejemplo con `apksigner verify --print-certs GlucoVista-2.3.0.apk`). Si la huella no coincide, no la instales.
+(por ejemplo con `apksigner verify --print-certs GlucoVista-2.3.1.apk`). Si la huella no coincide, no la instales.
+
+Desde la 2.3.0 en adelante (por ejemplo, de la 2.3.0 a la 2.3.1) las actualizaciones se instalan encima con `adb install -r` y se conservan la configuración y el permiso de la ventana flotante.
 
 ### Control remoto
 
@@ -54,7 +56,7 @@ Al pulsar **Inicio**, abrir otra app, pulsar **Atrás** en la pantalla principal
    adb shell pm list features | grep picture
    ```
    Si aparece `feature:android.software.picture_in_picture`, lo tiene. En TV solo se usa desde Android 14; antes suele faltar o funcionar mal (por ejemplo en TCL con Android TV 11).
-2. **Ventana flotante propia**: una tarjeta pequeña (estilo Material 3, con el color del rango) en la esquina superior, que no recibe toques ni foco y se actualiza cada minuto. Necesita el permiso **«Mostrar sobre otras apps»**; en Android 5.x se concede al instalar y no hace falta nada más. En los demás, GlucoVista intenta abrir ese ajuste; como muchos TV no lo tienen, se puede dar por ADB:
+2. **Ventana flotante propia**: una tarjeta compacta y translúcida (número y flecha a la izquierda; rango y antigüedad a la derecha; borde y barra de acento del color del rango) en la esquina que elijas, que no recibe toques ni foco y se actualiza cada minuto. Su tamaño (pequeño, mediano o grande), la opacidad del fondo y la esquina se cambian en **Apariencia → Ventana flotante** ([detalles](personalizacion.md#ventana-flotante-apariencia--ventana-flotante)). Necesita el permiso **«Mostrar sobre otras apps»**; en Android 5.x se concede al instalar y no hace falta nada más. En los demás, GlucoVista intenta abrir ese ajuste; como muchos TV no lo tienen, se puede dar por ADB:
    ```bash
    adb shell appops set com.glucovista.app SYSTEM_ALERT_WINDOW allow
    ```
@@ -72,7 +74,7 @@ La pantalla se mantiene encendida mientras GlucoVista está visible. En **Ajuste
 
 ## Teléfono o tablet Android
 
-1. Copia `GlucoVista-2.3.0.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
+1. Copia `GlucoVista-2.3.1.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
 2. La interfaz se adapta a vertical y horizontal (en vertical, los menús aparecen como hojas inferiores). Con **Inicio** pasa a Picture-in-Picture (Android 8 o superior) o a la ventana flotante (Android 5–7).
 
 ### Notificación con la glucosa

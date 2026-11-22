@@ -466,6 +466,182 @@
   // ===========================================================================
   // Temas predefinidos (un toque)
   // ===========================================================================
+  // ===========================================================================
+  // Ventana flotante (igual que VentanaFlotante.java y GlucoseView.java)
+  // ===========================================================================
+  var VF = {
+    TAMANOS: ['pequeno', 'mediano', 'grande'], ESCALA: [0.8, 1.0, 1.3],
+    POSICIONES: ['ar-der', 'ar-izq', 'ab-der', 'ab-izq'], OPACIDAD_MIN: 40, OPACIDAD_MAX: 100, OPACIDAD_DEF: 72,
+    ALTO: 56, VALOR: 38, TEXTO: 11.5, PAD_IZQ: 8, BARRA: 3, BARRA_NUM: 8, NUM_FLECHA: 4, FLECHA: 0.80,
+    FLECHA_COL: 9, PAD_DER: 12, RADIO: 16, INTERLINEA: 1.35,
+    OSC: [8, 88, 74, 96, 86, 72, 76], CLA: [98, 32, 40, 10, 24, 52, 46]
+  };
+  var NOMBRES_VF = ['Urgente baja', 'Baja', 'En rango', 'Alta', 'Urgente alta'];
+
+  function escalaVentana(tamano) {
+    var i = VF.TAMANOS.indexOf(tamano);
+    return VF.ESCALA[i < 0 ? 1 : i];
+  }
+  function opacidadVentana(p) {
+    p = parseInt(p, 10);
+    if (isNaN(p)) p = VF.OPACIDAD_DEF;
+    return Math.max(VF.OPACIDAD_MIN, Math.min(VF.OPACIDAD_MAX, p));
+  }
+  function alfaHex(a) { var h = a.toString(16).toUpperCase(); return h.length < 2 ? '0' + h : h; }
+
+  /** Colores de la ventana flotante. Los translúcidos van como #AARRGGBB (formato de Android). */
+  function coloresVentana(estado, ap, oscuro, alerta) {
+    var sem = semillasDe(ap), viejo = estado === 5;
+    var seed = viejo ? NEUTRA : sem.semillas[estado], c = viejo ? 4 : sem.croma;
+    if (ap.highContrast) {
+      var fondo = oscuro ? '#000000' : '#FFFFFF', texto = oscuro ? '#FFFFFF' : '#000000';
+      var ac = viejo ? texto : tono(seed, oscuro ? 85 : 28, c);
+      return { fondo: '#FF' + fondo.substring(1), vidrio: fondo, sombra: fondo, valor: ac, texto: texto, texto2: texto,
+        acento: ac, borde: '#FF' + ac.substring(1), bordeDp: 3, bordePunteado: viejo, alfa: 255 };
+    }
+    var t = oscuro ? VF.OSC : VF.CLA, vidrio = tono(seed, t[0], 4);
+    var a = Math.round(opacidadVentana(ap.floatOpacity) * 255 / 100), borde = tono(seed, t[5], c);
+    return {
+      fondo: '#' + alfaHex(a) + vidrio.substring(1), vidrio: vidrio, sombra: vidrio, alfa: a,
+      valor: viejo ? tono(seed, t[2], 4) : tono(seed, t[1], c),
+      texto: tono(seed, t[3], 4), texto2: tono(seed, t[4], 4),
+      borde: (alerta ? '#FF' : '#80') + borde.substring(1), bordeDp: alerta ? 2 : 1.25, bordePunteado: false,
+      acento: tono(seed, t[6], c)
+    };
+  }
+
+  /** #AARRGGBB (o #RRGGBB) sobre un fondo opaco, mezclado en sRGB como Android. */
+  function componer(argb, debajo) {
+    var a = argb.length === 9 ? parseInt(argb.substring(1, 3), 16) / 255 : 1;
+    var c = hexARgb(argb.length === 9 ? '#' + argb.substring(3) : argb), d = hexARgb(debajo);
+    var r = Math.round(a * ((c >> 16) & 255) + (1 - a) * ((d >> 16) & 255));
+    var g = Math.round(a * ((c >> 8) & 255) + (1 - a) * ((d >> 8) & 255));
+    var b = Math.round(a * (c & 255) + (1 - a) * (d & 255));
+    return rgbAHex((r << 16) | (g << 8) | b);
+  }
+  function contrastePeor(texto, fondoArgb) {
+    return Math.min(contraste(texto, componer(fondoArgb, '#FFFFFF')), contraste(texto, componer(fondoArgb, '#000000')));
+  }
+
+  /** Margen respecto del borde en px: {x, y} (zona segura en TV). */
+  function margenesVentana(anchoPx, altoPx, densidad, tv, posicion) {
+    var abajo = String(posicion || '').indexOf('ab') === 0;
+    if (tv) return { x: Math.round(anchoPx * 0.035), y: Math.round(altoPx * 0.04) };
+    return { x: Math.max(Math.round(8 * densidad), Math.round(anchoPx * 0.03)),
+      y: Math.max(Math.round(24 * densidad), Math.round(altoPx * (abajo ? 0.06 : 0.04))) };
+  }
+
+  function edadVentana(m) {
+    if (m == null) return 'hora desconocida';
+    if (m <= 0) return 'ahora';
+    if (m < 60) return 'hace ' + m + ' min';
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h >= 48) return 'hace ' + Math.floor(h / 24) + ' días';
+    return 'hace ' + h + ' h' + (r > 0 ? ' ' + r + ' min' : '');
+  }
+  function lineasVentana(o) {
+    if (o.mg == null) return ['Sin datos', 'leyendo…'];
+    if (o.estado === 5) return ['Sin datos', edadVentana(o.edad)];
+    return [NOMBRES_VF[o.estado], edadVentana(o.edad)];
+  }
+
+  function fuente(x, peso, px, familia, estirada) {
+    var antes = x.font;
+    if (estirada) {
+      x.font = peso + ' condensed ' + px + 'px ' + familia;
+      if (x.font !== antes) return;
+    }
+    x.font = peso + ' ' + px + 'px ' + familia;
+  }
+
+  function flechaVentana(x, cx, cy, len, deg, extra) {
+    var a = deg * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a);
+    var tipX = cx + dx * len / 2, tipY = cy + dy * len / 2, tailX = cx - dx * len / 2, tailY = cy - dy * len / 2;
+    var head = len * 0.48, bx = tipX - dx * head, by = tipY - dy * head, px = -dy, py = dx, w = len * 0.36;
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    x.lineWidth = len * 0.24 + extra * 2;
+    x.beginPath(); x.moveTo(tailX, tailY); x.lineTo(bx + dx * len * 0.05, by + dy * len * 0.05); x.stroke();
+    x.beginPath(); x.moveTo(tipX, tipY); x.lineTo(bx + px * w, by + py * w); x.lineTo(bx - px * w, by - py * w); x.closePath();
+    x['fill']();   // canvas (no Array.fill)
+    if (extra > 0) { x.lineWidth = extra * 2; x.stroke(); }
+  }
+
+  /**
+   * Dibuja la ventana flotante en un canvas (vista previa y renders de prueba), ajustando el
+   * tamaño del canvas al contenido. o: {estado 0..5, mg, trend, edad, ap, oscuro, alerta, dp}.
+   * Devuelve {w, h} en px.
+   */
+  function dibujarVentana(cv, o) {
+    var x = cv.getContext('2d'), ap = o.ap, dp = o.dp || 1, e = escalaVentana(ap.floatSize) * dp;
+    var k = coloresVentana(o.estado, ap, o.oscuro, !!o.alerta), viejo = o.estado === 5;
+    var FAM_N = '"sans-serif-condensed", "Roboto Condensed", Roboto, sans-serif', FAM_T = '"sans-serif-medium", Roboto, sans-serif';
+    var val = textoValor(o.mg, ap.units), ln = lineasVentana(o), flecha = !viejo && o.mg != null && o.trend != null;
+    fuente(x, 'bold', VF.VALOR * e, FAM_N, true);
+    var vw = x.measureText(val).width, cif = VF.VALOR * e * 0.71;
+    fuente(x, '500', VF.TEXTO * e, FAM_T, false);
+    var col = Math.max(x.measureText(ln[0]).width, x.measureText(ln[1]).width);
+    var W = (VF.PAD_IZQ + VF.BARRA + VF.BARRA_NUM) * e + vw + (flecha ? VF.NUM_FLECHA * e + cif * VF.FLECHA : 0) + VF.FLECHA_COL * e + col + VF.PAD_DER * e;
+    var H = Math.round(VF.ALTO * e);
+    W = Math.ceil(W);
+    cv.width = W; cv.height = H;
+    x = cv.getContext('2d');
+    function redondeado(a, b, w, h, r) {
+      x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
+      x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
+    }
+    function rgba(argb) {
+      if (argb.length !== 9) return argb;
+      var c = hexARgb('#' + argb.substring(3));
+      return 'rgba(' + ((c >> 16) & 255) + ',' + ((c >> 8) & 255) + ',' + (c & 255) + ',' + (parseInt(argb.substring(1, 3), 16) / 255).toFixed(3) + ')';
+    }
+    var rad = VF.RADIO * e;
+    redondeado(0, 0, W, H, rad); x.fillStyle = rgba(k.fondo); x['fill']();   // canvas (no Array.fill)
+    var bw = k.bordeDp * dp;
+    x.lineWidth = bw; x.strokeStyle = rgba(k.borde);
+    if (k.bordePunteado && x.setLineDash) x.setLineDash([6 * dp, 4 * dp]);
+    redondeado(bw / 2, bw / 2, W - bw, H - bw, rad - bw / 2); x.stroke();
+    if (x.setLineDash) x.setLineDash([]);
+    var px = VF.PAD_IZQ * e, bx = VF.BARRA * e;
+    x.fillStyle = k.acento; redondeado(px, H * 0.24, bx, H * 0.52, bx / 2); x['fill']();   // canvas (no Array.fill)
+    px += bx + VF.BARRA_NUM * e;
+    var centro = H / 2, sombra = 3 * e;
+    x.shadowColor = k.sombra; x.shadowBlur = sombra * 2; x.shadowOffsetY = 0.5 * e;
+    fuente(x, 'bold', VF.VALOR * e, FAM_N, true);
+    x.fillStyle = k.valor; x.textBaseline = 'alphabetic';
+    // Con poca opacidad la sombra se refuerza (doble pasada): el texto se sigue leyendo sobre imágenes claras.
+    var pasadas = (!ap.highContrast && opacidadVentana(ap.floatOpacity) < 70) ? 2 : 1, pi;
+    for (pi = 0; pi < pasadas; pi++) x.fillText(val, px, centro + cif / 2);
+    x.shadowColor = 'rgba(0,0,0,0)';
+    if (viejo && o.mg != null) {
+      var t = (ap.highContrast ? 4 : 3) * e;
+      x.fillStyle = k.texto2; redondeado(px - 2 * e, centro - t / 2, vw + 4 * e, t, t / 2); x['fill']();   // canvas (no Array.fill)
+    }
+    px += vw;
+    if (flecha) {
+      var largo = cif * VF.FLECHA, tr = o.trend, cx;
+      px += VF.NUM_FLECHA * e; cx = px + largo / 2;
+      var cs = (tr === 3 || tr === -3) ? [cx - largo * 0.24, cx + largo * 0.24] : [cx];
+      var deg = (tr === 3 || tr === -3) ? (tr > 0 ? 90 : -90) : [-90, -45, 0, 45, 90][Math.max(-2, Math.min(2, tr)) + 2];
+      var L2 = (tr === 3 || tr === -3) ? largo * 0.95 : largo, i;
+      var h = hexARgb(k.sombra);
+      x.fillStyle = x.strokeStyle = 'rgba(' + ((h >> 16) & 255) + ',' + ((h >> 8) & 255) + ',' + (h & 255) + ',0.55)';
+      for (i = 0; i < cs.length; i++) flechaVentana(x, cs[i], centro, L2, deg, largo * 0.10);
+      x.fillStyle = x.strokeStyle = k.valor;
+      for (i = 0; i < cs.length; i++) flechaVentana(x, cs[i], centro, L2, deg, 0);
+      px += largo;
+    }
+    px += VF.FLECHA_COL * e;
+    var ts = VF.TEXTO * e, salto = ts * VF.INTERLINEA, y1 = centro - salto / 2 + ts * 0.72 / 2;
+    x.shadowColor = k.sombra; x.shadowBlur = sombra * 1.6; x.shadowOffsetY = 0.5 * e;
+    fuente(x, '500', ts, FAM_T, false);
+    for (pi = 0; pi < pasadas; pi++) {
+      x.fillStyle = k.texto; x.fillText(ln[0], px, y1);
+      x.fillStyle = k.texto2; x.fillText(ln[1], px, y1 + salto);
+    }
+    x.shadowColor = 'rgba(0,0,0,0)';
+    return { w: W, h: H };
+  }
+
   var PRESETS = [
     { id: 'noche', nombre: 'Noche Material', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
     { id: 'dia', nombre: 'Día Material', ap: { style: 'material', appearanceMode: 'claro', palette: 'estandar', highContrast: false } },
@@ -482,7 +658,9 @@
     semillasDe: semillasDe, normalizarColores: normalizarColores, esquemaAcento: esquemaAcento, esquemaNeutro: esquemaNeutro, paresContraste: paresContraste,
     cssNeutro: cssNeutro, cssPaleta: cssPaleta, cssViejo: cssViejo, claseNeutra: claseNeutra, claseAcento: claseAcento, claseFijos: claseFijos,
     aMmol: aMmol, deMmol: deMmol, textoValor: textoValor, nombreUnidad: nombreUnidad, rangoAMgdl: rangoAMgdl,
-    esOscuro: esOscuro, minutosDe: minutosDe, exportarTema: exportarTema, importarTema: importarTema, PRESETS: PRESETS
+    esOscuro: esOscuro, minutosDe: minutosDe, exportarTema: exportarTema, importarTema: importarTema, PRESETS: PRESETS,
+    VF: VF, coloresVentana: coloresVentana, componerColor: componer, contrastePeor: contrastePeor, margenesVentana: margenesVentana,
+    escalaVentana: escalaVentana, opacidadVentana: opacidadVentana, lineasVentana: lineasVentana, dibujarVentana: dibujarVentana
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = GVL;
   else raiz.GVLogica = GVL;
