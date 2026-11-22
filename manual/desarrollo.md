@@ -32,7 +32,7 @@ esp32/     firmware completo, platformio.ini, README, build.sh, tests/ y bin/
 tests/ui/  pruebas visuales de la interfaz
 tests/compat/ revisión de compatibilidad del JS con Chromium 37
 tests/temas/  pruebas de contraste, código de tema, unidades y modo automático
-builds/    GlucoVista-2.3.1.apk
+builds/    GlucoVista-2.3.2.apk
 ```
 
 ## iPhone (próximamente)

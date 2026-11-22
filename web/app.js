@@ -924,8 +924,7 @@
 
   function textoAutoMini(p) {
     var modo = p.miniMode === 'pip' ? 'Picture-in-Picture' : 'la ventana flotante';
-    return 'Al pulsar Inicio, abrir otra app o Atrás, sigue a la vista en ' + modo + '. Desactivada, Inicio y Atrás funcionan como en cualquier app ' +
-      '(«Modo miniatura ahora», en el menú, sigue disponible).' + (p.isTv ? '' : ' En el teléfono se recomienda la «Notificación con la glucosa».');
+    return 'Al salir (Inicio, otra app o Atrás) pasa sola a ' + modo + '. Desactivada, funciona como cualquier app; «Modo miniatura ahora» sigue en el menú.';
   }
 
   function textoArranque() {

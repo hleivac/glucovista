@@ -35,7 +35,7 @@ Muestra en grande la última lectura del sensor continuo de un familiar (FreeSty
 
 ## Instalación rápida
 
-**Android (TV o teléfono):** descarga [`GlucoVista-2.3.1.apk`](builds/GlucoVista-2.3.1.apk), instálala, acepta el aviso y conecta tu cuenta de seguidor de LibreLinkUp o tu Nightscout. En un TV sin PiP, la ventana flotante necesita un permiso que se da una vez por ADB: [ver cómo](manual/instalacion-android.md#seguir-viendo-la-glucosa-con-otra-app-miniatura).
+**Android (TV o teléfono):** descarga [`GlucoVista-2.3.2.apk`](builds/GlucoVista-2.3.2.apk), instálala, acepta el aviso y conecta tu cuenta de seguidor de LibreLinkUp o tu Nightscout. En un teléfono o tablet, al terminar se activa la **notificación con la glucosa** (el valor queda en la barra); la miniatura automática al salir viene activada solo en TV y se cambia en Ajustes. En un TV sin PiP, la ventana flotante necesita un permiso que se da una vez por ADB: [ver cómo](manual/instalacion-android.md#seguir-viendo-la-glucosa-con-otra-app-miniatura).
 
 **ESP32:** graba el `.bin` desde el navegador y configúrala desde el celular: [guía del ESP32](manual/esp32.md).
 

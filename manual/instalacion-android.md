@@ -8,7 +8,7 @@
 2. Desde un computador con [ADB](https://developer.android.com/tools/adb) en la misma red:
    ```bash
    adb connect IP_DEL_TV
-   adb install -r GlucoVista-2.3.1.apk
+   adb install -r GlucoVista-2.3.2.apk
    ```
    (También sirve copiar la APK a un pendrive e instalarla con un explorador de archivos.)
 3. GlucoVista aparece en el inicio del TV. Al abrirla por primera vez, acepta el aviso, elige la fuente y conecta la cuenta: la conexión se prueba antes de guardar.
@@ -19,7 +19,7 @@ Desde la 2.3.0 la APK se firma con una **llave privada nueva** (antes se usaba u
 
 ```bash
 adb uninstall com.glucovista.app
-adb install GlucoVista-2.3.1.apk
+adb install GlucoVista-2.3.2.apk
 adb shell appops set com.glucovista.app SYSTEM_ALERT_WINDOW allow   # volver a dar el permiso de ventana flotante
 ```
 
@@ -29,7 +29,7 @@ En adelante las actualizaciones se instalan encima, como siempre. Para comprobar
 96:61:01:7C:53:63:EA:B4:B7:AC:92:FE:BD:F9:E1:6F:FA:5C:E7:09:F2:A3:F3:BA:7D:AE:7A:52:1F:1B:FA:10
 ```
 
-(por ejemplo con `apksigner verify --print-certs GlucoVista-2.3.1.apk`). Si la huella no coincide, no la instales.
+(por ejemplo con `apksigner verify --print-certs GlucoVista-2.3.2.apk`). Si la huella no coincide, no la instales.
 
 Desde la 2.3.0 en adelante (por ejemplo, de la 2.3.0 a la 2.3.1) las actualizaciones se instalan encima con `adb install -r` y se conservan la configuración y el permiso de la ventana flotante.
 
@@ -37,11 +37,19 @@ Desde la 2.3.0 en adelante (por ejemplo, de la 2.3.0 a la 2.3.1) las actualizaci
 
 - **Flechas** para moverse (el elemento con foco tiene un borde celeste), **OK** para elegir.
 - En la pantalla principal, **OK** o **Menú** abre el menú.
-- **Atrás** cierra el diálogo abierto; en la pantalla principal pasa a la miniatura (ver abajo).
+- **Atrás** cierra el diálogo abierto; en la pantalla principal pasa a la miniatura (ver abajo) si está activada **Miniatura automática al salir** (lo está por defecto en TV).
 
 ### Seguir viendo la glucosa con otra app (miniatura)
 
-Al pulsar **Inicio**, abrir otra app, pulsar **Atrás** en la pantalla principal o elegir **Modo miniatura** en el menú, GlucoVista sigue a la vista. Qué modo usa depende del equipo:
+Hay tres cosas distintas:
+
+| Opción | Dónde | Qué hace | Por defecto |
+|---|---|---|---|
+| **Miniatura automática al salir** | Ajustes → Pantalla | Al pulsar **Inicio**, abrir otra app o pulsar **Atrás** en la pantalla principal, GlucoVista pasa sola a la miniatura. Desactivada, Inicio y Atrás funcionan como en cualquier app (Atrás la manda al fondo o la cierra, según el sistema) | Activada en **TV**; desactivada en **teléfonos y tablets** |
+| **Modo miniatura ahora** | Menú | Pasa a la miniatura en ese momento, esté o no activado el ajuste anterior | — |
+| **Notificación con la glucosa** | Menú (solo teléfonos y tablets) | Notificación fija con el valor en la barra y en la pantalla de bloqueo, sin abrir la app ([ver abajo](#notificación-con-la-glucosa)) | Se activa al terminar el primer uso en teléfonos y tablets |
+
+Qué miniatura usa depende del equipo:
 
 | Equipo | Miniatura |
 |---|---|
@@ -74,12 +82,16 @@ La pantalla se mantiene encendida mientras GlucoVista está visible. En **Ajuste
 
 ## Teléfono o tablet Android
 
-1. Copia `GlucoVista-2.3.1.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
-2. La interfaz se adapta a vertical y horizontal (en vertical, los menús aparecen como hojas inferiores). Con **Inicio** pasa a Picture-in-Picture (Android 8 o superior) o a la ventana flotante (Android 5–7).
+1. Copia `GlucoVista-2.3.2.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
+2. La interfaz se adapta a vertical y horizontal (en vertical, los menús aparecen como hojas inferiores).
+3. En el teléfono lo recomendado es la **notificación con la glucosa**, que se activa sola al terminar el primer uso. Inicio y Atrás funcionan como en cualquier app. Si prefieres que al salir pase sola a Picture-in-Picture (Android 8 o superior) o a la ventana flotante (Android 5–7), activa **Ajustes → Miniatura automática al salir**; **Menú → Modo miniatura ahora** funciona siempre.
 
 ### Notificación con la glucosa
 
-En el menú: **Notificación con la glucosa** (no aparece en TV). Muestra una notificación fija y silenciosa con el valor, la flecha y el rango; la antigüedad en el texto y la **hora de la lectura** (la dibuja el sistema); y el **número dibujado en el ícono de la barra de estado** (Android 6+). En la pantalla de bloqueo se ve el valor **sin el nombre del paciente**. Tocarla abre la app y el botón **Ocultar** la apaga. En Android 13+ se pide el permiso de notificaciones al activarla. Si estaba encendida, vuelve sola tras reiniciar el teléfono o actualizar la app.
+En el menú: **Notificación con la glucosa** (no aparece en TV). Muestra una notificación fija y silenciosa con el valor, la flecha y el rango; la antigüedad en el texto y la **hora de la lectura** (la dibuja el sistema); y el **número dibujado en el ícono de la barra de estado** (Android 6+). En la pantalla de bloqueo se ve el valor **sin el nombre del paciente**. Tocarla abre la app y el botón **Ocultar** la apaga. Si estaba encendida, vuelve sola tras reiniciar el teléfono o actualizar la app.
+
+- **Por defecto**: en teléfonos y tablets se activa al terminar el primer uso (después de aceptar el aviso y conectar la cuenta o elegir DEMO). En **Android 13 o superior** GlucoVista explica para qué es y luego Android pide el permiso de notificaciones. Si lo rechazas, queda desactivada y no se vuelve a preguntar; para activarla después, toca **Menú → Notificación con la glucosa**: abre los ajustes de notificaciones del sistema para que la permitas.
+- **Al actualizar desde la 2.3.1 o anterior** no cambia nada: la notificación y la miniatura automática quedan como las tenías.
 
 La notificación se recalcula cada minuto y en el segundo exacto en que la lectura deja de estar vigente: pasa a **«Sin datos recientes»** a tiempo aunque una consulta quede colgada (cada consulta tiene además un plazo total de 25 s).
 
