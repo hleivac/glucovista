@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         Gluco.ensureChannels(this);
+        Gluco.migrar232(this);               // conserva el comportamiento de instalaciones anteriores
         final android.content.Context app = getApplicationContext();
         new Thread(new Runnable() {          // cifra credenciales en texto plano de versiones anteriores
             @Override public void run() { try { Gluco.migrarSecretos(app); } catch (Throwable ignored) {} }
@@ -106,19 +107,17 @@ public final class MainActivity extends Activity {
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
-        if (exiting || !configured()) return;
-        if (Gluco.usePip(this)) {
-            if (Build.VERSION.SDK_INT < 31) enterPip();  // en 31+ entra solo (setAutoEnterEnabled)
-        } else if (Gluco.canOverlay(this)) {
-            showOverlay();
-        }
+        String a = alSalir();
+        if (MiniPolicy.SALIR_PIP.equals(a)) enterPip();               // Android 8–11
+        else if (MiniPolicy.SALIR_VENTANA.equals(a)) showOverlay();
+        // SALIR_PIP_AUTO: en Android 12+ entra solo (setAutoEnterEnabled); SALIR_NADA: Android normal
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         if (isChangingConfigurations()) return;
-        if (!exiting && !inPip && configured() && !Gluco.usePip(this) && Gluco.canOverlay(this) && !OverlayService.running) {
+        if (!inPip && MiniPolicy.SALIR_VENTANA.equals(alSalir()) && !OverlayService.running) {
             showOverlay();   // respaldo: p. ej. otra app pasó al frente sin onUserLeaveHint
         }
         if (!inPip && web != null) {
@@ -151,6 +150,12 @@ public final class MainActivity extends Activity {
                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
+    /** Acción al salir según «Miniatura automática al salir» (MiniPolicy, puro y probado). */
+    private String alSalir() {
+        return MiniPolicy.alSalir(Gluco.isTv(this), Build.VERSION.SDK_INT, Gluco.hasPipFeature(this), Gluco.canOverlay(this),
+                Gluco.autoMini(this), configured(), exiting);
+    }
+
     boolean configured() {
         return Settings.SOURCES.contains(Gluco.settings(this).source);
     }
@@ -168,7 +173,8 @@ public final class MainActivity extends Activity {
     private PictureInPictureParams pipParams() {
         PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9));
         if (Build.VERSION.SDK_INT >= 31) {
-            b.setAutoEnterEnabled(!exiting && configured());
+            b.setAutoEnterEnabled(MiniPolicy.autoEnterPip(Gluco.isTv(this), Build.VERSION.SDK_INT, Gluco.hasPipFeature(this),
+                    Gluco.autoMini(this), configured(), exiting));
             b.setSeamlessResizeEnabled(false);
         }
         if (Build.VERSION.SDK_INT >= 33) b.setTitle("GlucoVista");
@@ -258,8 +264,8 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("(window.GV&&GV.back())?'1':'0'", new ValueCallback<String>() {
             @Override public void onReceiveValue(String v) {
                 if (v != null && v.contains("1")) return;   // la interfaz cerró un diálogo
-                if (!configured()) { moveTaskToBack(true); return; }
-                enterMiniMode();
+                if ("mini".equals(MiniPolicy.atras(Gluco.autoMini(MainActivity.this), configured()))) enterMiniMode();
+                else MainActivity.super.onBackPressed();     // Android normal: al fondo o se cierra según el sistema
             }
         });
     }
@@ -276,6 +282,22 @@ public final class MainActivity extends Activity {
     // ------------------------------------------------------------------
     // Permisos
     // ------------------------------------------------------------------
+    static final String KEY_NOTIF_DENEGADA = "notifDenegada";
+
+    /** Ajustes de notificaciones de la app en el sistema (para activarlas después de rechazarlas). */
+    void openNotificationSettings() {
+        try {
+            Intent i;
+            if (Build.VERSION.SDK_INT >= 26) {
+                i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+            } else {
+                i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+            }
+            startActivity(i);
+        } catch (RuntimeException ignored) {}
+    }
+
     void requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
@@ -288,8 +310,15 @@ public final class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, results);
         if (code != REQ_NOTIF) return;
         boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
-        if (!granted) js("window.GV&&GV.nativeEvent('notif-denegada')");
-        GlucoseNotificationService.start(this);
+        Gluco.state(this).putBool(KEY_NOTIF_DENEGADA, !granted);
+        if (granted) {
+            if (Gluco.state(this).getBool(GlucoseNotificationService.KEY_ENABLED, false)) GlucoseNotificationService.start(this);
+        } else {
+            // Rechazado: la notificación queda desactivada, sin volver a preguntar.
+            Gluco.state(this).putBool(GlucoseNotificationService.KEY_ENABLED, false);
+            GlucoseNotificationService.stop(this);
+            js("window.GV&&GV.nativeEvent('notif-denegada')");
+        }
     }
 
     // ------------------------------------------------------------------

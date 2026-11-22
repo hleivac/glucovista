@@ -5,9 +5,9 @@
  */
 (function () {
   var M = window.__GV_MOCK || {};
-  var plat = Object.assign({ platform: 'android', version: '2.3.1', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
+  var plat = Object.assign({ platform: 'android', version: '2.3.2', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
     overlayPermission: false, miniMode: 'overlay-permiso', notifSupported: false, notifEnabled: false,
-    canExit: true, inPip: false }, M.plat || {});
+    canExit: true, inPip: false, notifPermission: 'no-hace-falta', notifDenied: false, autoMini: true, notifStored: null }, M.plat || {});
   var cfg = Object.assign({ source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '',
     patientName: '', urgLow: 55, low: 70, high: 180, urgHigh: 250, staleMin: 5, nightMode: 'off',
     nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '', burnIn: true, openOnBoot: false,
@@ -68,6 +68,7 @@
       ['lluPassword', 'nsToken'].forEach(function (k) { if (c[k] === '' || c[k] === '********') delete c[k]; });
       if (c.customColors != null && !/^(#[0-9A-Fa-f]{6},){4}#[0-9A-Fa-f]{6}$/.test(c.customColors)) return JSON.stringify({ ok: false, error: 'Colores inválidos' });
       if (c.alerts) { Object.keys(c.alerts).forEach(function (k) { cfg.alerts[k] = Object.assign({}, cfg.alerts[k], c.alerts[k]); }); delete c.alerts; }
+      if (c.autoMini != null) { plat.autoMini = !!c.autoMini; window.__mockLlamadas.push('autoMini:' + plat.autoMini); delete c.autoMini; }
       Object.assign(cfg, c);
       window.__mockLlamadas.push('saveConfig');
       return JSON.stringify({ ok: true, config: publico() });
@@ -89,7 +90,20 @@
       if (plat.miniMode === 'overlay-permiso') setTimeout(function () { GV.nativeEvent('overlay-permiso'); }, 10);
     },
     openOverlaySettings: function () { window.__mockLlamadas.push('openOverlaySettings'); },
-    setNotification: function (on) { plat.notifEnabled = !!on; return !!on; },
+    setNotification: function (on) { plat.notifEnabled = !!on; plat.notifStored = !!on; window.__mockLlamadas.push('notif:' + !!on); return !!on; },
+    finishFirstUse: function (confirmar) {
+      // Igual que JsBridge.finishFirstUse + MiniPolicy.notifAlTerminarPrimerUso
+      window.__mockLlamadas.push('finishFirstUse:' + !!confirmar);
+      if (plat.isTv || plat.notifStored != null) return 'nada';
+      if (plat.notifPermission !== 'denegado') { plat.notifEnabled = true; plat.notifStored = true; return 'activada'; }
+      if (!confirmar) return 'explicar';
+      plat.notifStored = true;
+      if (M.permisoNotif === 'rechazar') {
+        setTimeout(function () { plat.notifEnabled = false; plat.notifStored = false; plat.notifDenied = true; GV.nativeEvent('notif-denegada'); }, 30);
+      } else { plat.notifEnabled = true; plat.notifPermission = 'concedido'; }
+      return 'pedida';
+    },
+    openNotificationSettings: function () { window.__mockLlamadas.push('openNotificationSettings'); },
     exitApp: function () { window.__mockLlamadas.push('exitApp'); },
     uiGet: function (k) { return ui[k] == null ? null : ui[k]; },
     getAlertState: function () { return JSON.stringify(alerta); },

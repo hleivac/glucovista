@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.3.1';
+  var VERSION = '2.3.2';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -758,6 +758,7 @@
   }
 
   function guardarYEmpezar(cambios, el) {
+    var primerUso = !cfg().configured;
     var res = datos.guardarConfig(cambios);
     if (!res || !res.ok) {
       if (el) mostrarResultado(el, 'error', esc((res && res.error) || 'No se pudo guardar.'));
@@ -772,7 +773,19 @@
     render();
     pedir(true);
     programarSondeo();
+    if (primerUso) terminarPrimerUso();
     return true;
+  }
+
+  /**
+   * Fin del primer uso: en teléfonos/tablets se activa la notificación con la glucosa (el nativo
+   * decide; en TV o si ya estaba configurada no hace nada). En Android 13+ se explica antes de que
+   * el sistema pida el permiso.
+   */
+  function terminarPrimerUso() {
+    var r = datos.primerUsoTerminado(false);
+    if (r === 'activada') toast('Notificación con la glucosa activada: el valor queda en la barra. Puedes quitarla en el menú.', 5000);
+    else if (r === 'explicar') abrir('dlgNotif', $('btnNotifSi'));
   }
 
   function asistenteConectar() {
@@ -815,6 +828,12 @@
     return p.miniMode === 'pip' ? 'Picture-in-Picture del sistema' : 'Ventana flotante';
   }
 
+  function textoNotif(p) {
+    if (p.notifEnabled) return 'Activada: valor, flecha y antigüedad en la barra y en la pantalla de bloqueo';
+    if (p.notifDenied) return 'Sin permiso de notificaciones: toca para abrir los ajustes del sistema y permitirlas';
+    return 'Desactivada: toca para ver el valor en la barra sin abrir la app';
+  }
+
   function abrirMenu() {
     if (!cfg().configured || cuerpo.className.indexOf('compacto') >= 0) return;
     if (arriba() === 'dlgMenu') return;
@@ -825,7 +844,7 @@
     texto('miniSub', textoMiniatura(E.plat));
     $('itemNotif').hidden = !E.plat.notifSupported;
     ponerSwitch($('itemNotif'), !!E.plat.notifEnabled);
-    texto('notifSub', E.plat.notifEnabled ? 'Notificación fija activada' : 'Notificación fija con el valor');
+    texto('notifSub', textoNotif(E.plat));
     $('itemEscenario').hidden = cfg().source !== 'demo';
     var esc0 = null;
     for (var i = 0; i < ESCENARIOS.length; i++) if (ESCENARIOS[i][0] === cfg().demoScenario) esc0 = ESCENARIOS[i];
@@ -844,11 +863,17 @@
     else if (a === 'mini') { cerrarTodo(); datos.modoMiniatura(); }
     else if (a === 'notif') {
       var nuevo = !E.plat.notifEnabled;
+      if (nuevo && E.plat.notifDenied) {
+        // Ya se rechazó el permiso: Android no vuelve a preguntar; se abren sus ajustes.
+        toast('Permite las notificaciones de GlucoVista en los ajustes del sistema y vuelve a activarla aquí.', 6000);
+        datos.abrirAjustesNotificaciones();
+        return;
+      }
       datos.notificacion(nuevo);
       E.plat.notifEnabled = nuevo;
       ponerSwitch($('itemNotif'), nuevo);
-      texto('notifSub', nuevo ? 'Notificación fija activada' : 'Notificación fija con el valor');
-      toast(nuevo ? 'Glucosa en la barra: activada' : 'Glucosa en la barra: desactivada');
+      texto('notifSub', textoNotif(E.plat));
+      toast(nuevo ? 'Notificación con la glucosa: activada' : 'Notificación con la glucosa: desactivada');
     }
     else if (a === 'escenario') abrirEscenarios();
     else if (a === 'actualizar') { cerrarTodo(); toast('Actualizando…', 1500); pedir(true); }
@@ -897,6 +922,12 @@
 
   function refrescarNocheVisible() { $('ajNocheOpc').hidden = !leerSwitch($('ajNocheSw')); }
 
+  function textoAutoMini(p) {
+    var modo = p.miniMode === 'pip' ? 'Picture-in-Picture' : 'la ventana flotante';
+    return 'Al pulsar Inicio, abrir otra app o Atrás, sigue a la vista en ' + modo + '. Desactivada, Inicio y Atrás funcionan como en cualquier app ' +
+      '(«Modo miniatura ahora», en el menú, sigue disponible).' + (p.isTv ? '' : ' En el teléfono se recomienda la «Notificación con la glucosa».');
+  }
+
   function textoArranque() {
     var p = E.plat;
     if (p.sdk >= 29 && !p.overlayPermission) return 'En Android 10 o superior necesita el permiso «Mostrar sobre otras apps» (ver Modo miniatura). Sin él no se abrirá sola.';
@@ -912,6 +943,9 @@
     ponerRangos();
     ponerDeslizador('ajNivel', num(c.nightLevel, 60));
     ponerSwitch($('ajBurn'), c.burnIn !== false);
+    ponerSwitch($('ajAutoMini'), !!E.plat.autoMini);
+    $('ajAutoMini').hidden = E.plat.platform !== 'android';
+    texto('ajAutoMiniSub', textoAutoMini(E.plat));
     ponerSwitch($('ajBoot'), !!c.openOnBoot);
     $('ajBoot').hidden = E.plat.platform !== 'android';
     texto('ajBootSub', textoArranque());
@@ -966,6 +1000,7 @@
     cambios.nightLevel = num($('ajNivel').value, 60);
     cambios.burnIn = leerSwitch($('ajBurn'));
     cambios.openOnBoot = leerSwitch($('ajBoot'));
+    if (E.plat.platform === 'android') cambios.autoMini = leerSwitch($('ajAutoMini'));
     cambios.timezone = zonaHoraria();
     if (!(cambios.urgLow < cambios.low && cambios.low < cambios.high && cambios.high < cambios.urgHigh)) {
       mostrarResultado(el, 'error', 'Los rangos deben cumplir: urgente baja &lt; baja &lt; alta &lt; urgente alta.');
@@ -982,6 +1017,7 @@
       var res = datos.guardarConfig(cambios);
       btn.disabled = false;
       if (!res || !res.ok) { mostrarResultado(el, 'error', esc((res && res.error) || 'No se pudo guardar.')); enfocar(btn); return; }
+      if (cambios.autoMini != null) E.plat.autoMini = cambios.autoMini;
       var cambioFuente = res.config.source !== c.source || probar || res.config.demoScenario !== c.demoScenario;
       E.config = res.config;
       if (cambioFuente) { E.lectura = null; E.error = null; E.consultado = false; }
@@ -1137,7 +1173,7 @@
     if (!res || !res.ok) { mostrarResultado($('alResultado'), 'error', esc((res && res.error) || 'No se pudo guardar.')); return; }
     E.config = res.config;
     cerrar();
-    toast(cambios.alertScreenOff && !E.plat.notifEnabled ? 'Alertas guardadas. Activa «Glucosa en la barra» para las alertas con la pantalla apagada.' : 'Alertas guardadas', 4000);
+    toast(cambios.alertScreenOff && !E.plat.notifEnabled ? 'Alertas guardadas. Activa «Notificación con la glucosa» para las alertas con la pantalla apagada.' : 'Alertas guardadas', 4000);
   }
 
   // ---------------------------------------------------------------------------
@@ -1346,7 +1382,7 @@
       }
       if (n === 'modo-sistema') { E.sistemaOscuro = arguments.length > 1 ? arguments[1] : null; aplicarClasesCuerpo(); return; }
       if (n === 'overlay-permiso') { cerrarTodo(); abrir('dlgPermiso', $('btnAbrirPermiso')); }
-      else if (n === 'notif-denegada') toast('Sin permiso de notificaciones: actívalo en los ajustes del sistema para ver la glucosa en la barra.', 6000);
+      else if (n === 'notif-denegada') { E.plat.notifEnabled = false; E.plat.notifDenied = true; toast('Sin permiso de notificaciones: la notificación con la glucosa queda desactivada. Puedes activarla después en el menú.', 6000); }
     }
   };
 
@@ -1362,6 +1398,12 @@
       if (!cfg().configured) abrirAsistente(); else empezar();
     });
     on($('btnAvisoSalir'), 'click', function () { datos.salir(); });
+    on($('btnNotifSi'), 'click', function () { cerrar(); datos.primerUsoTerminado(true); });
+    on($('btnNotifNo'), 'click', function () {
+      cerrar();
+      datos.notificacion(false);      // decidido: queda desactivada y no se vuelve a ofrecer sola
+      toast('Puedes activar la notificación con la glucosa cuando quieras desde el menú.', 5000);
+    });
     on($('asisFuente'), 'click', function (e) {
       var b = ancestro(e.target, 'data-fuente');
       if (!b) return;
@@ -1396,7 +1438,7 @@
       var b = ancestro(e.target, 'data-horas');
       if (b) { E.horas = parseInt(b.getAttribute('data-horas'), 10); dibujarGrafico(); }
     });
-    var sws = ['ajBurn', 'ajBoot', 'ajNocheSw'];
+    var sws = ['ajBurn', 'ajAutoMini', 'ajBoot', 'ajNocheSw'];
     for (var i = 0; i < sws.length; i++) {
       on($(sws[i]), 'click', function () { ponerSwitch(this, !leerSwitch(this)); refrescarNocheVisible(); });
     }

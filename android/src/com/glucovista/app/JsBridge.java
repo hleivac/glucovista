@@ -48,6 +48,8 @@ public final class JsBridge {
                     || !cur.lluRegion.equals(next.lluRegion) || !cur.lluPassword.equals(next.lluPassword)
                     || !cur.nsUrl.equals(next.nsUrl) || !cur.nsToken.equals(next.nsToken);
             next.save(Gluco.configStore(app));
+            Map<String, Object> entrada = Json.obj(Json.tryParse(json));
+            if (entrada != null && entrada.containsKey("autoMini")) Gluco.setAutoMini(app, Json.bool(entrada, "autoMini"));
             if (otraCuenta) Gluco.borrarSesion(app);       // otra cuenta o fuente: fuera token y sesión
             boolean algunaAlerta = false;
             for (boolean b : next.alertOn) algunaAlerta |= b;
@@ -147,6 +149,9 @@ public final class JsBridge {
         m.put("miniMode", Gluco.miniMode(app));
         m.put("notifSupported", !tv);
         m.put("notifEnabled", !tv && Gluco.state(app).getBool(GlucoseNotificationService.KEY_ENABLED, false));
+        m.put("notifPermission", MiniPolicy.permisoNotif(Build.VERSION.SDK_INT, Gluco.notifPermitida(app)));
+        m.put("notifDenied", !tv && !Gluco.notifPermitida(app) && Gluco.state(app).getBool(MainActivity.KEY_NOTIF_DENEGADA, false));
+        m.put("autoMini", Gluco.autoMini(app));
         m.put("canExit", true);
         m.put("inPip", act.inPip);
         m.put("systemDark", Gluco.sistemaOscuro(app));
@@ -173,14 +178,40 @@ public final class JsBridge {
         act.runOnUiThread(new Runnable() {
             @Override public void run() {
                 if (on) {
-                    act.requestNotificationPermission();
-                    GlucoseNotificationService.start(act);
+                    if (Gluco.notifPermitida(act)) GlucoseNotificationService.start(act);
+                    else act.requestNotificationPermission();   // se inicia al concederlo
                 } else {
                     GlucoseNotificationService.stop(act);
                 }
             }
         });
         return on;
+    }
+
+    /**
+     * Fin del primer uso (aviso aceptado y cuenta conectada o DEMO elegida). En teléfonos/tablets
+     * activa la notificación con la glucosa si el usuario nunca la configuró. Devuelve:
+     * "nada" (TV o ya configurada), "activada", "explicar" (Android 13+: la interfaz explica antes
+     * de pedir el permiso; no cambia nada) o "pedida" (confirmar=true: se pidió el permiso).
+     */
+    @JavascriptInterface
+    public String finishFirstUse(final boolean confirmar) {
+        Prefs st = Gluco.state(app);
+        if (!MiniPolicy.notifAlTerminarPrimerUso(Gluco.isTv(app), st.getBoolOrNull(GlucoseNotificationService.KEY_ENABLED))) return "nada";
+        if (Gluco.notifPermitida(app)) {
+            st.putBool(GlucoseNotificationService.KEY_ENABLED, true);
+            act.runOnUiThread(new Runnable() { @Override public void run() { GlucoseNotificationService.start(act); } });
+            return "activada";
+        }
+        if (!confirmar) return "explicar";
+        st.putBool(GlucoseNotificationService.KEY_ENABLED, true);   // si rechaza el permiso, vuelve a false
+        act.runOnUiThread(new Runnable() { @Override public void run() { act.requestNotificationPermission(); } });
+        return "pedida";
+    }
+
+    @JavascriptInterface
+    public void openNotificationSettings() {
+        act.runOnUiThread(new Runnable() { @Override public void run() { act.openNotificationSettings(); } });
     }
 
     @JavascriptInterface

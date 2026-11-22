@@ -88,6 +88,8 @@
       modoMiniatura: function () { puente.enterMiniMode(); },
       abrirPermisoVentana: function () { puente.openOverlaySettings(); },
       notificacion: function (on) { return !!puente.setNotification(!!on); },
+      primerUsoTerminado: function (confirmar) { return String(puente.finishFirstUse(!!confirmar)); },
+      abrirAjustesNotificaciones: function () { puente.openNotificationSettings(); },
       salir: function () { puente.exitApp(); },
       estadoAlertas: function () { return json(puente.getAlertState(), {}); },
       silenciarAlertas: function (min) { puente.snoozeAlerts(min | 0); },
@@ -119,7 +121,7 @@
       tipo: 'http',
       disponible: false,
       plataforma: function () {
-        return { platform: 'web', version: '2.3.1', isTv: false, pip: false, miniMode: 'ninguno',
+        return { platform: 'web', version: '2.3.2', isTv: false, pip: false, miniMode: 'ninguno',
           overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false };
       },
       leerConfig: function () { return { configured: false }; },
@@ -136,6 +138,8 @@
       modoMiniatura: function () {},
       abrirPermisoVentana: function () {},
       notificacion: function () { return false; },
+      primerUsoTerminado: function () { return 'nada'; },
+      abrirAjustesNotificaciones: function () {},
       salir: function () {},
       estadoAlertas: function () { return {}; },
       silenciarAlertas: function () {},

@@ -15,7 +15,7 @@ import android.os.Build;
 public final class Gluco {
     private Gluco() {}
 
-    public static final String VERSION = "2.3.1";
+    public static final String VERSION = "2.3.2";
     public static final String PREFS_CONFIG = "glucovista_config";
     public static final String PREFS_SESSION = "glucovista_session";
     public static final String PREFS_STATE = "glucovista_estado";
@@ -115,6 +115,35 @@ public final class Gluco {
         return MiniPolicy.usePip(isTv(ctx), Build.VERSION.SDK_INT, hasPipFeature(ctx));
     }
 
+    static final String KEY_AUTO_MINI = "autoMini";
+    static final String KEY_MIGRADO_232 = "migrado232";
+
+    /** «Miniatura automática al salir» (valor efectivo). */
+    public static boolean autoMini(Context ctx) {
+        return MiniPolicy.autoMini(state(ctx).getBoolOrNull(KEY_AUTO_MINI), isTv(ctx));
+    }
+
+    public static void setAutoMini(Context ctx, boolean on) { state(ctx).putBool(KEY_AUTO_MINI, on); }
+
+    /**
+     * Una sola vez al abrir la 2.3.2: en instalaciones que ya estaban configuradas se guarda lo que
+     * hacían hasta ahora (miniatura automática y notificación tal cual), sin cambiar su comportamiento.
+     */
+    public static void migrar232(Context ctx) {
+        Prefs st = state(ctx);
+        if (st.getBool(KEY_MIGRADO_232, false)) return;
+        boolean existente = Settings.SOURCES.contains(settings(ctx).source);
+        if (st.getBoolOrNull(KEY_AUTO_MINI) == null) st.putBool(KEY_AUTO_MINI, MiniPolicy.autoMiniInicial(isTv(ctx), existente));
+        Boolean n = MiniPolicy.notifMigrada(st.getBoolOrNull(GlucoseNotificationService.KEY_ENABLED), existente);
+        if (n != null) st.putBool(GlucoseNotificationService.KEY_ENABLED, n);
+        st.putBool(KEY_MIGRADO_232, true);
+    }
+
+    public static boolean notifPermitida(Context ctx) {
+        return Build.VERSION.SDK_INT < 33
+                || ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
     public static boolean canOverlay(Context ctx) {
         if (Build.VERSION.SDK_INT < 23) return true;   // en API 22 el permiso se concede al instalar
         return android.provider.Settings.canDrawOverlays(ctx);
@@ -145,7 +174,7 @@ public final class Gluco {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel g = new NotificationChannel(CH_GLUCOSE, "Glucosa en la barra", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel g = new NotificationChannel(CH_GLUCOSE, "Notificación con la glucosa", NotificationManager.IMPORTANCE_LOW);
         g.setDescription("Notificación fija con la última glucosa");
         g.setSound(null, null);
         g.enableVibration(false);

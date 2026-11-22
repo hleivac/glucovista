@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.3.1.apk}
+APK=${1:-../builds/GlucoVista-2.3.2.apk}
 # Huella SHA-256 del certificado de la llave privada del dueño (publicada en el README).
 CERT_ESPERADO=9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10
 # Llave debug pública incluida en uber-apk-signer: NUNCA debe firmar una versión publicada.
@@ -28,8 +28,8 @@ M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 24" "versionCode 24"
-tiene "$Y" "versionName: 2.3.1" "versionName 2.3.1"
+tiene "$Y" "versionCode: 25" "versionCode 25"
+tiene "$Y" "versionName: 2.3.2" "versionName 2.3.2"
 tiene "$Y" "minSdkVersion: 21" "minSdk 21"
 tiene "$Y" "targetSdkVersion: 34" "targetSdk 34"
 for p in INTERNET SYSTEM_ALERT_WINDOW FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
@@ -98,7 +98,7 @@ anot=$(grep -c 'Landroid/webkit/JavascriptInterface;' "$S")
 # todos los métodos públicos salvo el constructor deben estar anotados
 pub=$(grep '^.method public' "$S" | grep -vc 'constructor')
 [ "$anot" = "$pub" ] && ok "$anot de $pub métodos públicos anotados" || mal "anotados $anot de $pub"
-for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount; do
+for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount finishFirstUse openNotificationSettings; do
   awk -v m="$m" '$0 ~ "^.method public .*"m"\\(" {f=1} f && /JavascriptInterface/ {print "si"; exit} f && /^.end method/ {exit}' "$S" | grep -q si && ok "  $m" || mal "  $m sin anotación"
 done
 cmp -s "$W/dec/assets/LICENSE.txt" ../LICENSE && ok "LICENSE.txt (GPL-3.0) incluida en la APK" || mal "falta LICENSE.txt en la APK"

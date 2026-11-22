@@ -23,7 +23,7 @@ TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.3.1"}
+ACEPTADO = {"avisoAceptado": "2.3.2"}
 
 problemas = []
 errores_js = []
@@ -590,6 +590,69 @@ def main():
         ctx.close()
         ctx, pg = pagina(nav, iphone, {}, "aviso-tel")
         foto(pg, "54-telefono-primer-uso", revisar=False)
+        ctx.close()
+
+        # 2.3.2: primer uso en teléfono Android 13+ -> explicación y permiso de notificaciones
+        tel34 = dict(telefono, sdk=34, notifPermission="denegado", notifEnabled=False, autoMini=False)
+        def primer_uso(mock, nombre):
+            ctx, pg = pagina(nav, iphone, mock, nombre)
+            pg.wait_for_timeout(200)
+            pg.click("#btnAceptar"); pg.wait_for_timeout(200)
+            pg.click('#asisFuente [data-fuente="demo"]'); pg.wait_for_timeout(400)
+            return ctx, pg
+        ctx, pg = primer_uso({"plat": tel34}, "notif-primer-uso")
+        verificar(pg.is_visible("#dlgNotif"), "teléfono Android 13+: al terminar el primer uso debe explicar la notificación")
+        verificar(pg.evaluate("window.__mockLlamadas").count("finishFirstUse:false") == 1, "primer uso: debe consultar al nativo una vez")
+        foto(pg, "61-telefono-primer-uso-notificacion", revisar=False)
+        pg.click("#btnNotifSi"); pg.wait_for_timeout(200)
+        verificar("finishFirstUse:true" in pg.evaluate("window.__mockLlamadas"), "Continuar debe pedir el permiso")
+        verificar(pg.evaluate("JSON.parse(GlucoVistaAndroid.getPlatform()).notifEnabled") is True, "con permiso, la notificación queda activada")
+        ctx.close()
+        # Rechaza el permiso: queda desactivada, sin insistir, y el menú explica cómo activarla
+        ctx, pg = primer_uso({"plat": tel34, "permisoNotif": "rechazar"}, "notif-rechazada")
+        pg.click("#btnNotifSi"); pg.wait_for_timeout(400)
+        verificar(pg.evaluate("JSON.parse(GlucoVistaAndroid.getPlatform()).notifEnabled") is False, "rechazado: la notificación debe quedar desactivada")
+        verificar(not pg.is_visible("#dlgNotif"), "rechazado: no debe insistir")
+        pg.evaluate("document.getElementById('toast').hidden = true")
+        pg.click("#btnMenu"); pg.wait_for_timeout(200)
+        verificar("ajustes del sistema" in pg.inner_text("#notifSub"), "menú: debe explicar cómo activarla tras rechazar: " + pg.inner_text("#notifSub"))
+        foto(pg, "62-telefono-menu-notificacion-rechazada", revisar=False)
+        pg.click("#itemNotif"); pg.wait_for_timeout(150)
+        verificar("openNotificationSettings" in pg.evaluate("window.__mockLlamadas"), "tras rechazar, activarla debe abrir los ajustes del sistema")
+        ctx.close()
+        # Android 12 o anterior: se activa sin diálogo
+        ctx, pg = primer_uso({"plat": dict(telefono, sdk=30, notifEnabled=False, autoMini=False)}, "notif-a12")
+        verificar(not pg.is_visible("#dlgNotif") and pg.evaluate("JSON.parse(GlucoVistaAndroid.getPlatform()).notifEnabled") is True,
+                  "Android ≤ 12: la notificación se activa al terminar el primer uso, sin diálogo")
+        ctx.close()
+        # TV: nunca se activa ni se ofrece
+        ctx, pg = primer_uso({}, "notif-tv")
+        verificar(not pg.is_visible("#dlgNotif") and pg.evaluate("JSON.parse(GlucoVistaAndroid.getPlatform()).notifEnabled") is False, "TV: sin notificación")
+        ctx.close()
+        # Instalación existente con la notificación ya decidida: no se toca
+        ctx, pg = primer_uso({"plat": dict(tel34, notifStored=False)}, "notif-existente")
+        verificar(not pg.is_visible("#dlgNotif"), "si ya se configuró la notificación, el primer uso no la cambia")
+        ctx.close()
+        # Ajustes en teléfono: «Miniatura automática al salir» desactivada por defecto
+        ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": dict(telefono, autoMini=False, notifEnabled=True)}, "ajustes-mini-tel")
+        pg.wait_for_timeout(300)
+        pg.click("#btnMenu"); pg.wait_for_timeout(200)
+        verificar("ahora" in pg.inner_text("#itemMini").lower(), "menú: «Modo miniatura ahora»")
+        verificar("Notificación con la glucosa" in pg.inner_text("#itemNotif"), "menú: «Notificación con la glucosa»")
+        pg.click('[data-accion="ajustes"]'); pg.wait_for_timeout(300)
+        verificar(pg.is_visible("#ajAutoMini") and pg.get_attribute("#ajAutoMini", "aria-checked") == "false", "teléfono: miniatura automática desactivada por defecto")
+        pg.evaluate("document.getElementById('ajAutoMini').scrollIntoView({block: 'center'})")
+        foto(pg, "63-telefono-ajustes-miniatura-automatica", revisar=False)
+        pg.click("#ajAutoMini"); pg.click("#btnGuardar"); pg.wait_for_timeout(300)
+        verificar("autoMini:true" in pg.evaluate("window.__mockLlamadas"), "guardar debe enviar autoMini")
+        ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO), "ui": ACEPTADO}, "ajustes-mini-tv")
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
+        pg.click('[data-accion="ajustes"]'); pg.wait_for_timeout(300)
+        verificar(pg.get_attribute("#ajAutoMini", "aria-checked") == "true", "TV: miniatura automática activada por defecto")
+        pg.evaluate("document.getElementById('ajAutoMini').scrollIntoView({block: 'center'})")
+        foto(pg, "64-tv-ajustes-miniatura-automatica", revisar=False)
         ctx.close()
 
         # 8) Regresión de seguridad en la interfaz (PoC ui_nan.py y ui_xss.py de la revisión)

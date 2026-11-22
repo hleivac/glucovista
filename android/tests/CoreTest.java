@@ -76,7 +76,8 @@ public class CoreTest {
                 // Regresión de la revisión de seguridad (casos tomados de las pruebas de concepto)
                 "regH04NaN", "regH05Anidado", "regH10Futuro", "regI05Numeros", "regH18Colores", "regH12Destino",
                 "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas",
-                "ventanaColoresWeb", "ventanaContraste", "ventanaPosicion", "ventanaAjustes"};
+                "ventanaColoresWeb", "ventanaContraste", "ventanaPosicion", "ventanaAjustes",
+                "salidaMiniatura", "notifPorDefecto", "actualizacionDesde231"};
         for (String n : names) {
             int before = failed;
             try {
@@ -1303,5 +1304,62 @@ public class CoreTest {
         eq(100, Settings.load(kv).floatOpacity, "valor guardado fuera de rango se acota");
         Map<String, Object> pub = l.toPublicMap();
         check("pequeno".equals(pub.get("floatSize")) && Integer.valueOf(55).equals(pub.get("floatOpacity")), "interfaz recibe los ajustes");
+    }
+
+    // ------------------------------------------------------------------
+    // 2.3.2: miniatura automática al salir y notificación por defecto
+    // ------------------------------------------------------------------
+    static void salidaMiniatura() {
+        String N = MiniPolicy.SALIR_NADA, P = MiniPolicy.SALIR_PIP, PA = MiniPolicy.SALIR_PIP_AUTO, V = MiniPolicy.SALIR_VENTANA;
+        // valores de fábrica
+        check(MiniPolicy.autoMini(null, true), "TV: activada por defecto");
+        check(!MiniPolicy.autoMini(null, false), "teléfono: desactivada por defecto");
+        check(MiniPolicy.autoMini(true, false) && !MiniPolicy.autoMini(false, true), "lo guardado manda");
+        // equipo × ajuste × API × función PiP × permiso
+        eq(N, MiniPolicy.alSalir(false, 34, true, true, false, true, false), "teléfono 14 con PiP, ajuste apagado: nada");
+        eq(PA, MiniPolicy.alSalir(false, 34, true, true, true, true, false), "teléfono 14 con PiP, ajuste encendido: PiP automático");
+        eq(P, MiniPolicy.alSalir(false, 28, true, true, true, true, false), "teléfono 9 con PiP: pedir PiP");
+        eq(V, MiniPolicy.alSalir(false, 24, false, true, true, true, false), "teléfono 7 sin PiP con permiso: ventana");
+        eq(N, MiniPolicy.alSalir(false, 24, false, false, true, true, false), "sin PiP y sin permiso: nada");
+        eq(N, MiniPolicy.alSalir(false, 21, false, true, false, true, false), "Android 5, ajuste apagado: nada");
+        eq(V, MiniPolicy.alSalir(true, 30, true, true, true, true, false), "TV 11 (declara PiP): ventana flotante");
+        eq(PA, MiniPolicy.alSalir(true, 34, true, true, true, true, false), "TV 14 con PiP: PiP automático");
+        eq(N, MiniPolicy.alSalir(true, 30, true, true, false, true, false), "TV con el ajuste apagado: nada");
+        eq(N, MiniPolicy.alSalir(true, 30, true, true, true, false, false), "sin configurar: nada");
+        eq(N, MiniPolicy.alSalir(true, 34, true, true, true, true, true), "saliendo con «Salir»: nada");
+        // setAutoEnterEnabled (Android 12+)
+        check(MiniPolicy.autoEnterPip(false, 31, true, true, true, false), "API 31 con ajuste: auto PiP");
+        check(!MiniPolicy.autoEnterPip(false, 31, true, false, true, false), "API 31 sin ajuste: setAutoEnterEnabled(false)");
+        check(!MiniPolicy.autoEnterPip(false, 30, true, true, true, false), "API 30: no aplica");
+        check(!MiniPolicy.autoEnterPip(true, 33, true, true, true, false), "TV 13: no usa PiP");
+        // Atrás en la pantalla principal
+        eq("mini", MiniPolicy.atras(true, true), "Atrás con el ajuste: miniatura");
+        eq("sistema", MiniPolicy.atras(false, true), "Atrás sin el ajuste: Android normal");
+        eq("sistema", MiniPolicy.atras(true, false), "Atrás sin configurar: Android normal");
+    }
+
+    static void notifPorDefecto() {
+        check(MiniPolicy.notifAlTerminarPrimerUso(false, null), "teléfono nuevo: se activa al terminar el primer uso");
+        check(!MiniPolicy.notifAlTerminarPrimerUso(true, null), "TV: nunca");
+        check(!MiniPolicy.notifAlTerminarPrimerUso(false, false), "ya la desactivó: no se fuerza");
+        check(!MiniPolicy.notifAlTerminarPrimerUso(false, true), "ya activada: nada que hacer");
+        eq("no-hace-falta", MiniPolicy.permisoNotif(32, false), "Android 12: sin permiso");
+        eq("denegado", MiniPolicy.permisoNotif(33, false), "Android 13 sin permiso");
+        eq("concedido", MiniPolicy.permisoNotif(34, true), "Android 14 con permiso");
+    }
+
+    /** Actualización desde 2.3.1 (u otra anterior): no se pisa lo configurado ni cambia el comportamiento. */
+    static void actualizacionDesde231() {
+        // teléfono ya configurado que nunca activó la notificación
+        check(MiniPolicy.autoMiniInicial(false, true), "teléfono existente: conserva la miniatura automática que tenía");
+        eq(Boolean.FALSE, MiniPolicy.notifMigrada(null, true), "teléfono existente sin notificación: queda desactivada explícitamente");
+        check(!MiniPolicy.notifAlTerminarPrimerUso(false, MiniPolicy.notifMigrada(null, true)), "y un primer uso posterior (Olvidar cuenta) no la enciende");
+        // teléfono existente con la notificación activada
+        eq(null, MiniPolicy.notifMigrada(true, true), "notificación activada: no se toca");
+        eq(null, MiniPolicy.notifMigrada(false, true), "notificación desactivada a mano: no se toca");
+        // instalación nueva
+        check(!MiniPolicy.autoMiniInicial(false, false), "teléfono nuevo: miniatura automática desactivada");
+        eq(null, MiniPolicy.notifMigrada(null, false), "teléfono nuevo: la notificación se decide al terminar el primer uso");
+        check(MiniPolicy.autoMiniInicial(true, false) && MiniPolicy.autoMiniInicial(true, true), "TV: siempre activada");
     }
 }

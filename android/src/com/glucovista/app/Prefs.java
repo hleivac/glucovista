@@ -26,4 +26,10 @@ public final class Prefs implements KeyValue {
     }
 
     public void putBool(String key, boolean v) { sp.edit().putBoolean(key, v).apply(); }
+
+    /** null si la clave no está guardada (para distinguir «nunca configurado» de «desactivado»). */
+    public Boolean getBoolOrNull(String key) {
+        if (!sp.contains(key)) return null;
+        try { return sp.getBoolean(key, false); } catch (ClassCastException e) { return null; }
+    }
 }

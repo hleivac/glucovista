@@ -145,8 +145,8 @@
       <button class="item" type="button" data-accion="ajustes"><svg class="item-ico"><use xlink:href="#i-ajustes"/></svg><span class="item-txt"><span class="item-tit">Ajustes</span><span class="supporting">Fuente, rangos, pantalla</span></span></button>
       <button class="item" type="button" data-accion="apariencia"><svg class="item-ico"><use xlink:href="#i-paleta"/></svg><span class="item-txt"><span class="item-tit">Apariencia</span><span class="supporting" id="apSub">Estilo, modo, colores y tamaño</span></span></button>
       <button class="item" type="button" data-accion="alertas"><svg class="item-ico"><use xlink:href="#i-campana"/></svg><span class="item-txt"><span class="item-tit">Alertas</span><span class="supporting" id="alSub">Sonidos para baja, alta y sin datos</span></span></button>
-      <button class="item" type="button" data-accion="mini" id="itemMini"><svg class="item-ico"><use xlink:href="#i-mini"/></svg><span class="item-txt"><span class="item-tit">Modo miniatura</span><span class="supporting" id="miniSub"></span></span></button>
-      <button class="item" type="button" data-accion="notif" id="itemNotif" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-notif"/></svg><span class="item-txt"><span class="item-tit">Glucosa en la barra</span><span class="supporting" id="notifSub"></span></span><span class="sw" id="swNotif"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+      <button class="item" type="button" data-accion="mini" id="itemMini"><svg class="item-ico"><use xlink:href="#i-mini"/></svg><span class="item-txt"><span class="item-tit">Modo miniatura ahora</span><span class="supporting" id="miniSub"></span></span></button>
+      <button class="item" type="button" data-accion="notif" id="itemNotif" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-notif"/></svg><span class="item-txt"><span class="item-tit">Notificación con la glucosa</span><span class="supporting" id="notifSub"></span></span><span class="sw" id="swNotif"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item" type="button" data-accion="escenario" id="itemEscenario"><svg class="item-ico"><use xlink:href="#i-demo"/></svg><span class="item-txt"><span class="item-tit">Escenario DEMO</span><span class="supporting" id="escSub"></span></span></button>
       <button class="item" type="button" data-accion="actualizar"><svg class="item-ico"><use xlink:href="#i-actualizar"/></svg><span class="item-txt"><span class="item-tit">Actualizar ahora</span><span class="supporting" id="actSub">Pedir una lectura nueva</span></span></button>
       <button class="item" type="button" data-accion="acerca"><svg class="item-ico"><use xlink:href="#i-info"/></svg><span class="item-txt"><span class="item-tit">Acerca de</span><span class="supporting">Versión y aviso legal</span></span></button>
@@ -187,6 +187,7 @@
       <button class="item" type="button" id="ajApariencia"><svg class="item-ico"><use xlink:href="#i-paleta"/></svg><span class="item-txt"><span class="item-tit">Apariencia</span><span class="supporting">Estilo, modo claro/oscuro, colores, tamaño y unidades</span></span></button>
       <button class="item" type="button" id="ajAlertas"><svg class="item-ico"><use xlink:href="#i-campana"/></svg><span class="item-txt"><span class="item-tit">Alertas</span><span class="supporting">Tipos, sonidos, repetición y horario de silencio</span></span></button>
       <button class="item item-sw" type="button" id="ajBurn" role="switch" aria-checked="true"><svg class="item-ico"><use xlink:href="#i-pantalla"/></svg><span class="item-txt"><span class="item-tit">Protección contra pantalla quemada</span><span class="supporting">Mueve el contenido unos píxeles cada pocos minutos</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+      <button class="item item-sw" type="button" id="ajAutoMini" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-mini"/></svg><span class="item-txt"><span class="item-tit">Miniatura automática al salir</span><span class="supporting" id="ajAutoMiniSub"></span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
       <button class="item item-sw" type="button" id="ajBoot" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Abrir GlucoVista al encender el equipo</span><span class="supporting" id="ajBootSub"></span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
     </div>
     <div class="seccion">
@@ -356,7 +357,7 @@
     </div>
     <div class="seccion" id="alPantallaSec">
       <div class="seccion-tit">Teléfono con la pantalla apagada</div>
-      <button class="item item-sw" type="button" id="alPantalla" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Alertas con la pantalla apagada</span><span class="supporting">Consulta cada unos 5 minutos aunque la pantalla esté apagada. Gasta más batería, y Android puede retrasar las consultas cuando el teléfono está en reposo. Necesita la «Glucosa en la barra» activada.</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
+      <button class="item item-sw" type="button" id="alPantalla" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-encender"/></svg><span class="item-txt"><span class="item-tit">Alertas con la pantalla apagada</span><span class="supporting">Consulta cada unos 5 minutos aunque la pantalla esté apagada. Gasta más batería, y Android puede retrasar las consultas cuando el teléfono está en reposo. Necesita la «Notificación con la glucosa» activada.</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
     </div>
     <div class="resultado" id="alResultado" hidden></div>
     <div class="acciones">
@@ -401,6 +402,17 @@
       <p class="tenue">© 2026 hleivac. GlucoVista es software libre: puedes redistribuirlo y modificarlo bajo los términos de la Licencia Pública General de GNU, versión 3 o (a tu elección) cualquier versión posterior. Se distribuye con la esperanza de que sea útil, pero <strong>SIN NINGUNA GARANTÍA</strong>, ni siquiera la de comerciabilidad o idoneidad para un fin determinado. El texto completo va incluido en la app (LICENSE.txt) y está en gnu.org/licenses/gpl-3.0.html. Incluye certificados raíz públicos de Mozilla (MPL-2.0).</p>
     </div>
     <div class="acciones"><button class="btn btn-text" type="button" data-cerrar>Cerrar</button></div>
+  </section>
+
+  <section class="dialogo" id="dlgNotif" role="dialog" aria-labelledby="tNotif" hidden>
+    <i class="asa"></i>
+    <h1 class="headline" id="tNotif">Notificación con la glucosa</h1>
+    <p>GlucoVista puede mostrar el valor, la flecha y la antigüedad en una <b>notificación fija y silenciosa</b>, visible en la barra y en la pantalla de bloqueo, sin abrir la app.</p>
+    <p class="tenue">A continuación Android te pedirá permiso para mostrar notificaciones. Si no lo das, no se vuelve a preguntar; podrás activarla después en el menú → «Notificación con la glucosa».</p>
+    <div class="acciones">
+      <button class="btn btn-text" type="button" id="btnNotifNo">Ahora no</button>
+      <button class="btn btn-filled" id="btnNotifSi" type="button">Continuar</button>
+    </div>
   </section>
 
   <section class="dialogo" id="dlgPermiso" role="dialog" aria-labelledby="tPerm" hidden>
