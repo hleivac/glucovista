@@ -12,7 +12,7 @@
     patientName: '', urgLow: 55, low: 70, high: 180, urgHigh: 250, staleMin: 5, nightMode: 'off',
     nightFrom: '22:00', nightTo: '07:00', nightLevel: 60, demoScenario: 'rango', timezone: '', burnIn: true, openOnBoot: false,
     appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
-    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl', floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-der',
+    customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl', floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-izq', floatDx: -1, floatDy: -1, floatPosSet: false,
     alerts: { ub: { on: true, sound: 'insistente', repeat: 5 }, b: { on: false, sound: 'suave', repeat: 30 }, a: { on: false, sound: 'suave', repeat: 30 },
       ua: { on: false, sound: 'insistente', repeat: 30 }, sindatos: { on: false, sound: 'campana', repeat: 30 }, caida: { on: false, sound: 'caida', repeat: 30 } },
     alertNoDataMin: 20, alertVolume: 80, alertQuiet: false, alertQuietFrom: '23:00', alertQuietTo: '07:00', alertScreenOff: false, hasSystemSound: false, secretLost: false }, M.config || {});
@@ -134,6 +134,13 @@
     cancelUpdate: function () { window.__mockLlamadas.push('cancelUpdate'); setTimeout(function () { GV.nativeEvent('upd-error', 'Descarga cancelada.'); }, 30); },
     installUpdate: function () { window.__mockLlamadas.push('installUpdate'); setTimeout(function () { GV.nativeEvent('upd-instalacion', 'iniciada', null); }, 30); },
     openInstallSettings: function () { window.__mockLlamadas.push('openInstallSettings'); return !plat.isTv; },
+    previewFloating: function (j) {
+      window.__mockLlamadas.push('previewFloating');
+      if (!plat.overlayPermission) return false;
+      window.__ultimaPrueba = JSON.parse(j);
+      return true;
+    },
+    stopFloatingPreview: function () { window.__mockLlamadas.push('stopFloatingPreview'); },
     openNotificationSettings: function () { window.__mockLlamadas.push('openNotificationSettings'); },
     exitApp: function () { window.__mockLlamadas.push('exitApp'); },
     uiGet: function (k) { return ui[k] == null ? null : ui[k]; },

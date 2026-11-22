@@ -42,7 +42,10 @@ public final class Settings {
     public boolean highContrast = false;
     public String numberSize = "auto", units = "mgdl";
     /** Ventana flotante: tamaño, opacidad del fondo (40–100 %) y esquina. */
-    public String floatSize = "mediano", floatPos = "ar-der";
+    public String floatSize = "mediano", floatPos = VentanaFlotante.POSICION_DEF;
+    /** El usuario eligió la posición (desde la 2.4.0); desplazamientos en milésimas, -1 = zona segura automática. */
+    public boolean floatPosSet;
+    public int floatDx = VentanaFlotante.DESPL_AUTO, floatDy = VentanaFlotante.DESPL_AUTO;
     public int floatOpacity = VentanaFlotante.OPACIDAD_DEF;
     // Alertas (índices: AlertEngine.UB, B, A, UA, SIN, CAIDA)
     public static final List<String> SOUNDS = Arrays.asList("insistente", "suave", "campana", "caida", "aviso", "sistema");
@@ -87,7 +90,10 @@ public final class Settings {
         s.highContrast = "1".equals(kv.get("highContrast", "0"));
         s.numberSize = oneOf(kv.get("numberSize", null), SIZES, "auto");
         s.floatSize = oneOf(kv.get("floatSize", null), FLOAT_SIZES, "mediano");
-        s.floatPos = oneOf(kv.get("floatPos", null), FLOAT_POS, "ar-der");
+        s.floatPosSet = "true".equals(kv.get("floatPosSet", null));
+        s.floatPos = VentanaFlotante.posicionCargada(kv.get("floatPos", null), s.floatPosSet);
+        s.floatDx = VentanaFlotante.desplazamiento(intOf(kv.get("floatDx", null), VentanaFlotante.DESPL_AUTO));
+        s.floatDy = VentanaFlotante.desplazamiento(intOf(kv.get("floatDy", null), VentanaFlotante.DESPL_AUTO));
         s.floatOpacity = VentanaFlotante.opacidad(intOf(kv.get("floatOpacity", null), VentanaFlotante.OPACIDAD_DEF));
         s.units = oneOf(kv.get("units", null), UNITS, "mgdl");
         for (int i = 0; i < 6; i++) {
@@ -137,6 +143,9 @@ public final class Settings {
         kv.put("numberSize", numberSize);
         kv.put("floatSize", floatSize);
         kv.put("floatPos", floatPos);
+        kv.put("floatPosSet", String.valueOf(floatPosSet));
+        kv.put("floatDx", String.valueOf(floatDx));
+        kv.put("floatDy", String.valueOf(floatDy));
         kv.put("floatOpacity", String.valueOf(floatOpacity));
         kv.put("units", units);
         for (int i = 0; i < 6; i++) {
@@ -166,6 +175,7 @@ public final class Settings {
         s.palette = palette; s.customColors = customColors; s.highContrast = highContrast;
         s.numberSize = numberSize; s.units = units;
         s.floatSize = floatSize; s.floatPos = floatPos; s.floatOpacity = floatOpacity;
+        s.floatPosSet = floatPosSet; s.floatDx = floatDx; s.floatDy = floatDy;
         System.arraycopy(alertOn, 0, s.alertOn, 0, 6);
         System.arraycopy(alertSound, 0, s.alertSound, 0, 6);
         System.arraycopy(alertRepeat, 0, s.alertRepeat, 0, 6);
@@ -211,6 +221,9 @@ public final class Settings {
         m.put("numberSize", numberSize);
         m.put("floatSize", floatSize);
         m.put("floatPos", floatPos);
+        m.put("floatPosSet", floatPosSet);
+        m.put("floatDx", floatDx);
+        m.put("floatDy", floatDy);
         m.put("floatOpacity", floatOpacity);
         m.put("units", units);
         Map<String, Object> al = Json.map();
@@ -308,6 +321,9 @@ public final class Settings {
         if (in.containsKey("numberSize")) s.numberSize = oneOf(Json.str(in, "numberSize"), SIZES, s.numberSize);
         if (in.containsKey("floatSize")) s.floatSize = oneOf(Json.str(in, "floatSize"), FLOAT_SIZES, s.floatSize);
         if (in.containsKey("floatPos")) s.floatPos = oneOf(Json.str(in, "floatPos"), FLOAT_POS, s.floatPos);
+        if (Json.bool(in, "floatPosSet")) s.floatPosSet = true;          // elegida explícitamente en Apariencia
+        s.floatDx = clampIn(in, "floatDx", s.floatDx, VentanaFlotante.DESPL_AUTO, VentanaFlotante.DESPL_MAX);
+        s.floatDy = clampIn(in, "floatDy", s.floatDy, VentanaFlotante.DESPL_AUTO, VentanaFlotante.DESPL_MAX);
         s.floatOpacity = clampIn(in, "floatOpacity", s.floatOpacity, VentanaFlotante.OPACIDAD_MIN, VentanaFlotante.OPACIDAD_MAX);
         if (in.containsKey("units")) s.units = oneOf(Json.str(in, "units"), UNITS, s.units);
         Map<String, Object> al = Json.obj(in, "alerts");

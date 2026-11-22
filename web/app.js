@@ -59,10 +59,10 @@
   var REPETIR = [[5, 'Cada 5 min'], [10, 'Cada 10 min'], [15, 'Cada 15 min'], [30, 'Cada 30 min'], [45, 'Cada 45 min'], [60, 'Cada 60 min'], [120, 'Cada 2 h']];
   var PLAZOS = [[10, 'Tras 10 min'], [15, 'Tras 15 min'], [20, 'Tras 20 min'], [30, 'Tras 30 min'], [45, 'Tras 45 min'], [60, 'Tras 60 min']];
   var CAMPOS_AP = ['appearanceMode', 'lightFrom', 'lightTo', 'style', 'palette', 'customColors', 'highContrast', 'numberSize', 'units',
-    'floatSize', 'floatOpacity', 'floatPos'];
+    'floatSize', 'floatOpacity', 'floatPos', 'floatDx', 'floatDy'];
   var AP_DEFECTO = { appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
     customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl',
-    floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-der' };
+    floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-izq', floatDx: -1, floatDy: -1 };
   var NOMBRES_CORTOS = { ub: 'Urgente baja', b: 'Baja', ok: 'En rango', a: 'Alta', ua: 'Urgente alta' };
   var MUESTRA_PREVIA = { ub: [48, -2], b: [63, -1], ok: [112, 0], a: [214, 1], ua: [292, 2], viejo: [131, 0] };
 
@@ -1243,29 +1243,105 @@
     clase(document.querySelector('.vista-previa'), 'previa-viejo', viejo);
     marcarSegmento($('segVfTam'), 'data-vft', p.floatSize);
     marcarSegmento($('segVfPos'), 'data-vfp', p.floatPos);
+    $('btnVfProbar').hidden = E.plat.platform !== 'android';
     ponerDeslizador('apVfOpac', GVL.opacidadVentana(p.floatOpacity));
     aplicarClasesCuerpo();
     render();
     pintarVentanaPrevia();
   }
 
-  /** Vista previa de la ventana flotante a tamaño real (1 dp = 1 px CSS), en la esquina elegida. */
+  /** Pantalla del equipo en dp (para la vista previa a escala). */
+  function pantallaDp() {
+    var p = E.plat, d = p.density || 1;
+    if (p.screenW && p.screenH) return { w: p.screenW / d, h: p.screenH / d, d: d };
+    return p.isTv === false ? { w: 412, h: 915, d: 1 } : { w: 960, h: 540, d: 1 };
+  }
+
+  function textoDespl(v, auto) {
+    return (v / 10).toFixed(1).replace('.', ',') + ' %' + (auto ? ' · zona segura' : '');
+  }
+
+  /** Deslizadores de distancia al borde (milésimas; -1 = automático: zona segura). */
+  function ponerDesplazamientos() {
+    var p = E.apPrev, au = GVL.desplAuto(E.plat.isTv !== false, p.floatPos), cen = /cen$/.test(p.floatPos);
+    var dx = p.floatDx == null || p.floatDx < 0 ? au.x : p.floatDx, dy = p.floatDy == null || p.floatDy < 0 ? au.y : p.floatDy;
+    ponerDeslizador('apVfDx', dx);
+    ponerDeslizador('apVfDy', dy);
+    texto('vVfDx', cen ? 'centrada' : textoDespl(dx, !(p.floatDx >= 0)));
+    texto('vVfDy', textoDespl(dy, !(p.floatDy >= 0)));
+    $('apVfDx').disabled = cen;
+    texto('tVfDx', 'Distancia al borde ' + (/izq$/.test(p.floatPos) ? 'izquierdo' : (cen ? 'lateral' : 'derecho')));
+    texto('tVfDy', 'Distancia al borde ' + (p.floatPos.indexOf('ab') === 0 ? 'inferior' : 'superior'));
+    $('btnVfAuto').disabled = !(p.floatDx >= 0 || p.floatDy >= 0);
+  }
+
+  /**
+   * Vista previa de la ventana flotante: la pantalla de este equipo a escala, con la ventana en su
+   * posición exacta (misma lógica que VentanaFlotante.colocar: nunca sale de la pantalla).
+   */
   var EST_PREVIA = { ub: 0, b: 1, ok: 2, a: 3, ua: 4, viejo: 5 };
   function pintarVentanaPrevia() {
     var cv = $('vfCanvas'), caja = $('vfPrevia'), p = E.apPrev;
-    if (!cv || !p || !caja.offsetWidth) return;
+    if (!cv || !p || !caja.parentNode.offsetWidth) return;
+    var pd = pantallaDp(), disp = caja.parentNode.clientWidth;
+    var anchoCaja = Math.min(disp, Math.round(pd.w >= pd.h ? disp : 220 * pd.w / pd.h));
+    var esc = anchoCaja / pd.w, altoCaja = Math.round(pd.h * esc);
+    if (altoCaja > 420) { esc = 420 / pd.h; altoCaja = 420; anchoCaja = Math.round(pd.w * esc); }
+    caja.style.width = anchoCaja + 'px';
+    caja.style.height = altoCaja + 'px';
     var est = E.estadoPrev && EST_PREVIA[E.estadoPrev] != null ? E.estadoPrev : 'ok', mp = MUESTRA_PREVIA[est];
     var dpr = window.devicePixelRatio || 1, idx = EST_PREVIA[est];
-    var r = GVL.dibujarVentana(cv, { estado: idx, mg: mp[0], trend: mp[1], edad: idx === 5 ? 25 : 2, ap: p, oscuro: esOscuroAhora(), alerta: false, dp: dpr });
-    cv.style.width = (r.w / dpr) + 'px';
-    cv.style.height = (r.h / dpr) + 'px';
-    var m = GVL.margenesVentana(caja.clientWidth, caja.clientHeight, 1, true, p.floatPos);
-    var izq = p.floatPos === 'ar-izq' || p.floatPos === 'ab-izq', abajo = p.floatPos === 'ab-izq' || p.floatPos === 'ab-der';
-    cv.style.left = izq ? m.x + 'px' : 'auto';
-    cv.style.right = izq ? 'auto' : m.x + 'px';
-    cv.style.top = abajo ? 'auto' : m.y + 'px';
-    cv.style.bottom = abajo ? m.y + 'px' : 'auto';
+    var r = GVL.dibujarVentana(cv, { estado: idx, mg: mp[0], trend: mp[1], edad: idx === 5 ? 25 : 2, ap: p, oscuro: esOscuroAhora(), alerta: false, dp: dpr * esc });
+    var w = r.w / dpr, h = r.h / dpr;
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+    // posición calculada en px reales de la pantalla y llevada a la escala de la caja
+    var c = GVL.colocarVentana(Math.round(pd.w * pd.d), Math.round(pd.h * pd.d), Math.round(w / esc * pd.d), Math.round(h / esc * pd.d),
+      pd.d, E.plat.isTv !== false, p.floatPos, p.floatDx, p.floatDy);
+    cv.style.left = Math.round(c.l / pd.d * esc) + 'px';
+    cv.style.top = Math.round(c.t / pd.d * esc) + 'px';
+    cv.style.right = 'auto';
+    cv.style.bottom = 'auto';
     $('vfOpacAyuda').hidden = !!p.highContrast || GVL.opacidadVentana(p.floatOpacity) >= 70;
+    ponerDesplazamientos();
+  }
+
+  // «Probar en pantalla»: la ventana real unos 10 s; en TV las flechas la mueven y OK guarda.
+  function probarVentana() {
+    var ok = datos.probarVentana(E.apPrev);
+    if (!ok) { cerrarTodo(); abrir('dlgPermiso', $('btnAbrirPermiso')); return; }
+    E.pruebaVf = true;
+    $('vfProbando').hidden = false;
+    texto('vfProbando', E.plat.isTv !== false ? 'Probando en pantalla: las flechas mueven la ventana · OK guarda la posición · Atrás termina.'
+      : 'Probando en pantalla durante 10 segundos.');
+  }
+
+  function finPruebaVentana() {
+    E.pruebaVf = false;
+    $('vfProbando').hidden = true;
+  }
+
+  /** Flechas durante la prueba: mueven 1 % desde el borde del ancla (recortado a 0–25 %). */
+  function moverPrueba(dir) {
+    var p = E.apPrev, au = GVL.desplAuto(E.plat.isTv !== false, p.floatPos);
+    var dx = p.floatDx >= 0 ? p.floatDx : au.x, dy = p.floatDy >= 0 ? p.floatDy : au.y;
+    var izq = /izq$/.test(p.floatPos), cen = /cen$/.test(p.floatPos), abajo = p.floatPos.indexOf('ab') === 0, paso = 10;
+    if (!cen && (dir === 'izq' || dir === 'der')) dx += ((dir === 'der') === izq ? paso : -paso);
+    if (dir === 'arr' || dir === 'aba') dy += ((dir === 'aba') !== abajo ? paso : -paso);
+    p.floatDx = cen ? p.floatDx : Math.max(0, Math.min(250, dx));
+    p.floatDy = Math.max(0, Math.min(250, dy));
+    p.floatPosSet = true;
+    pintarVentanaPrevia();
+    datos.probarVentana(p);
+  }
+
+  function guardarPrueba() {
+    var p = E.apPrev;
+    var res = datos.guardarConfig({ floatPos: p.floatPos, floatDx: p.floatDx, floatDy: p.floatDy, floatSize: p.floatSize, floatOpacity: p.floatOpacity, floatPosSet: true });
+    if (res && res.ok) E.config = res.config;
+    datos.terminarPruebaVentana();
+    finPruebaVentana();
+    toast('Posición de la ventana flotante guardada');
   }
 
   /** Los 5 colores propios ya validados y normalizados uno por uno (nunca texto arbitrario). */
@@ -1333,6 +1409,8 @@
     var cambios = {}, p = E.apPrev;
     for (var i = 0; i < CAMPOS_AP.length; i++) cambios[CAMPOS_AP[i]] = p[CAMPOS_AP[i]];
     if (p.palette !== 'personalizada') delete cambios.customColors;
+    if (p.floatPosSet) cambios.floatPosSet = true;
+    if (E.pruebaVf) { datos.terminarPruebaVentana(); finPruebaVentana(); }
     if (E.apExtra) { cambios.nightMode = E.apExtra.nightMode; cambios.nightLevel = E.apExtra.nightLevel; }
     var res = datos.guardarConfig(cambios);
     if (!res || !res.ok) { mostrarResultado($('apResultado'), 'error', esc((res && res.error) || 'No se pudo guardar.')); return; }
@@ -1391,6 +1469,7 @@
     },
     nativeEvent: function (n) {
       if (String(n).indexOf('upd-') === 0) { eventoAct(n, arguments[1], arguments[2], arguments[3]); return; }
+      if (n === 'prueba-fin') { finPruebaVentana(); return; }
       if (n === 'sonido-sistema') {
         var nombre = arguments.length > 1 ? arguments[1] : null;
         if (nombre) { E.config.hasSystemSound = true; texto('alSistemaSub', 'Elegido: ' + nombre); toast('Sonido del sistema: ' + nombre); }
@@ -1519,7 +1598,18 @@
     segmento('segUnid', 'data-unid', function (v) { E.apPrev.units = v; refrescarApariencia(true); });
     segmento('segPrev', 'data-prev', function (v) { E.estadoPrev = v; refrescarApariencia(true); });
     segmento('segVfTam', 'data-vft', function (v) { E.apPrev.floatSize = v; refrescarApariencia(true); });
-    segmento('segVfPos', 'data-vfp', function (v) { E.apPrev.floatPos = v; refrescarApariencia(true); });
+    segmento('segVfPos', 'data-vfp', function (v) {
+      var p = E.apPrev;
+      if (p.floatPos.indexOf('ab') !== v.indexOf('ab') && p.floatDy < 0) p.floatDy = -1;   // la zona segura cambia arriba/abajo
+      p.floatPos = v;
+      p.floatPosSet = true;
+      refrescarApariencia(true);
+      if (E.pruebaVf) datos.probarVentana(p);
+    });
+    on($('apVfDx'), 'input', function () { if (!E.apPrev) return; E.apPrev.floatDx = parseInt(this.value, 10); E.apPrev.floatPosSet = true; pintarVentanaPrevia(); if (E.pruebaVf) datos.probarVentana(E.apPrev); });
+    on($('apVfDy'), 'input', function () { if (!E.apPrev) return; E.apPrev.floatDy = parseInt(this.value, 10); E.apPrev.floatPosSet = true; pintarVentanaPrevia(); if (E.pruebaVf) datos.probarVentana(E.apPrev); });
+    on($('btnVfAuto'), 'click', function () { E.apPrev.floatDx = -1; E.apPrev.floatDy = -1; pintarVentanaPrevia(); if (E.pruebaVf) datos.probarVentana(E.apPrev); });
+    on($('btnVfProbar'), 'click', probarVentana);
     on($('apVfOpac'), 'input', function () {
       if (!E.apPrev) return;
       E.apPrev.floatOpacity = GVL.opacidadVentana(this.value);
@@ -1578,6 +1668,11 @@
     // select, range y texto usan izquierda/derecha para cambiar su valor o mover el cursor: no bloquear.
     var usaHorizontal = enTexto || tag === 'SELECT' || tipo === 'range';
     var dir = DIRS[kc];
+    if (E.pruebaVf && arriba() === 'dlgApariencia') {          // prueba en pantalla: mover / guardar / terminar
+      if (dir) { e.preventDefault(); moverPrueba(dir); return; }
+      if (kc === 13 || kc === 23) { e.preventDefault(); guardarPrueba(); return; }
+      if (kc === 27 || kc === 4 || kc === 8) { e.preventDefault(); datos.terminarPruebaVentana(); finPruebaVentana(); return; }
+    }
     if (dir) {
       if (usaHorizontal && (dir === 'izq' || dir === 'der')) return;
       e.preventDefault();

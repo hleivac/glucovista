@@ -305,7 +305,7 @@
     </div>
     <div class="seccion" id="apVentana">
       <div class="seccion-tit">Ventana flotante</div>
-      <p class="ayuda tenue">La tarjeta pequeña que queda sobre otras apps en los equipos sin Picture-in-Picture. Vista previa a tamaño real sobre un fondo de ejemplo.</p>
+      <p class="ayuda tenue">La tarjeta pequeña que queda sobre otras apps en los equipos sin Picture-in-Picture. La vista previa muestra la pantalla de este equipo a escala, con la posición exacta.</p>
       <div class="vf-previa" id="vfPrevia" aria-hidden="true"><canvas id="vfCanvas" width="10" height="10"></canvas></div>
       <div class="segmentado" id="segVfTam">
         <button type="button" class="seg" data-vft="pequeno"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Pequeño</button>
@@ -314,10 +314,20 @@
       </div>
       <div class="desl"><div class="desl-cab"><span>Opacidad del fondo</span><span class="desl-valor" id="vVfOpac"></span></div><input type="range" class="deslizador" id="apVfOpac" min="40" max="100" step="2" data-sufijo=" %"></div>
       <p class="ayuda tenue" id="vfOpacAyuda" hidden>Con menos de 70 % el texto se apoya en su sombra para leerse sobre imágenes claras.</p>
-      <div class="segmentado seg-chico" id="segVfPos">
-        <button type="button" class="seg" data-vfp="ar-izq">Arriba izq.</button><button type="button" class="seg" data-vfp="ar-der">Arriba der.</button>
-        <button type="button" class="seg" data-vfp="ab-izq">Abajo izq.</button><button type="button" class="seg" data-vfp="ab-der">Abajo der.</button>
+      <div class="campo-et vf-pos-tit">Posición</div>
+      <div class="vf-pos" id="segVfPos" role="radiogroup" aria-label="Posición de la ventana flotante">
+        <button type="button" class="seg vf-celda" data-vfp="ar-izq" aria-label="Arriba a la izquierda"><i class="vf-mini p-ar-izq"></i><span>Arriba izquierda</span></button><button type="button" class="seg vf-celda" data-vfp="ar-cen" aria-label="Arriba al centro"><i class="vf-mini p-ar-cen"></i><span>Arriba centro</span></button><button type="button" class="seg vf-celda" data-vfp="ar-der" aria-label="Arriba a la derecha"><i class="vf-mini p-ar-der"></i><span>Arriba derecha</span></button>
+        <button type="button" class="seg vf-celda" data-vfp="ab-izq" aria-label="Abajo a la izquierda"><i class="vf-mini p-ab-izq"></i><span>Abajo izquierda</span></button><button type="button" class="seg vf-celda" data-vfp="ab-cen" aria-label="Abajo al centro"><i class="vf-mini p-ab-cen"></i><span>Abajo centro</span></button><button type="button" class="seg vf-celda" data-vfp="ab-der" aria-label="Abajo a la derecha"><i class="vf-mini p-ab-der"></i><span>Abajo derecha</span></button>
       </div>
+      <div class="desl"><div class="desl-cab"><span id="tVfDx">Distancia al borde lateral</span><span class="desl-valor" id="vVfDx"></span></div><input type="range" class="deslizador" id="apVfDx" min="0" max="250" step="5"></div>
+      <div class="desl"><div class="desl-cab"><span id="tVfDy">Distancia al borde superior</span><span class="desl-valor" id="vVfDy"></span></div><input type="range" class="deslizador" id="apVfDy" min="0" max="250" step="5"></div>
+      <p class="ayuda tenue" id="vfDesplAyuda">Por defecto respeta la zona segura del TV; puedes bajarla hasta 0 para pegar la ventana al borde. Nunca sale de la pantalla.</p>
+      <div class="acciones acciones-izq">
+        <button class="btn btn-outlined" id="btnVfAuto" type="button">Volver a la zona segura</button>
+        <button class="btn btn-tonal" id="btnVfProbar" type="button">Probar en pantalla</button>
+      </div>
+      <p class="ayuda vf-probando" id="vfProbando" role="status" hidden></p>
+      <p class="ayuda tenue">En <b>Picture-in-Picture</b> la posición la decide Android (en teléfonos se puede arrastrar con el dedo); estos ajustes son para la ventana flotante.</p>
     </div>
     <div class="seccion">
       <div class="seccion-tit">Compartir el tema</div>

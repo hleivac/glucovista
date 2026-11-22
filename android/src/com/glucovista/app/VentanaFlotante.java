@@ -14,7 +14,11 @@ public final class VentanaFlotante {
 
     public static final String[] TAMANOS = {"pequeno", "mediano", "grande"};
     static final float[] ESCALA = {0.8f, 1.0f, 1.3f};
-    public static final String[] POSICIONES = {"ar-der", "ar-izq", "ab-der", "ab-izq"};
+    /** Seis anclas: arriba/abajo × izquierda/centro/derecha. Por defecto arriba a la izquierda (2.4.0). */
+    public static final String[] POSICIONES = {"ar-izq", "ar-cen", "ar-der", "ab-izq", "ab-cen", "ab-der"};
+    public static final String POSICION_DEF = "ar-izq";
+    /** Desplazamiento desde el borde, en milésimas del ancho/alto de la pantalla (0–25 %); -1 = automático (zona segura). */
+    public static final int DESPL_AUTO = -1, DESPL_MAX = 250;
     public static final int OPACIDAD_MIN = 40, OPACIDAD_MAX = 100, OPACIDAD_DEF = 72;
 
     // Métricas en dp para el tamaño mediano (se multiplican por la escala del tamaño).
@@ -124,6 +128,53 @@ public final class VentanaFlotante {
     }
 
     public static boolean izquierda(String posicion) { return posicion != null && posicion.endsWith("izq"); }
+
+    public static boolean centro(String posicion) { return posicion != null && posicion.endsWith("cen"); }
+
+    /**
+     * Posición guardada -> posición a usar. Desde la 2.4.0 el valor por defecto es arriba a la izquierda:
+     * si nunca se eligió (ausente, o el antiguo por defecto «ar-der» sin la marca de elegido), pasa a «ar-izq».
+     */
+    public static String posicionCargada(String guardada, boolean elegida) {
+        boolean valida = false;
+        for (String p : POSICIONES) if (p.equals(guardada)) valida = true;
+        if (!valida) return POSICION_DEF;
+        if (!elegida && "ar-der".equals(guardada)) return POSICION_DEF;
+        return guardada;
+    }
+
+    public static int desplazamiento(int v) { return v < 0 ? DESPL_AUTO : Math.min(DESPL_MAX, v); }
+
+    /** Desplazamiento automático (zona segura) en milésimas, para mostrarlo en los deslizadores. */
+    public static int[] desplAuto(boolean tv, String posicion) {
+        if (tv) return new int[]{35, 40};
+        return new int[]{30, abajo(posicion) ? 60 : 40};
+    }
+
+    /**
+     * Colocación de la ventana: {horizontal (0 izquierda, 1 centro, 2 derecha), vertical (0 arriba, 1 abajo), x, y}
+     * con x/y en píxeles desde el borde del ancla (como gravity + x/y de WindowManager). La ventana queda
+     * siempre completa dentro de la pantalla: el desplazamiento se recorta al espacio disponible.
+     */
+    public static int[] colocar(int anchoPx, int altoPx, int wVentana, int hVentana, float density, boolean tv,
+                                String posicion, int dxMil, int dyMil) {
+        int[] auto = margenes(anchoPx, altoPx, density, tv, posicion);
+        int x = dxMil < 0 ? auto[0] : Math.round(anchoPx * Math.min(DESPL_MAX, dxMil) / 1000f);
+        int y = dyMil < 0 ? auto[1] : Math.round(altoPx * Math.min(DESPL_MAX, dyMil) / 1000f);
+        int h = izquierda(posicion) ? 0 : (centro(posicion) ? 1 : 2);
+        int v = abajo(posicion) ? 1 : 0;
+        if (h == 1) x = 0;                                        // centrada: sin desplazamiento horizontal
+        x = Math.max(0, Math.min(x, Math.max(0, anchoPx - wVentana)));
+        y = Math.max(0, Math.min(y, Math.max(0, altoPx - hVentana)));
+        return new int[]{h, v, x, y};
+    }
+
+    /** Rectángulo final {izquierda, arriba, derecha, abajo} en la pantalla (para pruebas y la vista previa). */
+    public static int[] rectangulo(int anchoPx, int altoPx, int w, int h, int[] c) {
+        int l = c[0] == 0 ? c[2] : (c[0] == 1 ? (anchoPx - w) / 2 : anchoPx - w - c[2]);
+        int t = c[1] == 0 ? c[3] : altoPx - h - c[3];
+        return new int[]{l, t, l + w, t + h};
+    }
 
     public static boolean abajo(String posicion) { return posicion != null && posicion.startsWith("ab"); }
 

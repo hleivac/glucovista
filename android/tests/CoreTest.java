@@ -78,7 +78,8 @@ public class CoreTest {
                 "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas",
                 "ventanaColoresWeb", "ventanaContraste", "ventanaPosicion", "ventanaAjustes",
                 "salidaMiniatura", "notifPorDefecto", "actualizacionDesde231",
-                "actVersiones", "actHosts", "actRelease", "actInfo", "actEstados", "actFrecuencia", "actVerificar"};
+                "actVersiones", "actHosts", "actRelease", "actInfo", "actEstados", "actFrecuencia", "actVerificar",
+                "ventanaColocacion", "ventanaMigracionPosicion"};
         for (String n : names) {
             int before = failed;
             try {
@@ -1288,7 +1289,7 @@ public class CoreTest {
         Settings s = new Settings();
         eq("mediano", s.floatSize, "tamaño por defecto");
         eq(72, s.floatOpacity, "opacidad por defecto");
-        eq("ar-der", s.floatPos, "posición por defecto");
+        eq("ar-izq", s.floatPos, "posición por defecto: arriba a la izquierda (2.4.0)");
         Settings m = s.merged(Json.obj(Json.parse("{\"floatSize\":\"grande\",\"floatOpacity\":15,\"floatPos\":\"ab-izq\"}")));
         eq("grande", m.floatSize, "tamaño grande");
         eq(40, m.floatOpacity, "opacidad mínima 40");
@@ -1296,7 +1297,7 @@ public class CoreTest {
         m = s.merged(Json.obj(Json.parse("{\"floatSize\":\"<b>\",\"floatOpacity\":250,\"floatPos\":\"centro\"}")));
         eq("mediano", m.floatSize, "tamaño inválido ignorado");
         eq(100, m.floatOpacity, "opacidad máxima 100");
-        eq("ar-der", m.floatPos, "posición inválida ignorada");
+        eq("ar-izq", m.floatPos, "posición inválida ignorada");
         KeyValue kv = new KeyValue.Memory();
         s.merged(Json.obj(Json.parse("{\"floatSize\":\"pequeno\",\"floatOpacity\":55,\"floatPos\":\"ab-der\"}"))).save(kv);
         Settings l = Settings.load(kv);
@@ -1491,5 +1492,65 @@ public class CoreTest {
         i.certSha256 = CERT;
         check(Actualizacion.verificar(SHA, i, 250000, P, 27, 26, null, CERT, 21, 30) != null, "sin certificado legible");
         check(Actualizacion.verificar(SHA, i, 250000, P, 27, 26, CERT, CERT, 26, 21).contains("Android"), "minSdk de la APK mayor que el equipo");
+    }
+
+    /** 6 anclas × desplazamientos × tamaños × pantallas: la ventana siempre queda completa dentro. */
+    static void ventanaColocacion() {
+        int[][] pantallas = {{1920, 1080}, {3840, 2160}, {1080, 2400}, {2400, 1080}, {1280, 720}};
+        float[] dens = {2f, 3f, 2.625f, 2.625f, 1f};
+        boolean[] tv = {true, true, false, false, true};
+        int[][] ventanas = {{136, 45}, {180, 56}, {234, 73}};   // dp: pequeño, mediano, grande
+        int[] despl = {-1, 0, 35, 120, 250};
+        int casos = 0;
+        for (int p = 0; p < pantallas.length; p++) for (String pos : VentanaFlotante.POSICIONES) for (int[] v : ventanas) for (int dx : despl) for (int dy : despl) {
+            int W = pantallas[p][0], H = pantallas[p][1], w = Math.round(v[0] * dens[p]), h = Math.round(v[1] * dens[p]);
+            int[] c = VentanaFlotante.colocar(W, H, w, h, dens[p], tv[p], pos, dx, dy);
+            int[] r = VentanaFlotante.rectangulo(W, H, w, h, c);
+            if (!(r[0] >= 0 && r[1] >= 0 && r[2] <= W && r[3] <= H)) {
+                check(false, "fuera de pantalla: " + W + "x" + H + " " + pos + " dx " + dx + " dy " + dy + " -> " + java.util.Arrays.toString(r));
+            }
+            casos++;
+        }
+        check(casos == 5 * 6 * 3 * 25, "casos de colocación: " + casos);
+        // valores concretos
+        int[] c = VentanaFlotante.colocar(1920, 1080, 360, 112, 2f, true, "ar-izq", -1, -1);
+        check(c[0] == 0 && c[1] == 0 && c[2] == 67 && c[3] == 43, "TV 1080p, arriba izquierda, zona segura (3,5 % / 4 %)");
+        c = VentanaFlotante.colocar(1920, 1080, 360, 112, 2f, true, "ab-cen", 100, 0);
+        int[] r = VentanaFlotante.rectangulo(1920, 1080, 360, 112, c);
+        check(c[0] == 1 && c[2] == 0 && r[0] == 780 && r[3] == 1080, "abajo al centro, pegada al borde (0 %): " + java.util.Arrays.toString(r));
+        c = VentanaFlotante.colocar(1920, 1080, 360, 112, 2f, true, "ar-der", 0, 0);
+        r = VentanaFlotante.rectangulo(1920, 1080, 360, 112, c);
+        check(r[2] == 1920 && r[1] == 0, "arriba derecha con 0 %: pegada a la esquina");
+        c = VentanaFlotante.colocar(1920, 1080, 360, 112, 2f, true, "ar-der", 250, 250);
+        check(c[2] == 480 && c[3] == 270, "25 % del ancho y del alto");
+        c = VentanaFlotante.colocar(400, 300, 360, 112, 1f, false, "ar-izq", 250, 250);
+        check(c[2] == 40 && c[3] == 75, "recorte: 25 % no saca la ventana de una pantalla chica");
+        c = VentanaFlotante.colocar(300, 300, 360, 112, 1f, false, "ar-der", 100, 0);
+        check(c[2] == 0, "ventana más ancha que la pantalla: queda en el borde");
+        c = VentanaFlotante.colocar(1080, 2400, 473, 147, 2.625f, false, "ab-der", -1, -1);
+        check(c[2] == 32 && c[3] == 144, "teléfono vertical abajo derecha: zona automática (3 % / 6 %)");
+        check(VentanaFlotante.centro("ar-cen") && !VentanaFlotante.centro("ar-izq"), "centro");
+        eq(35, VentanaFlotante.desplAuto(true, "ar-izq")[0], "desplazamiento automático TV");
+        eq(60, VentanaFlotante.desplAuto(false, "ab-izq")[1], "desplazamiento automático teléfono abajo");
+    }
+
+    /** Migración del valor por defecto: arriba derecha -> arriba izquierda, salvo elección explícita. */
+    static void ventanaMigracionPosicion() throws Exception {
+        eq("ar-izq", VentanaFlotante.posicionCargada(null, false), "sin valor: arriba izquierda");
+        eq("ar-izq", VentanaFlotante.posicionCargada("ar-der", false), "antiguo por defecto sin elegir: pasa a arriba izquierda");
+        eq("ar-der", VentanaFlotante.posicionCargada("ar-der", true), "arriba derecha elegida explícitamente: se respeta");
+        eq("ab-izq", VentanaFlotante.posicionCargada("ab-izq", false), "otra posición (2.3.x): se respeta");
+        eq("ar-izq", VentanaFlotante.posicionCargada("centro", false), "valor dañado: por defecto");
+        KeyValue kv = new KeyValue.Memory();
+        kv.put("floatPos", "ar-der");                 // instalación 2.3.x con el valor por defecto guardado
+        Settings s = Settings.load(kv);
+        eq("ar-izq", s.floatPos, "actualización desde 2.3.x: arriba izquierda");
+        check(!s.floatPosSet, "sin marca de elegido");
+        Settings m = s.merged(Json.obj(Json.parse("{\"floatPos\":\"ar-der\",\"floatPosSet\":true,\"floatDx\":0,\"floatDy\":120}")));
+        m.save(kv);
+        Settings l = Settings.load(kv);
+        check("ar-der".equals(l.floatPos) && l.floatPosSet && l.floatDx == 0 && l.floatDy == 120, "elegida en 2.4.0: se respeta al volver a cargar");
+        Settings x = s.merged(Json.obj(Json.parse("{\"floatDx\":999,\"floatDy\":-7}")));
+        check(x.floatDx == 250 && x.floatDy == -1, "desplazamientos acotados (0–25 % o automático)");
     }
 }

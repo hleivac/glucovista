@@ -155,6 +155,11 @@ public final class JsBridge {
         m.put("autoMini", Gluco.autoMini(app));
         m.put("updateMode", Actualizador.automatico(app) ? "auto" : "manual");
         m.put("canInstall", Actualizador.puedeInstalar(app));
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        ((android.view.WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
+        m.put("screenW", dm.widthPixels);
+        m.put("screenH", dm.heightPixels);
+        m.put("density", dm.density);
         m.put("canExit", true);
         m.put("inPip", act.inPip);
         m.put("systemDark", Gluco.sistemaOscuro(app));
@@ -295,6 +300,24 @@ public final class JsBridge {
         act.runOnUiThread(new Runnable() { @Override public void run() { act.openInstallSettings(); } });
         return ok[0];
     }
+
+    // ------------------------------------------------------------------ ventana flotante: probar en pantalla
+    /** Muestra la ventana flotante real ~10 s con los ajustes de la vista previa. false si falta el permiso. */
+    @JavascriptInterface
+    public boolean previewFloating(String ajustesJson) {
+        if (!Gluco.canOverlay(app)) return false;
+        Map<String, Object> m = Json.obj(Json.tryParse(ajustesJson));
+        if (m == null) return false;
+        Map<String, Object> solo = Json.map();               // solo los ajustes de la ventana flotante
+        for (String k : new String[]{"floatSize", "floatOpacity", "floatPos", "floatDx", "floatDy", "palette", "customColors", "highContrast", "units", "appearanceMode", "lightFrom", "lightTo"}) {
+            if (m.containsKey(k)) solo.put(k, m.get(k));
+        }
+        OverlayService.probar(app, Json.write(solo));
+        return true;
+    }
+
+    @JavascriptInterface
+    public void stopFloatingPreview() { OverlayService.stop(app); }
 
     @JavascriptInterface
     public void openNotificationSettings() {

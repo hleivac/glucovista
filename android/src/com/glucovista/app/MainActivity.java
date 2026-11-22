@@ -93,7 +93,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        OverlayService.stop(this);           // al volver a la app la ventana flotante desaparece
+        OverlayService.stop(this);           // al volver a la app la ventana flotante desaparece (y cualquier prueba)
         if (web != null) {
             web.onResume();
             web.resumeTimers();
@@ -140,6 +140,12 @@ public final class MainActivity extends Activity {
         java.lang.ref.WeakReference<MainActivity> w = actual;
         MainActivity a = w == null ? null : w.get();
         if (a != null) a.js("window.GV&&GV.nativeEvent('upd-instalacion'," + Json.write(estado) + "," + (mensaje == null ? "null" : Json.write(mensaje)) + ")");
+    }
+
+    static void avisarPruebaFin() {
+        java.lang.ref.WeakReference<MainActivity> w = actual;
+        MainActivity a = w == null ? null : w.get();
+        if (a != null) a.js("window.GV&&GV.nativeEvent('prueba-fin')");
     }
 
     /** «Instalar apps desconocidas» para GlucoVista (Android 8+). false si el equipo no tiene ese ajuste. */

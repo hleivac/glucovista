@@ -12,6 +12,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 
 /**
@@ -22,6 +23,26 @@ import android.view.WindowManager;
 @SuppressWarnings("deprecation")
 public final class OverlayService extends Service {
     public static final String ACTION_STOP = "com.glucovista.app.OVERLAY_STOP";
+    /** «Probar en pantalla» (Apariencia): muestra la ventana unos segundos con ajustes aún no guardados. */
+    public static final String ACTION_PRUEBA = "com.glucovista.app.OVERLAY_PRUEBA";
+    public static final String EXTRA_AJUSTES = "ajustes";
+    static final long PRUEBA_MS = 10000;
+    private Settings prueba;          // ajustes de la prueba (null = uso normal)
+
+    /** Inicia o actualiza la prueba; reinicia el plazo de 10 s. */
+    public static void probar(Context ctx, String ajustesJson) {
+        Intent i = new Intent(ctx, OverlayService.class).setAction(ACTION_PRUEBA).putExtra(EXTRA_AJUSTES, ajustesJson);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+        } catch (RuntimeException ignored) {}
+    }
+
+    private final Runnable finPrueba = new Runnable() {
+        @Override public void run() {
+            MainActivity.avisarPruebaFin();
+            stopSelf();
+        }
+    };
     static final int NOTIF_ID = 41;
     static volatile boolean running;
 
@@ -57,8 +78,26 @@ public final class OverlayService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (intent != null && ACTION_PRUEBA.equals(intent.getAction())) {
+            try {
+                prueba = Gluco.settings(this).merged(Json.obj(Json.tryParse(intent.getStringExtra(EXTRA_AJUSTES))));
+            } catch (GlucoException e) {
+                prueba = Gluco.settings(this);
+            }
+            handler.removeCallbacks(finPrueba);
+            handler.postDelayed(finPrueba, PRUEBA_MS);
+            if (view != null) {
+                view.update(ultima, prueba, false);
+                reposicionar(prueba);
+            }
+        }
+        else if (prueba != null) {                 // uso normal después de una prueba: ajustes guardados
+            prueba = null;
+            handler.removeCallbacks(finPrueba);
+            if (view != null) { view.update(ultima, ajustes(), false); reposicionar(ajustes()); }
+        }
         if (view == null) addWindow();
-        running = true;
+        running = prueba == null;                   // una prueba no cuenta como ventana flotante activa
         handler.removeCallbacks(tick);
         handler.post(tick);
         return START_NOT_STICKY;
@@ -102,8 +141,8 @@ public final class OverlayService extends Service {
         if (Build.VERSION.SDK_INT >= 31 && !Gluco.isTv(this)) lp.alpha = 0.8f;
         lp.setTitle("GlucoVista");
         view = new GlucoseView(this);
-        Settings s = Gluco.settings(this);
-        view.update(null, s, false);
+        Settings s = ajustes();
+        view.update(ultima, s, false);
         posicionar(s);
         try {
             wm.addView(view, lp);
@@ -113,27 +152,41 @@ public final class OverlayService extends Service {
         }
     }
 
-    /** Esquina y márgenes (zona segura en TV) según los ajustes de la ventana flotante. */
+    private Settings ajustes() { return prueba != null ? prueba : Gluco.settings(this); }
+
+    private Reading ultima;
+
+    /**
+     * Ancla, desplazamiento y recorte (VentanaFlotante.colocar, puro y probado): la ventana queda
+     * siempre completa dentro de la pantalla. Se recalcula si cambian los ajustes, la pantalla o el tamaño.
+     */
     @SuppressWarnings("deprecation")
     private boolean posicionar(Settings s) {
         android.graphics.Point p = new android.graphics.Point();
         wm.getDefaultDisplay().getRealSize(p);
-        String clave = s.floatPos + "|" + p.x + "x" + p.y;
+        view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int w = view.getMeasuredWidth(), h = view.getMeasuredHeight();
+        String clave = s.floatPos + "|" + s.floatDx + "|" + s.floatDy + "|" + p.x + "x" + p.y + "|" + w + "x" + h;
         if (clave.equals(layoutClave)) return false;
         layoutClave = clave;
-        int[] m = VentanaFlotante.margenes(p.x, p.y, getResources().getDisplayMetrics().density, Gluco.isTv(this), s.floatPos);
-        lp.gravity = (VentanaFlotante.abajo(s.floatPos) ? Gravity.BOTTOM : Gravity.TOP)
-                | (VentanaFlotante.izquierda(s.floatPos) ? Gravity.LEFT : Gravity.RIGHT);
-        lp.x = m[0];
-        lp.y = m[1];
+        int[] c = VentanaFlotante.colocar(p.x, p.y, w, h, getResources().getDisplayMetrics().density, Gluco.isTv(this),
+                s.floatPos, s.floatDx, s.floatDy);
+        lp.gravity = (c[1] == 1 ? Gravity.BOTTOM : Gravity.TOP)
+                | (c[0] == 0 ? Gravity.LEFT : (c[0] == 1 ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT));
+        lp.x = c[2];
+        lp.y = c[3];
         return true;
+    }
+
+    private void reposicionar(Settings s) {
+        try { if (view != null && posicionar(s)) wm.updateViewLayout(view, lp); } catch (RuntimeException ignored) {}
     }
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             long now = System.currentTimeMillis();
             if (now - lastFetch >= 60000 && !fetching) fetch();
-            if (view != null) { view.requestLayout(); view.invalidate(); }   // "hace X min" (puede cambiar el ancho)
+            if (view != null) { view.requestLayout(); view.invalidate(); reposicionar(ajustes()); }   // "hace X min" (puede cambiar el ancho)
             handler.postDelayed(this, 20000);
         }
     };
@@ -148,8 +201,8 @@ public final class OverlayService extends Service {
                 Reading r0 = null;
                 boolean al = false;
                 try {
-                    s0 = Gluco.settings(app);
-                    r0 = Gluco.client(app).read(s0, false);
+                    s0 = ajustes();
+                    r0 = Gluco.client(app).read(Gluco.settings(app), false);
                     AlertEngine.Decision d = AlertManager.check(app, r0);
                     al = d != null && d.principal >= 0 && !d.silenciada;
                 } catch (Throwable t) {
@@ -162,8 +215,9 @@ public final class OverlayService extends Service {
                     @Override public void run() {
                         fetching = false;
                         if (view != null && r != null && s != null) {
-                            view.update(r, s, alerta);
-                            try { if (posicionar(s)) wm.updateViewLayout(view, lp); } catch (RuntimeException ignored) {}
+                            ultima = r;
+                            view.update(r, ajustes(), alerta);
+                            reposicionar(ajustes());
                         }
                     }
                 });

@@ -541,7 +541,7 @@ body.compacto .alerta { display: none !important; }
 
 /* Apariencia: vista previa de la ventana flotante sobre un fondo de ejemplo (imagen colorida con zonas claras) */
 .vf-previa {
-  position: relative; height: 180px; margin: .6rem 0 .8rem; border-radius: 14px; overflow: hidden;
+  position: relative; height: 180px; margin: .6rem auto .8rem; border-radius: 14px; overflow: hidden; max-width: 100%;
   background-color: #34495e;
   background-image: linear-gradient(115deg, #0b3954 0%, #087e8b 30%, #f2efe6 52%, #ffb703 70%, #e63946 100%);
 }
@@ -556,3 +556,20 @@ body.compacto .alerta { display: none !important; }
 .act-barra { display: block; width: 100%; height: 10px; border-radius: 5px; background-repeat: no-repeat; background-size: 0 100%; }
 .act-prog p { margin: .4rem 0 0; }
 .act-permiso p { margin: 0 0 .5rem; }
+
+.act-permiso code { white-space: nowrap; }
+
+/* Selector de posición: cuadrícula 3 × 2 con una pantalla en miniatura en cada celda */
+.vf-pos-tit { display: block; margin: .9rem 0 .4rem; }
+.vf-pos { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; border: 0; }
+.vf-pos .vf-celda {
+  -webkit-flex: 1 0 30%; flex: 1 0 30%; margin: 0 .3rem .4rem 0; height: auto; min-height: 3.4rem; padding: .45rem .3rem;
+  display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center; border-radius: 12px; border: 1px solid; font-size: .85rem;
+}
+.vf-mini { position: relative; display: block; width: 3.2rem; height: 1.8rem; border: 2px solid; border-radius: 4px; margin-bottom: .3rem; opacity: .9; }
+.vf-mini:after { content: ""; position: absolute; width: 1.1rem; height: .45rem; border-radius: 2px; background-color: currentColor; }
+.p-ar-izq:after { left: 3px; top: 3px; } .p-ar-cen:after { left: 50%; margin-left: -.55rem; top: 3px; } .p-ar-der:after { right: 3px; top: 3px; }
+.p-ab-izq:after { left: 3px; bottom: 3px; } .p-ab-cen:after { left: 50%; margin-left: -.55rem; bottom: 3px; } .p-ab-der:after { right: 3px; bottom: 3px; }
+.vf-probando { font-weight: 500; }
+.deslizador[disabled] { opacity: .35; }

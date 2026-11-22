@@ -147,7 +147,23 @@ var mg = L.margenesVentana(1920, 1080, 2, true, 'ar-der');
 eq(67, mg.x, 'ventana: margen TV 3,5 %'); eq(43, mg.y, 'ventana: margen TV 4 %');
 eq(144, L.margenesVentana(1080, 2400, 2.625, false, 'ab-izq').y, 'ventana: teléfono abajo 6 %');
 eq(0.8, L.escalaVentana('pequeno'), 'escala pequeño'); eq(1.3, L.escalaVentana('grande'), 'escala grande');
-eq(40, L.opacidadVentana(10), 'opacidad mínima'); eq(72, L.opacidadVentana('x'), 'opacidad por defecto');
+eq(40, L.opacidadVentana(10), 'opacidad mínima');
+// Colocación (igual que VentanaFlotante.colocar): 6 anclas × desplazamientos × pantallas, siempre dentro
+[[1920, 1080, 2, true], [3840, 2160, 3, true], [1080, 2400, 2.625, false], [2400, 1080, 2.625, false]].forEach(function (pa) {
+  L.VF.POSICIONES.forEach(function (pos) {
+    [[272, 90], [360, 112], [468, 146]].forEach(function (v) {
+      [-1, 0, 35, 250].forEach(function (d) {
+        var r = L.colocarVentana(pa[0], pa[1], v[0], v[1], pa[2], pa[3], pos, d, d);
+        check(r.l >= 0 && r.t >= 0 && r.r <= pa[0] && r.b <= pa[1], 'ventana dentro de ' + pa[0] + 'x' + pa[1] + ' ' + pos + ' ' + d);
+      });
+    });
+  });
+});
+var rc = L.colocarVentana(1920, 1080, 360, 112, 2, true, 'ar-izq', -1, -1);
+check(rc.l === 67 && rc.t === 43, 'arriba izquierda en la zona segura del TV (igual que Java)');
+rc = L.colocarVentana(1920, 1080, 360, 112, 2, true, 'ab-cen', 100, 0);
+check(rc.l === 780 && rc.b === 1080, 'abajo al centro pegada al borde');
+eq('ar-izq', L.VF.POSICION_DEF, 'posición por defecto'); eq(72, L.opacidadVentana('x'), 'opacidad por defecto');
 
 console.log('\n' + ok + ' comprobaciones correctas, ' + fallas + ' fallidas');
 process.exit(fallas ? 1 : 0);
