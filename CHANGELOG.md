@@ -5,6 +5,7 @@ Cada versión publicada lleva estas notas en su release de GitHub y en `glucovis
 ## 2.4.0
 - Actualizaciones desde la app con GitHub Releases: búsqueda automática una vez al día (o solo manual), aviso discreto cuando hay una versión nueva y «Descargar e instalar» con verificación de suma SHA-256, paquete, versión y firma antes de instalar.
 - Ajustes → Actualizaciones: Automático o Solo manual, y botón «Buscar actualizaciones».
+- Ventana flotante: seis posiciones (arriba o abajo, a la izquierda, al centro o a la derecha), distancia al borde ajustable y «Probar en pantalla». Ahora aparece por defecto arriba a la izquierda.
 
 ## 2.3.2
 - En teléfonos y tablets la notificación con la glucosa viene activada al terminar el primer uso (en Android 13+ se explica antes de pedir el permiso).

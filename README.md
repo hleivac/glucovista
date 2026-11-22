@@ -35,9 +35,11 @@ Muestra en grande la última lectura del sensor continuo de un familiar (FreeSty
 
 ## Instalación rápida
 
-**Android (TV o teléfono):** descarga [`GlucoVista-2.3.2.apk`](builds/GlucoVista-2.3.2.apk), instálala, acepta el aviso y conecta tu cuenta de seguidor de LibreLinkUp o tu Nightscout. En un teléfono o tablet, al terminar se activa la **notificación con la glucosa** (el valor queda en la barra); la miniatura automática al salir viene activada solo en TV y se cambia en Ajustes. En un TV sin PiP, la ventana flotante necesita un permiso que se da una vez por ADB: [ver cómo](manual/instalacion-android.md#seguir-viendo-la-glucosa-con-otra-app-miniatura).
+**Android (TV o teléfono):** descarga [`GlucoVista-2.4.0.apk`](builds/GlucoVista-2.4.0.apk), instálala, acepta el aviso y conecta tu cuenta de seguidor de LibreLinkUp o tu Nightscout. En un teléfono o tablet, al terminar se activa la **notificación con la glucosa** (el valor queda en la barra); la miniatura automática al salir viene activada solo en TV y se cambia en Ajustes. En un TV sin PiP, la ventana flotante necesita un permiso que se da una vez por ADB: [ver cómo](manual/instalacion-android.md#seguir-viendo-la-glucosa-con-otra-app-miniatura).
 
 **ESP32:** graba el `.bin` desde el navegador y configúrala desde el celular: [guía del ESP32](manual/esp32.md).
+
+**Actualizaciones:** desde la 2.4.0 la app puede buscar e instalar versiones nuevas publicadas en GitHub (Ajustes → Actualizaciones; nunca instala nada sin que lo pidas). Funcionará cuando el proyecto se publique: [detalles](manual/instalacion-android.md#actualizaciones-desde-la-app).
 
 > ¿Vienes de la 2.2.0 o anterior? La firma cambió en la 2.3.0: [desinstala una vez antes de actualizar](manual/instalacion-android.md#actualizar-desde-la-220-o-anterior-una-sola-vez).
 

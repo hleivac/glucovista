@@ -36,9 +36,14 @@ Ajustes, con **vista previa en vivo** a tamaño real sobre un fondo de ejemplo (
 |---|---|---|
 | Tamaño | Pequeño · Mediano · Grande | Mediano |
 | Opacidad del fondo | 40 % a 100 % | 72 % |
-| Posición | Arriba izquierda · Arriba derecha · Abajo izquierda · Abajo derecha | Arriba derecha |
+| Posición | Seis anclas: arriba o abajo × izquierda, centro o derecha | **Arriba izquierda** (desde la 2.4.0) |
+| Distancia al borde | 0 % a 25 % del ancho (lateral) y del alto (superior o inferior), en pasos de 0,5 % | Zona segura del equipo |
 
-- El margen respecto del borde respeta la **zona segura del TV** (3,5 % del ancho y 4 % del alto). En teléfonos deja ver la barra de estado arriba y la de navegación abajo.
+- **Posición**: una cuadrícula de 3 × 2 (se recorre con las flechas del control remoto). Por defecto, la distancia al borde respeta la **zona segura del TV** (3,5 % del ancho y 4 % del alto); en teléfonos deja ver la barra de estado arriba y la de navegación abajo. Con los deslizadores puedes alejarla hasta 25 % o bajarla a 0 % para pegarla al borde; «Volver a la zona segura» deshace el ajuste fino. La ventana **nunca sale de la pantalla**: si no cabe, se recorta la distancia. En las posiciones centradas no hay distancia lateral.
+- La vista previa muestra **la pantalla de este equipo a escala** (16:9 en TV, alta en un teléfono vertical) con la ventana en su posición exacta.
+- **Probar en pantalla** muestra la ventana flotante real unos 10 segundos con los ajustes de la vista previa (necesita el permiso «Mostrar sobre otras apps»; si falta, la app lo explica). En TV, durante la prueba, **las flechas mueven la ventana** en pasos de 1 %, **OK guarda** la posición y **Atrás** termina sin guardar.
+- **Al actualizar desde la 2.3.x**: si nunca elegiste la posición (o tenías la antigua por defecto, arriba a la derecha), pasa a arriba a la izquierda; otra posición elegida se conserva. Desde la 2.4.0 se guarda si la elegiste tú.
+- En **Picture-in-Picture** la posición la decide Android (en teléfonos se puede arrastrar con el dedo); estos ajustes son para la ventana flotante.
 - Con la opacidad por defecto, los textos tienen un contraste de al menos 4,5:1 y el número de al menos 3:1 (texto grande) aunque detrás haya blanco o negro, en todas las paletas y modos. **Con menos de 70 %** el texto se apoya en su sombra (que se refuerza) para leerse sobre imágenes claras; la vista previa lo avisa.
 - En teléfonos con Android 12 o superior, el sistema exige que una ventana que deja pasar los toques sea como máximo 80 % opaca, así que ahí todo (también el texto) queda un poco translúcido. En TV no hace falta y el texto se ve 100 % opaco.
 - La vista compacta del Picture-in-Picture usa el mismo lenguaje: número condensado y columna lateral con el rango y la antigüedad.

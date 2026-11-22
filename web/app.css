@@ -560,7 +560,7 @@ body.compacto .alerta { display: none !important; }
 .act-permiso code { white-space: nowrap; }
 
 /* Selector de posición: cuadrícula 3 × 2 con una pantalla en miniatura en cada celda */
-.vf-pos-tit { display: block; margin: .9rem 0 .4rem; }
+.vf-pos-tit { display: block; margin: 1.2rem 0 .5rem; font-size: 1rem; font-weight: 500; }
 .vf-pos { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; border: 0; }
 .vf-pos .vf-celda {
   -webkit-flex: 1 0 30%; flex: 1 0 30%; margin: 0 .3rem .4rem 0; height: auto; min-height: 3.4rem; padding: .45rem .3rem;

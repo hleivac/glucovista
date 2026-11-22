@@ -8,7 +8,7 @@
 2. Desde un computador con [ADB](https://developer.android.com/tools/adb) en la misma red:
    ```bash
    adb connect IP_DEL_TV
-   adb install -r GlucoVista-2.3.2.apk
+   adb install -r GlucoVista-2.4.0.apk
    ```
    (También sirve copiar la APK a un pendrive e instalarla con un explorador de archivos.)
 3. GlucoVista aparece en el inicio del TV. Al abrirla por primera vez, acepta el aviso, elige la fuente y conecta la cuenta: la conexión se prueba antes de guardar.
@@ -19,7 +19,7 @@ Desde la 2.3.0 la APK se firma con una **llave privada nueva** (antes se usaba u
 
 ```bash
 adb uninstall com.glucovista.app
-adb install GlucoVista-2.3.2.apk
+adb install GlucoVista-2.4.0.apk
 adb shell appops set com.glucovista.app SYSTEM_ALERT_WINDOW allow   # volver a dar el permiso de ventana flotante
 ```
 
@@ -29,9 +29,21 @@ En adelante las actualizaciones se instalan encima, como siempre. Para comprobar
 96:61:01:7C:53:63:EA:B4:B7:AC:92:FE:BD:F9:E1:6F:FA:5C:E7:09:F2:A3:F3:BA:7D:AE:7A:52:1F:1B:FA:10
 ```
 
-(por ejemplo con `apksigner verify --print-certs GlucoVista-2.3.2.apk`). Si la huella no coincide, no la instales.
+(por ejemplo con `apksigner verify --print-certs GlucoVista-2.4.0.apk`). Si la huella no coincide, no la instales.
 
 Desde la 2.3.0 en adelante (por ejemplo, de la 2.3.0 a la 2.3.1) las actualizaciones se instalan encima con `adb install -r` y se conservan la configuración y el permiso de la ventana flotante.
+
+### Actualizaciones desde la app
+
+Desde la 2.4.0 GlucoVista puede buscar versiones nuevas publicadas en GitHub:
+
+- **Ajustes → Actualizaciones**: **Automático** (por defecto: como máximo una vez al día, al abrir o volver a la app) o **Solo manual**, y el botón **Buscar actualizaciones** (también en el menú → Actualizaciones).
+- Si hay una versión nueva aparece un aviso discreto en la pantalla principal («Versión X disponible»; en TV se llega con las flechas y se abre con OK) y en el menú. Nunca tapa una alerta de glucosa.
+- **Descargar e instalar** muestra el progreso (se puede cancelar), verifica el archivo (suma SHA-256, paquete, versión y firma idéntica a la instalada) y abre el instalador de Android.
+- La primera vez Android pide permitir a GlucoVista **«Instalar apps desconocidas»**; la app abre ese ajuste. En los TV que no lo tienen, instala la APK como siempre: `adb install -r GlucoVista-X.Y.Z.apk` o con un pendrive.
+- Mientras el proyecto no esté publicado, la búsqueda automática no muestra nada y la manual dice «Las actualizaciones desde la app estarán disponibles cuando el proyecto se publique».
+
+Qué se envía a GitHub: ver [Privacidad y seguridad](seguridad.md).
 
 ### Control remoto
 
@@ -82,7 +94,7 @@ La pantalla se mantiene encendida mientras GlucoVista está visible. En **Ajuste
 
 ## Teléfono o tablet Android
 
-1. Copia `GlucoVista-2.3.2.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
+1. Copia `GlucoVista-2.4.0.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
 2. La interfaz se adapta a vertical y horizontal (en vertical, los menús aparecen como hojas inferiores).
 3. En el teléfono lo recomendado es la **notificación con la glucosa**, que se activa sola al terminar el primer uso. Inicio y Atrás funcionan como en cualquier app. Si prefieres que al salir pase sola a Picture-in-Picture (Android 8 o superior) o a la ventana flotante (Android 5–7), activa **Ajustes → Miniatura automática al salir**; **Menú → Modo miniatura ahora** funciona siempre.
 

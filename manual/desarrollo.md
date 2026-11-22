@@ -20,7 +20,38 @@
 | Firmware ESP32 | `esp32/build.sh` | arduino-cli + núcleo ESP32 2.0.17; genera los dos `.bin` |
 | Pruebas del firmware | `esp32/tests/extraer_y_probar.sh` | funciones puras del firmware con g++ en el host: fechas, antigüedad, validaciones del portal, red local, Nightscout y flechas |
 
+| Publicar una versión | `tools/publicar-release.sh X.Y.Z [--dry-run]` | ver abajo |
+
 La interfaz es **una sola**: `web/` es la fuente y `android/build.sh` la copia a `android/assets/`. Todo el acceso a datos pasa por `web/datos.js`.
+
+## Publicar una versión (GitHub Releases)
+
+La app busca actualizaciones en `https://api.github.com/repos/hleivac/glucovista/releases/latest` (constante `Actualizacion.REPO`, la única que define el repositorio). Cada versión publicada debe tener:
+
+- Etiqueta `vX.Y.Z` (no borrador ni prerelease).
+- Asset `GlucoVista-X.Y.Z.apk`, firmada con la llave privada del proyecto.
+- Asset `glucovista-version.json`:
+
+```json
+{
+ "versionCode": 26,
+ "versionName": "2.4.0",
+ "apk": "GlucoVista-2.4.0.apk",
+ "sha256": "<SHA-256 de la APK>",
+ "size": 281298,
+ "minSdk": 21,
+ "certSha256": "9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10",
+ "notas": "Texto corto en español"
+}
+```
+
+Pasos:
+
+1. Sube la versión en `android/build.sh` y en el manifiesto, y agrega su sección `## X.Y.Z` a `CHANGELOG.md` (esas notas son las que muestra la app).
+2. `GV_SIGNING_ENV=/ruta/privada/signing.env tools/publicar-release.sh X.Y.Z --dry-run`. Compila la APK si no está en `builds/`, pasa `android/verify.sh`, calcula SHA-256, tamaño y huella del certificado (debe ser la del proyecto) y deja la APK, el JSON y las notas en `builds/release-X.Y.Z/` (carpeta ignorada por git). Muestra el comando `gh release create` sin ejecutarlo.
+3. Revisa los archivos y ejecútalo sin `--dry-run` (necesita `gh` con sesión iniciada) para crear la release.
+
+La app rechaza la descarga si no coincide cualquiera de estos puntos: SHA-256, nombre del paquete, versión más nueva que la instalada, certificado idéntico al de la app instalada y al de `certSha256`, y `minSdk`. Mientras el repositorio sea privado la API responde 404 y la app no muestra nada en la búsqueda automática.
 
 ## Estructura
 
@@ -32,7 +63,9 @@ esp32/     firmware completo, platformio.ini, README, build.sh, tests/ y bin/
 tests/ui/  pruebas visuales de la interfaz
 tests/compat/ revisión de compatibilidad del JS con Chromium 37
 tests/temas/  pruebas de contraste, código de tema, unidades y modo automático
-builds/    GlucoVista-2.3.2.apk
+builds/    GlucoVista-2.4.0.apk
+tools/     publicar-release.sh (publicación en GitHub Releases)
+CHANGELOG.md  notas de cada versión (las muestra la app al ofrecer la actualización)
 ```
 
 ## iPhone (próximamente)

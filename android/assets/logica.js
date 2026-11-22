@@ -471,7 +471,7 @@
   // ===========================================================================
   var VF = {
     TAMANOS: ['pequeno', 'mediano', 'grande'], ESCALA: [0.8, 1.0, 1.3],
-    POSICIONES: ['ar-der', 'ar-izq', 'ab-der', 'ab-izq'], OPACIDAD_MIN: 40, OPACIDAD_MAX: 100, OPACIDAD_DEF: 72,
+    POSICIONES: ['ar-izq', 'ar-cen', 'ar-der', 'ab-izq', 'ab-cen', 'ab-der'], POSICION_DEF: 'ar-izq', DESPL_MAX: 250, OPACIDAD_MIN: 40, OPACIDAD_MAX: 100, OPACIDAD_DEF: 72,
     ALTO: 56, VALOR: 38, TEXTO: 11.5, PAD_IZQ: 8, BARRA: 3, BARRA_NUM: 8, NUM_FLECHA: 4, FLECHA: 0.80,
     FLECHA_COL: 9, PAD_DER: 12, RADIO: 16, INTERLINEA: 1.35,
     OSC: [8, 88, 74, 96, 86, 72, 76], CLA: [98, 32, 40, 10, 24, 52, 46]
@@ -529,6 +529,26 @@
     if (tv) return { x: Math.round(anchoPx * 0.035), y: Math.round(altoPx * 0.04) };
     return { x: Math.max(Math.round(8 * densidad), Math.round(anchoPx * 0.03)),
       y: Math.max(Math.round(24 * densidad), Math.round(altoPx * (abajo ? 0.06 : 0.04))) };
+  }
+
+  /** Desplazamiento automático (zona segura) en milésimas: {x, y}. */
+  function desplAuto(tv, pos) {
+    if (tv) return { x: 35, y: 40 };
+    return { x: 30, y: String(pos || '').indexOf('ab') === 0 ? 60 : 40 };
+  }
+
+  /** Igual que VentanaFlotante.colocar + rectangulo: rectángulo {l, t, r, b} siempre dentro de la pantalla. */
+  function colocarVentana(W, H, w, h, densidad, tv, pos, dx, dy) {
+    var auto = margenesVentana(W, H, densidad, tv, pos);
+    var x = dx == null || dx < 0 ? auto.x : Math.round(W * Math.min(VF.DESPL_MAX, dx) / 1000);
+    var y = dy == null || dy < 0 ? auto.y : Math.round(H * Math.min(VF.DESPL_MAX, dy) / 1000);
+    pos = String(pos || VF.POSICION_DEF);
+    var hz = /izq$/.test(pos) ? 0 : (/cen$/.test(pos) ? 1 : 2), vt = pos.indexOf('ab') === 0 ? 1 : 0;
+    if (hz === 1) x = 0;
+    x = Math.max(0, Math.min(x, Math.max(0, W - w)));
+    y = Math.max(0, Math.min(y, Math.max(0, H - h)));
+    var l = hz === 0 ? x : (hz === 1 ? Math.floor((W - w) / 2) : W - w - x), t = vt === 0 ? y : H - h - y;
+    return { l: l, t: t, r: l + w, b: t + h, x: x, y: y };
   }
 
   function edadVentana(m) {
@@ -660,7 +680,7 @@
     aMmol: aMmol, deMmol: deMmol, textoValor: textoValor, nombreUnidad: nombreUnidad, rangoAMgdl: rangoAMgdl,
     esOscuro: esOscuro, minutosDe: minutosDe, exportarTema: exportarTema, importarTema: importarTema, PRESETS: PRESETS,
     VF: VF, coloresVentana: coloresVentana, componerColor: componer, contrastePeor: contrastePeor, margenesVentana: margenesVentana,
-    escalaVentana: escalaVentana, opacidadVentana: opacidadVentana, lineasVentana: lineasVentana, dibujarVentana: dibujarVentana
+    escalaVentana: escalaVentana, opacidadVentana: opacidadVentana, desplAuto: desplAuto, colocarVentana: colocarVentana, lineasVentana: lineasVentana, dibujarVentana: dibujarVentana
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = GVL;
   else raiz.GVLogica = GVL;
