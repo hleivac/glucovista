@@ -15,5 +15,5 @@ signing.env
 # Carpeta local del dueño (no se versiona)
 docs/
 
-# Archivos generados por tools/publicar-release.sh
-builds/release-*/
+# APK y archivos de publicación (van en GitHub Releases, no en git)
+builds/

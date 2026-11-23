@@ -63,7 +63,7 @@ esp32/     firmware completo, platformio.ini, README, build.sh, tests/ y bin/
 tests/ui/  pruebas visuales de la interfaz
 tests/compat/ revisión de compatibilidad del JS con Chromium 37
 tests/temas/  pruebas de contraste, código de tema, unidades y modo automático
-builds/    GlucoVista-2.4.0.apk
+builds/    APK compiladas (no se versionan; se publican en GitHub Releases)
 tools/     publicar-release.sh (publicación en GitHub Releases)
 CHANGELOG.md  notas de cada versión (las muestra la app al ofrecer la actualización)
 ```
