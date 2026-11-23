@@ -34,9 +34,9 @@ La app busca actualizaciones en `https://api.github.com/repos/hleivac/glucovista
 
 ```json
 {
- "versionCode": 26,
- "versionName": "2.4.0",
- "apk": "GlucoVista-2.4.0.apk",
+ "versionCode": 27,
+ "versionName": "2.4.1",
+ "apk": "GlucoVista-2.4.1.apk",
  "sha256": "<SHA-256 de la APK>",
  "size": 281298,
  "minSdk": 21,

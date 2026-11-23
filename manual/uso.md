@@ -24,7 +24,7 @@ Rangos por defecto (configurables): urgente baja ≤ 55 · baja < 70 · en rango
 
 # Fuentes de datos
 
-- **LibreLinkUp**: usa una **cuenta de seguidor** (la que recibe la invitación del paciente desde la app LibreLink), **no** la cuenta principal del paciente. Si LibreLinkUp pide aceptar términos nuevos, abre una vez la app oficial LibreLinkUp con esa cuenta y acéptalos. La región puede quedar en «Automática / Global».
+- **LibreLinkUp**: usa una **cuenta de seguidor** (la que recibe la invitación del paciente desde la app LibreLink), **no** la cuenta principal del paciente. Si LibreLinkUp pide aceptar términos nuevos, abre una vez la app oficial LibreLinkUp con esa cuenta y acéptalos. La región puede quedar en «Automática / Global». GlucoVista no está afiliada a Abbott y no usa una API oficial: un cambio en el servicio puede dejarla sin datos.
 - **Nightscout**: la dirección de tu sitio (con o sin `https://`, con o sin `/` final) y, si lo usas, un token de solo lectura. Por seguridad, el token **solo se envía por `https://`** o por `http://` dentro de la red local (192.168.x.x, 10.x.x.x, 172.16–31.x.x o nombres `.local`); la app avisa si escribes `http://`.
 - Si cambias el correo o la región de LibreLinkUp, o la dirección de Nightscout, **hay que escribir la contraseña o el token de nuevo**: un secreto guardado nunca se envía a un destino distinto. Al cambiar de fuente se borran la contraseña, el token y la sesión de la fuente anterior.
 - **Ajustes → Olvidar cuenta** borra del equipo el correo, la contraseña, el token, la sesión y el nombre del paciente (conserva la apariencia y las alertas) y vuelve al asistente.

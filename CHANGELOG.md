@@ -2,6 +2,10 @@
 
 Cada versión publicada lleva estas notas en su release de GitHub y en `glucovista-version.json` (ver `tools/publicar-release.sh`). La sección de cada versión empieza con `## X.Y.Z` y su texto es el que muestra la app al ofrecer la actualización: conviene que sea breve.
 
+## 2.4.1
+- Aviso inicial y «Acerca de» más claros: proyecto no oficial, sin afiliación con Abbott ni Nightscout; LibreLinkUp se consulta sin una API oficial y puede dejar de funcionar.
+- Se aclara que la app también se conecta a GitHub para buscar actualizaciones.
+
 ## 2.4.0
 - Actualizaciones desde la app con GitHub Releases: búsqueda automática una vez al día (o solo manual), aviso discreto cuando hay una versión nueva y «Descargar e instalar» con verificación de suma SHA-256, paquete, versión y firma antes de instalar.
 - Ajustes → Actualizaciones: Automático o Solo manual, y botón «Buscar actualizaciones».
@@ -18,7 +22,7 @@ Cada versión publicada lleva estas notas en su release de GitHub y en `glucovis
 ## 2.3.0
 - Contraseña y tokens cifrados con el almacén de claves de Android; sin respaldos ni transferencias de las preferencias; «Olvidar cuenta».
 - Alertas sonoras: urgente baja, baja, alta, urgente alta, sin datos y caída rápida, con repetición, silenciar y horario de silencio.
-- Correcciones de seguridad de una revisión independiente; APK firmada con una llave privada nueva (requiere desinstalar una vez desde la 2.2.0).
+- Correcciones de una revisión de seguridad; APK firmada con una llave privada nueva (requiere desinstalar una vez desde la 2.2.0).
 
 ## 2.2.0
 - Personalización: modo claro, oscuro o automático; estilos Material You e iPhone; alto contraste; paletas estándar, daltonismo, pastel o propia; temas predefinidos y código para compartir.

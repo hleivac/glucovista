@@ -23,7 +23,7 @@ TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.4.0"}
+ACEPTADO = {"avisoAceptado": "2.4.1"}
 
 problemas = []
 errores_js = []
@@ -736,7 +736,7 @@ def main():
             plat = {} if disp is TV else dict(telefono, autoMini=False, notifEnabled=True)
             ctx, pg = pagina(nav, disp, {"config": dict(DEMO), "ui": ACEPTADO, "act": "nueva", "plat": plat}, nombre)
             pg.wait_for_timeout(500)
-            verificar(pg.is_visible("#chipAct") and "2.4.1" in pg.inner_text("#chipAct"), f"{nombre}: falta el aviso de versión disponible")
+            verificar(pg.is_visible("#chipAct") and "2.4.2" in pg.inner_text("#chipAct"), f"{nombre}: falta el aviso de versión disponible")
             verificar(pg.evaluate("document.activeElement.id") != "chipAct", "el aviso no debe robar el foco")
             foto(pg, nombre + "-aviso", revisar=False)
             if disp is TV:
@@ -748,7 +748,7 @@ def main():
             else:
                 pg.click("#chipAct")
             pg.wait_for_timeout(300)
-            verificar(pg.is_visible("#dlgAct") and pg.is_visible("#btnActInstalar") and "2.4.1" in pg.inner_text("#actEstado"), f"{nombre}: diálogo de versión disponible")
+            verificar(pg.is_visible("#dlgAct") and pg.is_visible("#btnActInstalar") and "2.4.2" in pg.inner_text("#actEstado"), f"{nombre}: diálogo de versión disponible")
             verificar(not any(c.startswith("downloadUpdate") for c in pg.evaluate("window.__mockLlamadas")), "nunca descargar sin que el usuario lo pida")
             foto(pg, nombre, revisar=False)
             ctx.close()

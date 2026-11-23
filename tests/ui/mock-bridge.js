@@ -5,7 +5,7 @@
  */
 (function () {
   var M = window.__GV_MOCK || {};
-  var plat = Object.assign({ platform: 'android', version: '2.4.0', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
+  var plat = Object.assign({ platform: 'android', version: '2.4.1', sdk: 30, pipFeature: false, systemDark: null, secretsLost: false, ringtonePicker: true, screenOffAlerts: false, isTv: true, pip: false,
     overlayPermission: false, miniMode: 'overlay-permiso', notifSupported: false, notifEnabled: false,
     canExit: true, inPip: false, notifPermission: 'no-hace-falta', notifDenied: false, autoMini: true, notifStored: null, updateMode: 'auto', canInstall: false }, M.plat || {});
   var cfg = Object.assign({ source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '',
@@ -107,18 +107,18 @@
     // Actualizaciones (mismo contrato que JsBridge/Actualizador)
     checkUpdate: function (manual, id) {
       window.__mockLlamadas.push('checkUpdate:' + !!manual);
-      var NUEVA = { versionCode: 27, versionName: '2.4.1', size: 262144, minSdk: 21, notas: 'Correcciones en la ventana flotante y textos más claros en Ajustes.' };
+      var NUEVA = { versionCode: 28, versionName: '2.4.2', size: 262144, minSdk: 21, notas: 'Correcciones en la ventana flotante y textos más claros en Ajustes.' };
       var r = { omitida: { estado: 'omitida', mensaje: '' },
         privado: { estado: 'no-publicado', mensaje: 'Las actualizaciones desde la app estarán disponibles cuando el proyecto se publique.' },
         aldia: { estado: 'al-dia', mensaje: 'Tienes la última versión.' },
         sinred: { estado: 'sin-red', mensaje: 'Sin conexión: no se pudo consultar GitHub.' },
-        nueva: { estado: 'nueva', mensaje: 'Versión 2.4.1 disponible.', info: NUEVA } }[M.act || 'privado'];
+        nueva: { estado: 'nueva', mensaje: 'Versión 2.4.2 disponible.', info: NUEVA } }[M.act || 'privado'];
       if (!manual && r.estado !== 'nueva') r = { estado: 'omitida', mensaje: '' };   // la automática calla
       responder(id, r);
     },
     getUpdateState: function () {
-      return JSON.stringify(M.act === 'nueva' ? { estado: 'nueva', mensaje: 'Versión 2.4.1 disponible.', descargando: false,
-        info: { versionCode: 27, versionName: '2.4.1', size: 262144, minSdk: 21, notas: 'Correcciones en la ventana flotante y textos más claros en Ajustes.' } } : { estado: 'omitida' });
+      return JSON.stringify(M.act === 'nueva' ? { estado: 'nueva', mensaje: 'Versión 2.4.2 disponible.', descargando: false,
+        info: { versionCode: 28, versionName: '2.4.2', size: 262144, minSdk: 21, notas: 'Correcciones en la ventana flotante y textos más claros en Ajustes.' } } : { estado: 'omitida' });
     },
     downloadUpdate: function () {
       window.__mockLlamadas.push('downloadUpdate');

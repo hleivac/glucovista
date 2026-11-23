@@ -12,6 +12,8 @@
 Muestra en grande la última lectura del sensor continuo de un familiar (FreeStyle Libre vía **LibreLinkUp**, o **Nightscout**), para verla desde el otro lado de la pieza. Gratis, sin publicidad ni analítica.
 
 > ⚠️ **No es un dispositivo médico.** Es una herramienta secundaria, solo informativa: no tomes decisiones de tratamiento ni de dosis con ella y mantén activas las alarmas oficiales del sensor.
+>
+> **Proyecto no oficial.** No está afiliado a Abbott ni a Nightscout, ni cuenta con su respaldo. FreeStyle Libre y LibreLinkUp son marcas de sus respectivos dueños. LibreLinkUp se consulta sin una API oficial: puede dejar de funcionar en cualquier momento; revisa sus términos de uso.
 
 ## Características
 
@@ -21,7 +23,7 @@ Muestra en grande la última lectura del sensor continuo de un familiar (FreeSty
 - **Alertas con sonido** para urgente baja, baja, alta, urgente alta, sin datos y caída rápida.
 - **Personalizable:** Material You o estilo iPhone, claro u oscuro, alto contraste, paleta para daltonismo, mg/dL o mmol/L.
 - **Hecha para equipos viejos:** Android 5.0 o superior, aunque el WebView nunca se haya actualizado; APK de ~250 KB.
-- **Segura:** credenciales cifradas con el almacén de claves de Android y una auditoría de seguridad independiente.
+- **Segura:** credenciales cifradas con el almacén de claves de Android y [medidas de seguridad documentadas](manual/seguridad.md).
 
 ## Plataformas
 
@@ -55,4 +57,4 @@ Muestra en grande la última lectura del sensor continuo de un familiar (FreeSty
 
 ## Licencia
 
-© 2026 hleivac. Software libre bajo la [GNU GPL v3 o posterior](LICENSE), sin ninguna garantía. Los componentes de terceros conservan sus licencias: ver [avisos de terceros](THIRD_PARTY_NOTICES.md). Las contribuciones se aceptan bajo la misma licencia, previa firma de un acuerdo de contribución (CLA).
+© 2026 hleivac. Software libre bajo la [GNU GPL v3 o posterior](LICENSE), sin ninguna garantía. Los componentes de terceros conservan sus licencias: ver [avisos de terceros](THIRD_PARTY_NOTICES.md). Las contribuciones se aceptan bajo la misma licencia.
