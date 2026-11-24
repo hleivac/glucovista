@@ -1,0 +1,79 @@
+name: Informar un problema
+description: Algo no funciona como debería en la app o en el ESP32
+title: "[Problema] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este formulario es visible para todos cuando el repositorio es público.** No pegues contraseñas, tokens, correos, direcciones de Nightscout, nombres ni lecturas de glucosa reales. Tapa esos datos en las capturas o usa el modo DEMO.
+
+        GlucoVista no es un dispositivo médico. Si alguien se siente mal, usa el sensor o la app oficial y busca atención médica; aquí no hay soporte de urgencia.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de GlucoVista
+      description: En la app, Menú → Acerca de.
+      placeholder: "2.4.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: equipo
+    attributes:
+      label: Tipo de equipo
+      options:
+        - TV Android / Google TV
+        - Teléfono
+        - Tablet
+        - ESP32
+    validations:
+      required: true
+  - type: input
+    id: modelo
+    attributes:
+      label: Marca, modelo y versión de Android
+      description: En el ESP32, indica la placa (CYD o CYD2USB).
+    validations:
+      required: true
+  - type: dropdown
+    id: fuente
+    attributes:
+      label: Fuente de datos
+      options:
+        - LibreLinkUp
+        - Nightscout
+        - DEMO
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: ¿Qué falla?
+      options:
+        - Lectura o conexión
+        - Alerta o sonido
+        - Miniatura o ventana flotante
+        - Notificación
+        - Instalación o actualización
+        - Otra cosa
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Qué pasó y cómo repetirlo
+      description: Pasos, qué esperabas y qué ocurrió.
+    validations:
+      required: true
+  - type: textarea
+    id: alerta
+    attributes:
+      label: Si es una alerta
+      description: ¿Pantalla encendida o apagada? ¿«Alertas con la pantalla apagada» activa? ¿Horario de silencio? ¿Ahorro de batería?
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Privacidad
+      options:
+        - label: Revisé que no incluyo claves, tokens, datos personales ni datos de salud reales.
+          required: true

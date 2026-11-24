@@ -9,6 +9,7 @@
 - **Horario de silencio** (por ejemplo 23:00–07:00): calla todas las alertas **salvo la urgente baja, que nunca se silencia por horario**.
 - La pantalla muestra la alerta activa con los colores del rango, respetando el estilo, el alto contraste y las unidades.
 - Las alertas se deciden en el código nativo después de cada lectura (pantalla, ventana flotante y notificación). **Una lectura inválida, vieja o con fecha futura nunca dispara alertas de rango**; solo cuenta para la alerta «sin datos».
+- **En TV no hay alertas con la pantalla apagada.** En teléfonos, sin la opción siguiente, tampoco: la app no consulta con la pantalla apagada.
 - **Alertas con la pantalla apagada** (teléfonos, apagado por defecto): con la «Notificación con la glucosa» activa, consulta cada unos 5 minutos aunque la pantalla esté apagada, con una alarma del sistema y un bloqueo parcial de reposo de 40 s como máximo por consulta. **Gasta más batería**, y Android puede retrasar las consultas cuando el teléfono lleva rato en reposo.
 
 ---

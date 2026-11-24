@@ -1153,6 +1153,9 @@
     llenarHoras($('alHasta'), c.alertQuietTo || '07:00');
     $('alQuietHoras').hidden = !c.alertQuiet;
     $('alPantallaSec').hidden = !E.plat.screenOffAlerts;
+    texto('alSinPantalla', E.plat.screenOffAlerts
+      ? 'Con la pantalla apagada no suenan, salvo que actives esa opción más abajo y la «Notificación con la glucosa».'
+      : 'Con el TV apagado o en reposo no suenan, ni siquiera la urgente baja.');
     ponerSwitch($('alPantalla'), !!c.alertScreenOff);
     $('alResultado').hidden = true;
     abrir('dlgAlertas', document.querySelector('#alTipos [data-al="ub"]'));

@@ -5,6 +5,7 @@ Cada versión publicada lleva estas notas en su release de GitHub y en `glucovis
 ## 2.4.1
 - Aviso inicial y «Acerca de» más claros: proyecto no oficial, sin afiliación con Abbott ni Nightscout; LibreLinkUp se consulta sin una API oficial y puede dejar de funcionar.
 - Se aclara que la app también se conecta a GitHub para buscar actualizaciones.
+- Menú → Alertas avisa cuándo no suenan con la pantalla apagada.
 
 ## 2.4.0
 - Actualizaciones desde la app con GitHub Releases: búsqueda automática una vez al día (o solo manual), aviso discreto cuando hay una versión nueva y «Descargar e instalar» con verificación de suma SHA-256, paquete, versión y firma antes de instalar.

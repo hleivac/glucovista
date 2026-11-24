@@ -14,6 +14,8 @@ Muestra en grande la última lectura del sensor continuo de un familiar (FreeSty
 > ⚠️ **No es un dispositivo médico.** Es una herramienta secundaria, solo informativa: no tomes decisiones de tratamiento ni de dosis con ella y mantén activas las alarmas oficiales del sensor.
 >
 > **Proyecto no oficial.** No está afiliado a Abbott ni a Nightscout, ni cuenta con su respaldo. FreeStyle Libre y LibreLinkUp son marcas de sus respectivos dueños. LibreLinkUp se consulta sin una API oficial: puede dejar de funcionar en cualquier momento; revisa sus términos de uso.
+>
+> 🧪 **Beta.** Las alertas nocturnas todavía no se han probado en condiciones reales. En TV no hay alertas con la pantalla apagada; en teléfonos vienen desactivadas y Android puede retrasarlas ([detalles](manual/alertas.md)). ¿Algo falla? [Infórmalo](https://github.com/hleivac/glucovista/issues/new/choose) sin incluir claves ni datos de salud.
 
 ## Características
 
