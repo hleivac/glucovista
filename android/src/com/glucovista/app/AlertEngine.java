@@ -9,6 +9,9 @@ import java.util.Map;
  * - Repetición: al entrar suena; mientras siga el episodio vuelve a sonar cada N minutos
  *   (urgente baja: 5 min por defecto; las demás: 30).
  * - Silenciar/posponer: nada suena hasta la hora indicada.
+ * - «Entendido»: calla las alertas activas hasta que termine su episodio (si la glucosa vuelve
+ *   a cruzar el límite, es un episodio nuevo y suena). Urgente baja es la excepción: si sigue
+ *   activa ENTENDIDO_UB_S después, vuelve a sonar, para que no quede olvidada de madrugada.
  * - Horario de silencio: calla todo salvo urgente baja.
  * - Con dato viejo no se evalúan los valores (no se alerta con información vieja);
  *   para eso existe la alerta «sin datos».
@@ -22,12 +25,15 @@ public final class AlertEngine {
     /** Orden de importancia (la primera activa es la que se muestra y suena). */
     public static final int[] PRIORIDAD = {UB, UA, SIN, CAIDA, B, A};
     public static final int HISTERESIS = 5;
+    /** «Entendido» en urgente baja dura como máximo esto; después vuelve a sonar si sigue baja. */
+    public static final long ENTENDIDO_UB_S = 30 * 60L;
 
     /** Estado persistente entre lecturas. */
     public static final class Estado {
         public final boolean[] activa = new boolean[6];
         public final long[] desde = new long[6];
         public final long[] ultimo = new long[6];   // última vez que sonó (0 = aún no en este episodio)
+        public final long[] entendido = new long[6]; // hora del «Entendido» en este episodio (0 = no)
         public long silenciadoHasta;
         public long ultimaFresca;                    // hora de la última lectura vigente
         public long inicio;                          // primera evaluación (para «sin datos» sin ninguna lectura)
@@ -42,6 +48,7 @@ public final class AlertEngine {
                 e.activa[i] = Json.bool(t, "activa");
                 e.desde[i] = largo(Json.num(t, "desde"));
                 e.ultimo[i] = largo(Json.num(t, "ultimo"));
+                e.entendido[i] = largo(Json.num(t, "entendido"));
             }
             e.silenciadoHasta = largo(Json.num(m, "silenciadoHasta"));
             e.ultimaFresca = largo(Json.num(m, "ultimaFresca"));
@@ -56,6 +63,7 @@ public final class AlertEngine {
                 t.put("activa", activa[i]);
                 t.put("desde", desde[i]);
                 t.put("ultimo", ultimo[i]);
+                t.put("entendido", entendido[i]);
                 m.put(TIPOS[i], t);
             }
             m.put("silenciadoHasta", silenciadoHasta);
@@ -72,6 +80,8 @@ public final class AlertEngine {
         public int sonar = -1;        // tipo que debe sonar ahora (-1 = ninguno)
         public int principal = -1;    // alerta activa más importante (para mostrar)
         public boolean silenciada;    // la principal está silenciada (posposición u horario)
+        public boolean entendida;     // la principal ya fue reconocida con «Entendido»
+        public long entendidaHasta;   // urgente baja: hasta cuándo dura el «Entendido» (0 = hasta que termine)
         public long silenciadoHasta;
         public String mensaje = "";
         public final boolean[] activas = new boolean[6];
@@ -85,7 +95,10 @@ public final class AlertEngine {
         if (e.inicio == 0 || e.inicio > ahora) e.inicio = ahora;
         if (e.ultimaFresca > ahora) e.ultimaFresca = ahora;
         if (e.silenciadoHasta > ahora + MAX_SILENCIO_S) e.silenciadoHasta = 0;
-        for (int t = 0; t < 6; t++) if (e.ultimo[t] > ahora) e.ultimo[t] = 0;
+        for (int t = 0; t < 6; t++) {
+            if (e.ultimo[t] > ahora) e.ultimo[t] = 0;
+            if (e.entendido[t] > ahora) e.entendido[t] = 0;   // ante la duda, vuelve a sonar
+        }
         // Solo una lectura vigente y con valor dentro del rango físico cuenta (isFresh lo exige):
         // NaN, valores fuera de rango, fechas futuras o viejas nunca disparan alertas de valor.
         boolean fresca = r != null && r.isFresh(ahora, s.staleMin) && Reading.mgdlValido(r.mgdl);
@@ -120,10 +133,13 @@ public final class AlertEngine {
             if (!e.activa[t]) continue;
             if (t != SIN && !fresca) continue;          // no alertar valores con dato viejo
             d.activas[t] = true;
-            boolean callada = pospuesto || (horario && t != UB);
+            boolean ent = entendidaVigente(e, t, ahora);
+            boolean callada = pospuesto || (horario && t != UB) || ent;
             if (d.principal < 0) {
                 d.principal = t;
-                d.silenciada = callada;
+                d.silenciada = pospuesto || (horario && t != UB);
+                d.entendida = ent;
+                d.entendidaHasta = ent && t == UB ? e.entendido[t] + ENTENDIDO_UB_S : 0;
             }
             boolean toca = e.ultimo[t] == 0 || ahora - e.ultimo[t] >= s.alertRepeat[t] * 60L;
             if (toca && !callada && d.sonar < 0) d.sonar = t;
@@ -145,15 +161,27 @@ public final class AlertEngine {
 
     public static void reanudar(Estado e) { e.silenciadoHasta = 0; }
 
+    /** «Entendido»: reconoce las alertas activas ahora (las que empiecen después sonarán). */
+    public static void entendido(Estado e, long ahora) {
+        for (int t = 0; t < 6; t++) if (e.activa[t]) e.entendido[t] = ahora;
+    }
+
+    static boolean entendidaVigente(Estado e, int t, long ahora) {
+        if (e.entendido[t] <= 0) return false;
+        return t != UB || ahora - e.entendido[t] < ENTENDIDO_UB_S;
+    }
+
     static void poner(Estado e, int t, boolean activa, long ahora) {
         if (activa && !e.activa[t]) {
             e.activa[t] = true;
             e.desde[t] = ahora;
             e.ultimo[t] = 0;        // suena al entrar
+            e.entendido[t] = 0;
         } else if (!activa && e.activa[t]) {
             e.activa[t] = false;
             e.desde[t] = 0;
             e.ultimo[t] = 0;
+            e.entendido[t] = 0;
         }
     }
 

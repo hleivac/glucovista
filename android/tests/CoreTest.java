@@ -72,7 +72,7 @@ public class CoreTest {
                 "lluNoPatients", "lluSessionReuse", "lluReauth", "lluLoop", "lluBadTime", "nightscout", "nsNoDate",
                 "staleRules", "cache", "concurrent", "transientError", "settingsMask", "ranges", "demo", "contract",
                 "miniPolicy", "startPolicy", "tonal", "apariencia", "settingsNew",
-                "secretos", "secretosClavePerdida", "alertasEpisodios", "alertasRepeticion", "alertasSilencio", "alertasSinDatos", "alertasCaida", "alertasAjustes", "sonidos",
+                "secretos", "secretosClavePerdida", "alertasEpisodios", "alertasRepeticion", "alertasSilencio", "alertasEntendido", "alertasSinDatos", "alertasCaida", "alertasAjustes", "sonidos",
                 // Regresión de la revisión de seguridad (casos tomados de las pruebas de concepto)
                 "regH04NaN", "regH05Anidado", "regH10Futuro", "regI05Numeros", "regH18Colores", "regH12Destino",
                 "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas",
@@ -575,6 +575,8 @@ public class CoreTest {
                 && "enorme".equals(m.numberSize) && "mmol".equals(m.units) && "06:30".equals(m.lightFrom), "ajustes de apariencia");
         Settings m2 = new Settings().merged(Json.obj(Json.parse("{\"style\":\"windows\",\"units\":\"kg\"}")));
         check("material".equals(m2.style) && "mgdl".equals(m2.units), "valores desconocidos se ignoran");
+        for (String d : new String[]{"aurora", "instrumento", "capas", "curva"})
+            check(d.equals(new Settings().merged(Json.obj(Json.parse("{\"style\":\"" + d + "\"}"))).style), "estilo " + d + " aceptado");
         boolean err = false;
         try { new Settings().merged(Json.obj(Json.parse("{\"customColors\":\"#FFF\"}"))); } catch (GlucoException e) { err = true; }
         check(err, "colores personalizados inválidos rechazados");
@@ -796,6 +798,44 @@ public class CoreTest {
         check(AlertEngine.enHorario(13 * 60, "12:00", "14:00") && !AlertEngine.enHorario(14 * 60, "12:00", "14:00"), "horario de día");
         AlertEngine.reanudar(e);
         eq(0L, e.silenciadoHasta, "reanudar");
+    }
+
+    static void alertasEntendido() {
+        Settings s = alertas();
+        long t = NOW;
+        // baja: «Entendido» calla hasta que termine el episodio
+        AlertEngine.Estado e = new AlertEngine.Estado();
+        eq(AlertEngine.B, AlertEngine.evaluar(s, lect(65, 0, t), t, 0, e).sonar, "baja suena");
+        AlertEngine.entendido(e, t + 30);
+        AlertEngine.Decision d = AlertEngine.evaluar(s, lect(65, 0, t + 3 * 3600), t + 3 * 3600, 180, e);
+        eq(-1, d.sonar, "baja entendida: no repite ni a las 3 h");
+        check(d.entendida && d.principal == AlertEngine.B && d.entendidaHasta == 0 && !d.silenciada, "sigue visible como entendida");
+        eq(-1, AlertEngine.evaluar(s, lect(80, 0, t + 3 * 3600 + 60), t + 3 * 3600 + 60, 181, e).principal, "sale del episodio");
+        eq(AlertEngine.B, AlertEngine.evaluar(s, lect(65, 0, t + 3 * 3600 + 120), t + 3 * 3600 + 120, 182, e).sonar, "episodio nuevo: suena otra vez");
+        // urgente baja: vuelve a sonar a los 30 min si sigue
+        AlertEngine.Estado e2 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(50, 0, t), t, 0, e2);
+        AlertEngine.entendido(e2, t + 60);
+        d = AlertEngine.evaluar(s, lect(50, 0, t + 600), t + 600, 10, e2);
+        check(d.sonar == -1 && d.entendida && d.entendidaHasta == t + 60 + 1800, "urgente baja entendida: calla 30 min");
+        eq(-1, AlertEngine.evaluar(s, lect(50, 0, t + 1800), t + 1800, 30, e2).sonar, "aún callada a los 29 min");
+        d = AlertEngine.evaluar(s, lect(50, 0, t + 1860), t + 1860, 31, e2);
+        check(d.sonar == AlertEngine.UB && !d.entendida, "a los 30 min sigue baja: vuelve a sonar");
+        eq(AlertEngine.UB, AlertEngine.evaluar(s, lect(50, 0, t + 2160), t + 2160, 36, e2).sonar, "y repite cada 5 min");
+        // de baja a urgente baja: lo entendido de la baja no calla la urgente
+        AlertEngine.Estado e3 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(65, 0, t), t, 0, e3);
+        AlertEngine.entendido(e3, t + 30);
+        eq(AlertEngine.UB, AlertEngine.evaluar(s, lect(52, -1, t + 300), t + 300, 5, e3).sonar, "baja entendida y cae a urgente: suena");
+        // reloj que retrocede: el «Entendido» se descarta (mejor sonar)
+        AlertEngine.Estado e4 = new AlertEngine.Estado();
+        AlertEngine.evaluar(s, lect(65, 0, t), t, 0, e4);
+        AlertEngine.entendido(e4, t + 7200);
+        check(!AlertEngine.evaluar(s, lect(65, 0, t + 60), t + 60, 1, e4).entendida, "entendido en el futuro se descarta");
+        // persistencia
+        KeyValue kv = new KeyValue.Memory();
+        e2.guardar(kv);
+        eq(t + 60, AlertEngine.Estado.cargar(kv).entendido[AlertEngine.UB], "entendido persistente");
     }
 
     static void alertasSinDatos() {

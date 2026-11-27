@@ -1,0 +1,89 @@
+/* GlucoVista 2.5 — diseños sobre la base Material (body.d-aurora, d-instrumento, d-capas, d-curva).
+   Los colores de cada rango y paleta siguen viniendo de temas.css: aquí solo hay forma, transparencias
+   y capas decorativas que toman el color del rango con currentColor (.acento = color primario del rango).
+   app.js no aplica ningún diseño en alto contraste ni en la vista compacta.
+   Compatible con Chromium 37: sin var(), grid, gap, backdrop-filter, filtros ni brillos de texto. */
+
+.deco, .aura, .curva-fondo, .dial { display: none; }
+.deco { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.aura, .curva-fondo, .dial { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.curva-fondo svg, .dial svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
+.lectura, .sub, .viejo-banner, .col-compacta { position: relative; }
+/* Los arcos son trazos: los colores fijos de rango (temas.css) también ponen fill, que aquí no corresponde */
+.gauge path, .dial path { fill: none !important; }
+
+/* Tarjetas de los diseños: superficie apenas marcada sobre el fondo del rango */
+body.e-material.d-aurora .card, body.e-material.d-instrumento .card, body.e-material.d-curva .card {
+  background-color: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .09);
+}
+body.e-material.claro.d-aurora .card, body.e-material.claro.d-instrumento .card, body.e-material.claro.d-curva .card {
+  background-color: rgba(255, 255, 255, .6); border-color: rgba(0, 0, 0, .08);
+}
+
+/* ===================== 01 Aurora: resplandor del color del rango detrás del número ===================== */
+body.e-material.d-aurora .hero { background-color: transparent; color: inherit; }
+body.d-aurora .aura {
+  display: block;
+  background-image: radial-gradient(ellipse closest-side at 50% 50%, currentColor 0%, rgba(0, 0, 0, 0) 100%);
+  opacity: .34;
+}
+body.claro.d-aurora .aura { opacity: .2; }
+body.d-aurora .valor { font-weight: 600; }
+body.d-aurora[data-estado="viejo"] .aura, body.d-aurora[data-estado="vacio"] .aura { display: none; }
+
+/* ===================== 02 Instrumento: dial de 270° alrededor del número ===================== */
+body.e-material.d-instrumento .hero {
+  background-color: rgba(255, 255, 255, .035); color: inherit; border: 1px solid rgba(255, 255, 255, .07);
+}
+body.e-material.claro.d-instrumento .hero { background-color: rgba(255, 255, 255, .55); border-color: rgba(0, 0, 0, .07); }
+body.d-instrumento .dial { display: block; top: 3%; bottom: 3%; }
+body.d-instrumento .dial-et { font-size: 10px; font-weight: 700; }
+body.d-instrumento .dial-tic { stroke: currentColor; stroke-width: 1.4; opacity: .55; }
+body.d-instrumento .card-gauge { display: none; }
+/* La unidad y la tendencia van en la abertura inferior del dial */
+body.d-instrumento .sub { position: absolute; left: 0; right: 0; bottom: 4%; margin: 0; text-align: center; font-size: 1.2rem; }
+body.d-instrumento[data-estado="viejo"] .dial, body.d-instrumento[data-estado="vacio"] .dial { opacity: .35; }
+
+/* ===================== 07 Capas: paneles translúcidos sobre un degradado del rango ===================== */
+body.d-capas .deco {
+  display: block;
+  background-image: linear-gradient(135deg, currentColor 0%, rgba(0, 0, 0, 0) 58%),
+                    linear-gradient(315deg, rgba(64, 86, 210, .9) 0%, rgba(0, 0, 0, 0) 62%);
+  opacity: .42;
+}
+body.claro.d-capas .deco { opacity: .3; }
+body.e-material.d-capas .hero, body.e-material.d-capas .card {
+  background-color: rgba(8, 12, 28, .5); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, .18);
+  box-shadow: 0 1.4vh 4vh rgba(4, 8, 20, .35);
+}
+body.e-material.d-capas .card { background-color: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .2); box-shadow: none; }
+body.d-capas .card-tit, body.d-capas .gauge-et { color: #E6ECF7; fill: #E6ECF7; }
+body.e-material.claro.d-capas .hero, body.e-material.claro.d-capas .card {
+  background-color: rgba(255, 255, 255, .62); color: inherit; border-color: rgba(255, 255, 255, .85);
+  box-shadow: 0 1.4vh 4vh rgba(30, 40, 80, .12);
+}
+body.claro.d-capas .card-tit { color: inherit; }
+body.claro.d-capas .gauge-et { fill: #3A4152; }
+body.d-capas .hero { border-radius: 28px; }
+body.d-capas .card { border-radius: 24px; }
+
+/* ===================== 08 Curva: la curva de 3 horas como fondo del número ===================== */
+body.e-material.d-curva .hero { background-color: transparent; color: inherit; }
+body.d-curva .curva-fondo { display: block; }
+body.d-curva .lado { display: none; }
+body.d-curva .hero {
+  -webkit-align-items: flex-start; align-items: flex-start;
+  -webkit-justify-content: flex-start; justify-content: flex-start;
+  padding: 1vh 2vw 30vh;
+}
+body.d-curva .lectura { -webkit-justify-content: flex-start; justify-content: flex-start; }
+body.d-curva .viejo-banner { -webkit-align-self: center; align-self: center; }
+body.d-curva .curva-banda { fill: currentColor; fill-opacity: .07; }
+body.d-curva .curva-lim { stroke: rgba(255, 255, 255, .28); stroke-width: 1.5; stroke-dasharray: 6 6; }
+body.claro.d-curva .curva-lim { stroke: rgba(0, 0, 0, .25); }
+body.d-curva .curva-area { stroke: none; }
+body.d-curva .curva-linea { fill: none; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+body.d-curva[data-estado="viejo"] .curva-fondo { opacity: .4; }
+@media (orientation: portrait) {
+  body.d-curva .hero { padding: 2vh 5vw 22vh; }
+}

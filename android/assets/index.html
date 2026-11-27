@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="temas.css">
+<link rel="stylesheet" href="disenos.css">
 </head>
 <body class="t-viejo" data-estado="cargando">
 
@@ -51,6 +52,7 @@
 </svg>
 
 <!-- ===================== Pantalla principal ===================== -->
+<div class="deco acento" id="deco" aria-hidden="true"></div>
 <div id="vista" class="vista">
   <header class="appbar">
     <div class="paciente" id="paciente">GlucoVista</div>
@@ -63,6 +65,9 @@
   <div class="contenido">
     <div class="col-principal">
       <section class="hero" id="hero" aria-live="polite">
+        <i class="aura acento" aria-hidden="true"></i>
+        <div class="curva-fondo acento" id="curvaFondo" aria-hidden="true"></div>
+        <div class="dial" id="dial" aria-hidden="true"></div>
         <div class="lectura" id="lectura">
           <span class="valor-caja"><span class="valor" id="valor">---</span><i class="tachado" aria-hidden="true"></i></span>
           <span class="flecha" id="flecha" aria-hidden="true"></span>
@@ -75,7 +80,8 @@
         <svg class="alerta-ico"><use id="alertaIco" xlink:href="#i-campana"/></svg>
         <div class="alerta-txt"><strong id="alertaTit"></strong><span id="alertaMsg"></span></div>
         <div class="alerta-btns" id="alertaBtns">
-          <button class="btn btn-grande" id="btnSil30" type="button">Silenciar 30 min</button>
+          <button class="btn btn-grande" id="btnEntendido" type="button">Entendido</button>
+          <button class="btn btn-chico" id="btnSil30" type="button">Silenciar 30 min</button>
           <button class="btn btn-chico" id="btnSil15" type="button">15 min</button>
           <button class="btn btn-chico" id="btnSil60" type="button">60 min</button>
           <button class="btn btn-grande" id="btnReanudar" type="button" hidden>Reanudar alertas</button>
@@ -276,9 +282,13 @@
     </div>
     <div class="seccion">
       <div class="seccion-tit">Estilo</div>
-      <div class="segmentado" id="segEstilo">
+      <div class="segmentado seg-rejilla" id="segEstilo">
         <button type="button" class="seg" data-estilo="material"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Material You</button>
         <button type="button" class="seg" data-estilo="ios"><svg class="seg-check"><use xlink:href="#i-check"/></svg>iPhone (iOS)</button>
+        <button type="button" class="seg" data-estilo="aurora"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Aurora</button>
+        <button type="button" class="seg" data-estilo="instrumento"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Instrumento</button>
+        <button type="button" class="seg" data-estilo="capas"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Capas</button>
+        <button type="button" class="seg" data-estilo="curva"><svg class="seg-check"><use xlink:href="#i-check"/></svg>Curva</button>
       </div>
       <button class="item item-sw" type="button" id="apContraste" role="switch" aria-checked="false"><svg class="item-ico"><use xlink:href="#i-contraste"/></svg><span class="item-txt"><span class="item-tit">Alto contraste</span><span class="supporting">Fondo negro o blanco puro, bordes gruesos, contraste 7:1</span></span><span class="sw"><span class="sw-pista"><span class="sw-bola"></span></span></span></button>
     </div>

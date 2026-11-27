@@ -341,6 +341,11 @@ public final class JsBridge {
     }
 
     @JavascriptInterface
+    public void acknowledgeAlerts() {
+        AlertManager.entendido(app);
+    }
+
+    @JavascriptInterface
     public void resumeAlerts() {
         AlertManager.reanudar(app);
     }

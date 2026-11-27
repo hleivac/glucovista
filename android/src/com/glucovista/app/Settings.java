@@ -16,7 +16,7 @@ public final class Settings {
     public static final List<String> SCENARIOS = Arrays.asList("rango", "baja", "urgbaja", "alta", "urgalta", "sindatos", "ciclo");
     public static final List<String> NIGHT = Arrays.asList("off", "on", "auto");
     public static final List<String> MODES = Arrays.asList("oscuro", "claro", "auto");
-    public static final List<String> STYLES = Arrays.asList("material", "ios");
+    public static final List<String> STYLES = Arrays.asList("material", "ios", "aurora", "instrumento", "capas", "curva");
     public static final List<String> PALETTES = Arrays.asList("estandar", "daltonismo", "pastel", "personalizada");
     public static final List<String> SIZES = Arrays.asList("auto", "grande", "enorme");
     public static final List<String> FLOAT_SIZES = Arrays.asList(VentanaFlotante.TAMANOS);

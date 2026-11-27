@@ -15,7 +15,7 @@ cd "$(dirname "$0")"
 HERE=$(pwd)
 TOOLS=${TOOLS:-/home/claude/tools}
 OUT=${OUT:-$HERE/../builds}
-VERSION=2.4.1
+VERSION=2.5.0
 
 if [ -n "${GV_SIGNING_ENV:-}" ]; then
   [ -r "$GV_SIGNING_ENV" ] || { echo "ERROR: no se puede leer GV_SIGNING_ENV=$GV_SIGNING_ENV" >&2; exit 2; }
@@ -40,7 +40,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 echo "== 1. Interfaz: sincronizar assets/ desde ../web (misma fuente)"
 mkdir -p assets
-for f in index.html app.css temas.css logica.js app.js datos.js icon.svg; do cp "../web/$f" "assets/$f"; done
+for f in index.html app.css temas.css disenos.css logica.js app.js datos.js icon.svg; do cp "../web/$f" "assets/$f"; done
 cp ../LICENSE assets/LICENSE.txt   # copia de la GPL-3.0 dentro de la APK
 
 echo "== 2. Pruebas del núcleo de datos en el host"
@@ -80,7 +80,7 @@ sdkInfo:
 packageInfo:
   forcedPackageId: 127
 versionInfo:
-  versionCode: 27
+  versionCode: 28
   versionName: $VERSION
 resourcesAreCompressed: false
 doNotCompress:

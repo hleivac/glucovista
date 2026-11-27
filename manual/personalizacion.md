@@ -4,6 +4,13 @@ Todo se ve en **vista previa en vivo** antes de guardar (se puede previsualizar 
 
 - **Modo**: Oscuro, Claro o **Automático**. En Android 10 o superior, Automático sigue el modo oscuro del sistema y cambia en vivo. En Android 9 o anterior usa un horario: claro de 07:00 a 20:00, con horas editables.
 - **Estilo**: **Material You** (tarjetas tonales con el color dinámico del rango) o **iPhone (iOS)**: títulos grandes, listas agrupadas con separadores finos, interruptores verdes, control segmentado, hojas con asa y barras sólidas. Ambos tienen versión clara y oscura y usan las fuentes del sistema (no se descarga nada).
+  Desde la 2.5 hay cuatro diseños más, que usan los colores de Material You y cambian la pantalla principal:
+  - **Aurora**: fondo oscuro con un resplandor del color del rango detrás del número.
+  - **Instrumento**: el número va dentro de un dial de 270° con los cinco rangos y un marcador en el valor actual (reemplaza la tarjeta «Rango»).
+  - **Capas**: paneles translúcidos sobre un degradado que toma el color del rango.
+  - **Curva**: la curva de las últimas 3 horas ocupa el fondo, detrás del número (sin columna lateral).
+
+  Los cuatro funcionan en modo claro y oscuro, con todas las paletas y en mg/dL o mmol/L. Con **alto contraste** o en la **vista compacta** (miniatura) se muestra el estilo Material normal, porque ahí manda la legibilidad. La ventana flotante no cambia.
 - **Alto contraste** (se combina con cualquier estilo y modo): fondo negro o blanco puro, textos sin grises, bordes gruesos y foco aún más marcado; todos los textos superan 7:1. El dato viejo se sigue distinguiendo sin el rayado: tachado grueso, borde punteado y letrero.
 - **Colores de los rangos**:
   - *Estándar*.
@@ -12,7 +19,7 @@ Todo se ve en **vista previa en vivo** antes de guardar (se puede previsualizar 
   - *Propia*: un color por rango desde muestras o un código #RRGGBB. Avisa si un color tiene poco contraste con el fondo o se parece demasiado a otro rango, y ajusta solo el tono del texto y de las tarjetas para que siempre se lea.
 
   El color dinámico de Material You se deriva de la paleta elegida.
-- **Temas predefinidos** (un toque): Noche Material, Día Material, iPhone oscuro, iPhone claro, Alto contraste, Daltonismo y Velador (pastel y pantalla muy atenuada).
+- **Temas predefinidos** (un toque): Noche Material, Día Material, iPhone oscuro, iPhone claro, Aurora, Instrumento, Capas, Curva, Alto contraste, Daltonismo y Velador (pastel y pantalla muy atenuada).
 - **Compartir el tema**: un código corto (por ejemplo `GV1-MOE0AG-OU`) que copia estilo, modo, paleta (con los colores propios), contraste, tamaño y unidades a otro equipo. Antes de aplicarlo se revisa que esté completo y bien escrito.
 - **Tamaño del número**: Automático, Grande (quita la columna lateral) o Enorme. El número nunca toca la flecha.
 - **Unidades**: mg/dL o **mmol/L** (con un decimal y coma: 6,2). Los rangos se editan en la unidad elegida, pero se guardan en mg/dL sin perder exactitud.

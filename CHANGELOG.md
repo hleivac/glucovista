@@ -2,6 +2,11 @@
 
 Cada versión publicada lleva estas notas en su release de GitHub y en `glucovista-version.json` (ver `tools/publicar-release.sh`). La sección de cada versión empieza con `## X.Y.Z` y su texto es el que muestra la app al ofrecer la actualización: conviene que sea breve.
 
+## 2.5.0
+- Alertas: nuevo botón «Entendido» (también en la notificación). Apaga la alerta hasta que termine el episodio; la urgente baja vuelve a sonar a los 30 min si sigue baja.
+- Cuatro estilos nuevos en Apariencia: Aurora, Instrumento (dial), Capas y Curva (las 3 horas detrás del número). Funcionan en claro y oscuro y con todas las paletas.
+- Corregido un relleno sobrante en los arcos del indicador de rango.
+
 ## 2.4.1
 - Aviso inicial y «Acerca de» más claros: proyecto no oficial, sin afiliación con Abbott ni Nightscout; LibreLinkUp se consulta sin una API oficial y puede dejar de funcionar.
 - Se aclara que la app también se conecta a GitHub para buscar actualizaciones.

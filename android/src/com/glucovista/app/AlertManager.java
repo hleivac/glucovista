@@ -62,6 +62,26 @@ public final class AlertManager {
         }
     }
 
+    /** «Entendido»: calla las alertas activas hasta que termine el episodio (urgente baja: máx. 30 min). */
+    public static void entendido(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        synchronized (LOCK) {
+            KeyValue kv = store(app);
+            AlertEngine.Estado e = AlertEngine.Estado.cargar(kv);
+            long ahora = System.currentTimeMillis() / 1000L;
+            AlertEngine.entendido(e, ahora);
+            e.guardar(kv);
+            Map<String, Object> m = Json.obj(Json.tryParse(kv.get("ultima", "{}")));
+            if (m != null && m.get("activa") != null) {
+                m.put("entendida", true);
+                m.put("entendidaHasta", "ub".equals(m.get("activa")) ? ahora + AlertEngine.ENTENDIDO_UB_S : 0L);
+                kv.put("ultima", Json.write(m));
+            }
+            AlertSound.stop();
+            cancelar(app);
+        }
+    }
+
     public static void reanudar(Context ctx) {
         synchronized (LOCK) {
             KeyValue kv = store(ctx);
@@ -80,6 +100,8 @@ public final class AlertManager {
         m.put("color", d.principal >= 0 ? AlertEngine.colorDe(d.principal, r, s) : null);
         m.put("silenciada", d.silenciada);
         m.put("silenciadoHasta", d.silenciadoHasta);
+        m.put("entendida", d.entendida);
+        m.put("entendidaHasta", d.entendidaHasta);
         m.put("repiteMin", d.principal >= 0 ? s.alertRepeat[d.principal] : 0);
         kv.put("ultima", Json.write(m));
     }
@@ -104,6 +126,8 @@ public final class AlertManager {
         PendingIntent pAbrir = PendingIntent.getActivity(ctx, 30, abrir, Gluco.pendingFlags());
         Intent sil = new Intent(ctx, AlertActionReceiver.class).setAction(AlertActionReceiver.SILENCIAR).putExtra("min", 30);
         PendingIntent pSil = PendingIntent.getBroadcast(ctx, 31, sil, Gluco.pendingFlags());
+        Intent ent = new Intent(ctx, AlertActionReceiver.class).setAction(AlertActionReceiver.ENTENDIDO);
+        PendingIntent pEnt = PendingIntent.getBroadcast(ctx, 32, ent, Gluco.pendingFlags());
         @SuppressWarnings("deprecation")
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, Gluco.CH_ALERTAS) : new Notification.Builder(ctx);
         int estado = d.principal == AlertEngine.SIN ? Ranges.STALE
@@ -117,6 +141,7 @@ public final class AlertManager {
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(false)
+                .addAction(new Notification.Action.Builder(0, "Entendido", pEnt).build())
                 .addAction(new Notification.Action.Builder(0, "Silenciar 30 min", pSil).build());
         if (Build.VERSION.SDK_INT < 26) {
             b.setPriority(Notification.PRIORITY_HIGH);

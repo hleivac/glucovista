@@ -16,7 +16,8 @@
  *     datos.modoMiniatura(), datos.abrirPermisoVentana(), datos.notificacion(b), datos.salir()
  *     datos.estadoAlertas()        -> { activa: "ub"|"b"|"a"|"ua"|"sindatos"|"caida"|null, nombre, mensaje,
  *                                       color (rango para el color), silenciada, silenciadoHasta, repiteMin }
- *     datos.silenciarAlertas(min), datos.reanudarAlertas()
+ *     datos.silenciarAlertas(min), datos.reanudarAlertas(), datos.entenderAlertas()
+ *       («Entendido»: calla hasta que termine el episodio; urgente baja vuelve a sonar a los 30 min)
  *     datos.probarSonido(sonido, volumen), datos.pararSonido(), datos.elegirSonidoSistema()
  *     (las alertas se deciden y suenan en el código nativo; la interfaz solo las muestra)
  *   Con callback (consultan la red; nunca bloquean la pantalla):
@@ -102,6 +103,7 @@
       estadoAlertas: function () { return json(puente.getAlertState(), {}); },
       silenciarAlertas: function (min) { puente.snoozeAlerts(min | 0); },
       reanudarAlertas: function () { puente.resumeAlerts(); },
+      entenderAlertas: function () { if (puente.acknowledgeAlerts) puente.acknowledgeAlerts(); },
       probarSonido: function (sonido, vol) { puente.testAlertSound(String(sonido), vol | 0); },
       pararSonido: function () { puente.stopAlertSound(); },
       elegirSonidoSistema: function () { puente.pickSystemSound(); }
@@ -129,7 +131,7 @@
       tipo: 'http',
       disponible: false,
       plataforma: function () {
-        return { platform: 'web', version: '2.4.1', isTv: false, pip: false, miniMode: 'ninguno',
+        return { platform: 'web', version: '2.5.0', isTv: false, pip: false, miniMode: 'ninguno',
           overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false };
       },
       leerConfig: function () { return { configured: false }; },
@@ -160,6 +162,7 @@
       estadoAlertas: function () { return {}; },
       silenciarAlertas: function () {},
       reanudarAlertas: function () {},
+      entenderAlertas: function () {},
       probarSonido: function () {},
       pararSonido: function () {},
       elegirSonidoSistema: function () {}

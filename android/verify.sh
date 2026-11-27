@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.4.1.apk}
+APK=${1:-../builds/GlucoVista-2.5.0.apk}
 # Huella SHA-256 del certificado de la llave privada del dueño (publicada en el README).
 CERT_ESPERADO=9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10
 # Llave debug pública incluida en uber-apk-signer: NUNCA debe firmar una versión publicada.
@@ -28,8 +28,8 @@ M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 27" "versionCode 27"
-tiene "$Y" "versionName: 2.4.1" "versionName 2.4.1"
+tiene "$Y" "versionCode: 28" "versionCode 28"
+tiene "$Y" "versionName: 2.5.0" "versionName 2.5.0"
 tiene "$Y" "minSdkVersion: 21" "minSdk 21"
 tiene "$Y" "targetSdkVersion: 34" "targetSdk 34"
 for p in INTERNET SYSTEM_ALERT_WINDOW FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
@@ -97,7 +97,7 @@ done
 if grep -qiE 'Authorization|Bearer|ghp_|github_pat_' "$SM/com/glucovista/app/Actualizador.smali" "$SA"; then mal "credenciales en el código de actualizaciones"; else ok "sin credenciales en el código de actualizaciones"; fi
 grep -q 'setInstanceFollowRedirects' "$SM/com/glucovista/app/Actualizador.smali" && ok "redirecciones manuales verificadas" || mal "redirecciones"
 echo "Recursos y assets:"
-for f in index.html app.css temas.css logica.js app.js datos.js icon.svg; do
+for f in index.html app.css temas.css disenos.css logica.js app.js datos.js icon.svg; do
   if cmp -s "$W/dec/assets/$f" "../web/$f"; then ok "assets/$f idéntico a web/$f"; else mal "assets/$f distinto de web/$f"; fi
 done
 [ -f "$W/dec/res/drawable-xhdpi/tv_banner.png" ] && ok "tv_banner.png" || mal "tv_banner.png"
@@ -110,7 +110,7 @@ anot=$(grep -c 'Landroid/webkit/JavascriptInterface;' "$S")
 # todos los métodos públicos salvo el constructor deben estar anotados
 pub=$(grep '^.method public' "$S" | grep -vc 'constructor')
 [ "$anot" = "$pub" ] && ok "$anot de $pub métodos públicos anotados" || mal "anotados $anot de $pub"
-for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount finishFirstUse openNotificationSettings checkUpdate getUpdateState downloadUpdate cancelUpdate installUpdate openInstallSettings; do
+for m in getConfig saveConfig requestReading testConfig getPlatform enterMiniMode openOverlaySettings setNotification exitApp uiGet uiSet getAlertState snoozeAlerts resumeAlerts acknowledgeAlerts testAlertSound stopAlertSound pickSystemSound forgetAccount finishFirstUse openNotificationSettings checkUpdate getUpdateState downloadUpdate cancelUpdate installUpdate openInstallSettings; do
   awk -v m="$m" '$0 ~ "^.method public .*"m"\\(" {f=1} f && /JavascriptInterface/ {print "si"; exit} f && /^.end method/ {exit}' "$S" | grep -q si && ok "  $m" || mal "  $m sin anotación"
 done
 cmp -s "$W/dec/assets/LICENSE.txt" ../LICENSE && ok "LICENSE.txt (GPL-3.0) incluida en la APK" || mal "falta LICENSE.txt en la APK"
@@ -129,9 +129,9 @@ if node ../tests/compat/revisar_compat.js "$NODE_DIR/node_modules/acorn" ../web/
 #  css-overflow (solo se usa overflow de un valor), css-appearance (se usa -webkit-appearance),
 #  font-family-system-ui (system-ui es un respaldo dentro de la pila de fuentes) y
 #  prefers-reduced-motion (mejora progresiva: los motores viejos ignoran el bloque).
-DOI=$("$NODE_DIR/node_modules/.bin/doiuse" --browsers "Chrome 37" --ignore "css-overflow,css-appearance,font-family-system-ui,prefers-reduced-motion" ../web/app.css ../web/temas.css 2>&1)
+DOI=$("$NODE_DIR/node_modules/.bin/doiuse" --browsers "Chrome 37" --ignore "css-overflow,css-appearance,font-family-system-ui,prefers-reduced-motion" ../web/app.css ../web/temas.css ../web/disenos.css 2>&1)
 if [ -z "$DOI" ]; then ok "CSS: doiuse sin problemas para Chrome 37"; else mal "CSS: doiuse reporta problemas"; echo "$DOI" | head -20; fi
-perl -0pe 's{/\*.*?\*/}{}gs' ../web/app.css ../web/temas.css > "$W/css-sin-comentarios.css"
+perl -0pe 's{/\*.*?\*/}{}gs' ../web/app.css ../web/temas.css ../web/disenos.css > "$W/css-sin-comentarios.css"
 if grep -nE 'var\(|display:\s*(-webkit-)?grid|[^-]gap:|:focus-visible|(^|[ ;{])inset:|aspect-ratio|color-mix|backdrop-filter|:has\(|@container|clamp\(|[^a-z-]min\(|[^a-z-]max\(|text-shadow|-webkit-text-stroke' "$W/css-sin-comentarios.css"; then
   mal "CSS con funciones posteriores a Chrome 37 (lista de arriba)"
 else ok "CSS sin var(), grid, gap, :focus-visible, inset, aspect-ratio, color-mix, backdrop-filter, :has, clamp/min/max ni brillos"; fi

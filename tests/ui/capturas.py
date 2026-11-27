@@ -8,6 +8,7 @@ solapen ni se salgan de la ventana.
 Uso: python3 tests/ui/capturas.py [carpeta_salida]
 """
 import json
+import os
 import pathlib
 import sys
 
@@ -127,7 +128,7 @@ def verificar(cond, msg):
 
 def main():
     with sync_playwright() as p:
-        nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        nav = p.chromium.launch(executable_path=os.environ.get("GV_CHROME", "/usr/bin/google-chrome") or None, args=["--no-sandbox"])
 
         # 1) Primer uso: aviso, asistente y error de conexión
         ctx, pg = pagina(nav, TV, {}, "primer-uso")
@@ -559,12 +560,17 @@ def main():
         alerta_ub = {"activa": "ub", "nombre": "Urgente baja", "mensaje": "Urgente baja: 49 mg/dL ↓", "color": "ub", "repiteMin": 5}
         ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="urgbaja"), "ui": ACEPTADO, "alerta": alerta_ub}, "alerta-tv")
         pg.wait_for_timeout(400)
-        verificar(pg.is_visible("#alerta") and pg.is_visible("#btnSil30"), "no se ve la alerta activa")
-        verificar(pg.evaluate("document.activeElement.id") == "btnSil30", "el foco no está en «Silenciar» (control remoto)")
+        verificar(pg.is_visible("#alerta") and pg.is_visible("#btnEntendido") and pg.is_visible("#btnSil30"), "no se ve la alerta activa")
+        verificar(pg.evaluate("document.activeElement.id") == "btnEntendido", "el foco no está en «Entendido» (control remoto)")
         foto(pg, "92-alerta-activa-tv")
         pg.keyboard.press("Enter")       # OK del control remoto
         pg.wait_for_timeout(200)
-        verificar("snooze:30" in pg.evaluate("window.__mockLlamadas.join(',')"), "OK no silenció 30 min")
+        verificar("entendido" in pg.evaluate("window.__mockLlamadas.join(',')"), "OK no marcó «Entendido»")
+        verificar(not pg.is_visible("#btnEntendido") and "vuelve a sonar a las" in pg.inner_text("#alertaMsg"), "no muestra el estado entendido (urgente baja: 30 min)")
+        foto(pg, "92b-alerta-entendida-tv")
+        pg.click("#btnSil30")
+        pg.wait_for_timeout(200)
+        verificar("snooze:30" in pg.evaluate("window.__mockLlamadas.join(',')"), "no silenció 30 min")
         verificar(pg.is_visible("#btnReanudar") and "silenciada hasta" in pg.inner_text("#alertaMsg"), "no muestra el estado silenciado")
         foto(pg, "93-alerta-silenciada-tv")
         ctx.close()
@@ -624,6 +630,32 @@ def main():
                                        "alerta": {"activa": "ub", "nombre": "Urgente baja", "mensaje": "Urgente baja: 49 mg/dL ↓", "color": "ub", "repiteMin": 5}}, "alerta-tel")
         pg.wait_for_timeout(400)
         foto(pg, "59-telefono-alerta-activa")
+        ctx.close()
+
+        # Diseños 2.5 (Aurora, Instrumento, Capas, Curva): TV en rango, TV claro, teléfono con urgente baja
+        alerta_tel = {"activa": "ub", "nombre": "Urgente baja", "mensaje": "Urgente baja: 49 mg/dL ↓", "color": "ub", "repiteMin": 5}
+        for n, dis in enumerate(["aurora", "instrumento", "capas", "curva"]):
+            for sufijo, disp, extra, esc, al in [("tv", TV, {}, "rango", None), ("tv-claro", TV, {"appearanceMode": "claro"}, "alta", None),
+                                                 ("telefono", iphone, {}, "urgbaja", alerta_tel)]:
+                nombre = f"D{n + 1}-diseno-{dis}-{sufijo}"
+                datos_p = {"config": dict(DEMO, demoScenario=esc, style=dis, **extra), "ui": ACEPTADO}
+                if disp is iphone:
+                    datos_p["plat"] = telefono
+                if al:
+                    datos_p["alerta"] = al
+                ctx, pg = pagina(nav, disp, datos_p, nombre)
+                pg.wait_for_timeout(400)
+                clases = pg.evaluate("document.body.className").split()
+                verificar("d-" + dis in clases and "e-material" in clases, f"{nombre}: falta el diseño ({clases})")
+                caja = pg.evaluate("(function(){var h=document.getElementById('hero').getBoundingClientRect(),l=document.getElementById('lectura').getBoundingClientRect();"
+                                   "return [h.left,h.top,h.right,h.bottom,l.left,l.top,l.right,l.bottom];})()")
+                verificar(caja[4] >= caja[0] - 1 and caja[6] <= caja[2] + 1 and caja[5] >= caja[1] - 1 and caja[7] <= caja[3] + 1,
+                          f"{nombre}: el número se sale de la tarjeta {caja}")
+                foto(pg, nombre)
+                ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, demoScenario="rango", style="capas", highContrast=True), "ui": ACEPTADO}, "diseno-ac")
+        pg.wait_for_timeout(300)
+        verificar("d-capas" not in pg.evaluate("document.body.className"), "en alto contraste no debe aplicarse el diseño")
         ctx.close()
         ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": dict(telefono, screenOffAlerts=True)}, "alertas-tel")
         pg.wait_for_timeout(300)
@@ -738,7 +770,7 @@ def main():
             plat = {} if disp is TV else dict(telefono, autoMini=False, notifEnabled=True)
             ctx, pg = pagina(nav, disp, {"config": dict(DEMO), "ui": ACEPTADO, "act": "nueva", "plat": plat}, nombre)
             pg.wait_for_timeout(500)
-            verificar(pg.is_visible("#chipAct") and "2.4.2" in pg.inner_text("#chipAct"), f"{nombre}: falta el aviso de versión disponible")
+            verificar(pg.is_visible("#chipAct") and "2.5.1" in pg.inner_text("#chipAct"), f"{nombre}: falta el aviso de versión disponible")
             verificar(pg.evaluate("document.activeElement.id") != "chipAct", "el aviso no debe robar el foco")
             foto(pg, nombre + "-aviso", revisar=False)
             if disp is TV:
@@ -750,7 +782,7 @@ def main():
             else:
                 pg.click("#chipAct")
             pg.wait_for_timeout(300)
-            verificar(pg.is_visible("#dlgAct") and pg.is_visible("#btnActInstalar") and "2.4.2" in pg.inner_text("#actEstado"), f"{nombre}: diálogo de versión disponible")
+            verificar(pg.is_visible("#dlgAct") and pg.is_visible("#btnActInstalar") and "2.5.1" in pg.inner_text("#actEstado"), f"{nombre}: diálogo de versión disponible")
             verificar(not any(c.startswith("downloadUpdate") for c in pg.evaluate("window.__mockLlamadas")), "nunca descargar sin que el usuario lo pida")
             foto(pg, nombre, revisar=False)
             ctx.close()

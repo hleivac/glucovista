@@ -282,7 +282,7 @@
     ['m', '.sw.on .sw-pista', 'background-color', 'primary'], ['m', '.sw.on .sw-pista', 'border-color', 'primary'],
     ['m', '.sw.on .sw-bola', 'background-color', 'onPrimary'],
     ['', '.campo input:focus', 'border-color', 'primary'], ['', '.campo select:focus', 'border-color', 'primary'],
-    ['', '.spark-curva', 'stroke', 'primary'], ['', '.deslizador::-webkit-slider-thumb', 'background-color', 'primary'],
+    ['', '.spark-curva', 'stroke', 'primary'], ['', '.acento', 'color', 'primary'], ['', '.deslizador::-webkit-slider-thumb', 'background-color', 'primary'],
     ['m', '', 'background-color', 'surf'], ['m', '.card', 'background-color', 'scc'], ['m', '.seccion', 'background-color', 'scc'],
     ['m', '.dialogo', 'background-color', 'scHigh'], ['m', '.gauge-marca', 'stroke', 'scc']
   ];
@@ -421,7 +421,7 @@
   //   GV1-<estilo M|I><modo O|C|A><paleta E|D|P|X><contraste 0|1><tamaño A|G|E><unidad G|M>[-<5 colores hex>]-<control>
   // ===========================================================================
   var COD = {
-    style: { material: 'M', ios: 'I' }, appearanceMode: { oscuro: 'O', claro: 'C', auto: 'A' },
+    style: { material: 'M', ios: 'I', aurora: 'R', instrumento: 'N', capas: 'K', curva: 'V' }, appearanceMode: { oscuro: 'O', claro: 'C', auto: 'A' },
     palette: { estandar: 'E', daltonismo: 'D', pastel: 'P', personalizada: 'X' },
     highContrast: { 'false': '0', 'true': '1' }, numberSize: { auto: 'A', grande: 'G', enorme: 'E' }, units: { mgdl: 'G', mmol: 'M' }
   };
@@ -444,7 +444,7 @@
   }
   function importarTema(codigo) {
     var c = String(codigo || '').replace(/\s+/g, '').toUpperCase();
-    var m = /^GV1-([MI])([OCA])([EDPX])([01])([AGE])([GM])(?:-([0-9A-F]{30}))?-([0-9A-Z]{2})$/.exec(c);
+    var m = /^GV1-([MIRNKV])([OCA])([EDPX])([01])([AGE])([GM])(?:-([0-9A-F]{30}))?-([0-9A-Z]{2})$/.exec(c);
     if (!m) return { ok: false, error: 'El código no tiene el formato de un tema de GlucoVista (GV1-…).' };
     var cuerpo = c.substring(0, c.length - 3);
     if (control(cuerpo) !== m[8]) return { ok: false, error: 'El código está incompleto o tiene un error de tipeo (no coincide el control).' };
@@ -669,6 +669,10 @@
     { id: 'iosClaro', nombre: 'iPhone claro', ap: { style: 'ios', appearanceMode: 'claro', palette: 'estandar', highContrast: false } },
     { id: 'contraste', nombre: 'Alto contraste', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'estandar', highContrast: true, numberSize: 'grande' } },
     { id: 'dalton', nombre: 'Daltonismo', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'daltonismo', highContrast: false } },
+    { id: 'aurora', nombre: 'Aurora', ap: { style: 'aurora', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
+    { id: 'instrumento', nombre: 'Instrumento', ap: { style: 'instrumento', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
+    { id: 'capas', nombre: 'Capas', ap: { style: 'capas', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
+    { id: 'curva', nombre: 'Curva', ap: { style: 'curva', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
     { id: 'velador', nombre: 'Velador', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'pastel', highContrast: false, nightMode: 'on', nightLevel: 75 } }
   ];
 

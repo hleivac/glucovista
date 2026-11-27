@@ -34,9 +34,9 @@ La app busca actualizaciones en `https://api.github.com/repos/hleivac/glucovista
 
 ```json
 {
- "versionCode": 27,
- "versionName": "2.4.1",
- "apk": "GlucoVista-2.4.1.apk",
+ "versionCode": 28,
+ "versionName": "2.5.0",
+ "apk": "GlucoVista-2.5.0.apk",
  "sha256": "<SHA-256 de la APK>",
  "size": 281298,
  "minSdk": 21,
@@ -58,7 +58,7 @@ La app rechaza la descarga si no coincide cualquiera de estos puntos: SHA-256, n
 ```
 README.md
 android/   código Java propio (sin androidx ni frameworks), manifiesto, recursos, assets, build.sh, verify.sh, tests/
-web/       interfaz compartida (index.html, app.css, temas.css, logica.js, app.js, datos.js), tools/ + manifest e íconos
+web/       interfaz compartida (index.html, app.css, temas.css, disenos.css, logica.js, app.js, datos.js), tools/ + manifest e íconos
 esp32/     firmware completo, platformio.ini, README, build.sh, tests/ y bin/
 tests/ui/  pruebas visuales de la interfaz
 tests/compat/ revisión de compatibilidad del JS con Chromium 37

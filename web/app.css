@@ -290,6 +290,19 @@ body.compacto .flecha polygon { stroke-width: 9; }
 .seg:last-child { border-radius: 0 999px 999px 0; }
 .seg-check { display: none; width: 1.1rem; height: 1.1rem; margin-right: .4rem; }
 .seg.on .seg-check { display: block; }
+/* Segmentado en dos filas de tres (seis estilos); en vertical, tres filas de dos */
+.seg-rejilla { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.seg-rejilla .seg { -webkit-flex: none; flex: none; width: 33.333%; margin: 0; border-radius: 0 !important; }
+.seg-rejilla .seg:nth-child(1) { border-top-left-radius: 1.2rem !important; }
+.seg-rejilla .seg:nth-child(3) { border-top-right-radius: 1.2rem !important; }
+.seg-rejilla .seg:nth-child(4) { border-bottom-left-radius: 1.2rem !important; }
+.seg-rejilla .seg:nth-child(6) { border-bottom-right-radius: 1.2rem !important; }
+@media (orientation: portrait) {
+  .seg-rejilla .seg { width: 50%; }
+  .seg-rejilla .seg:nth-child(3), .seg-rejilla .seg:nth-child(4) { border-radius: 0 !important; }
+  .seg-rejilla .seg:nth-child(2) { border-top-right-radius: 1.2rem !important; }
+  .seg-rejilla .seg:nth-child(5) { border-bottom-left-radius: 1.2rem !important; }
+}
 
 /* Campos de texto (outlined) */
 .campos { margin-top: .4rem; }

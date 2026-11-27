@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.4.1';
+  var VERSION = '2.5.0';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -63,6 +63,10 @@
   var AP_DEFECTO = { appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
     customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl',
     floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-izq', floatDx: -1, floatDy: -1 };
+  /** Estilos: Material o iPhone como base de colores; los diseños (2.5) se dibujan sobre Material. */
+  var NOMBRES_ESTILO = { material: 'Material', ios: 'iPhone', aurora: 'Aurora', instrumento: 'Instrumento', capas: 'Capas', curva: 'Curva' };
+  var DISENOS = { aurora: 1, instrumento: 1, capas: 1, curva: 1 };
+  function estiloBase(st) { return st === 'ios' ? 'ios' : 'material'; }
   var NOMBRES_CORTOS = { ub: 'Urgente baja', b: 'Baja', ok: 'En rango', a: 'Alta', ua: 'Urgente alta' };
   var MUESTRA_PREVIA = { ub: [48, -2], b: [63, -1], ok: [112, 0], a: [214, 1], ua: [292, 2], viejo: [131, 0] };
 
@@ -228,7 +232,7 @@
 
   function aplicarClasesCuerpo() {
     var a = ap(), oscuro = esOscuroAhora(), ac = !!a.highContrast;
-    var estilo = a.style === 'ios' ? 'ios' : 'material', cod = codigoPaleta(a);
+    var estilo = estiloBase(a.style), cod = codigoPaleta(a);
     asegurarCssPersonalizado(a, oscuro, ac);
     var est = E.estadoPrev || E.tema;
     var c = ['e-' + estilo, GVL.claseNeutra(estilo, oscuro, ac), GVL.claseAcento(cod, oscuro, ac, est), GVL.claseFijos(cod, oscuro, ac)];
@@ -237,10 +241,17 @@
     if (ac || a.palette === 'daltonismo') c.push('con-iconos');
     c.push('num-' + a.numberSize);
     if (a.units === 'mmol') c.push('u-mmol');
-    if (E.compactoNativo || esPantallaMini()) c.push('compacto');
+    var compacto = E.compactoNativo || esPantallaMini();
+    if (compacto) c.push('compacto');
+    // El diseño es decoración: en alto contraste y en la vista compacta manda la legibilidad.
+    if (DISENOS[a.style] && !ac && !compacto) c.push('d-' + a.style);
     if (E.puntero) c.push('puntero');
     var nueva = c.join(' ');
-    if (cuerpo.className !== nueva) cuerpo.className = nueva;
+    if (cuerpo.className !== nueva) {
+      var antes = cuerpo.className.match(/\bd-\w+/), despues = nueva.match(/\bd-\w+/);
+      cuerpo.className = nueva;
+      if (String(antes) !== String(despues)) ajustarValor();   // el diseño cambia el espacio del número
+    }
   }
 
   function ponerIcono(use, estado) {
@@ -273,6 +284,12 @@
         var m = window.getComputedStyle(el);
         altoDisp -= el.offsetHeight + parseFloat(m.marginTop);
       }
+    }
+    if (cuerpo.className.indexOf('d-instrumento') >= 0) {
+      // Instrumento: el número va dentro del dial (cuadrado centrado en la tarjeta)
+      var lado = Math.min(hero.clientWidth, hero.clientHeight);
+      anchoDisp = Math.min(anchoDisp, lado * 0.6);
+      altoDisp = Math.min(altoDisp, lado * 0.4);
     }
     lec.style.fontSize = '100px';
     var ancho100 = lec.scrollWidth;
@@ -334,10 +351,68 @@
     $('gauge').innerHTML = h + '</svg>';
   }
 
+  /** Instrumento: dial de 270° con los cinco rangos y un marcador en el valor. */
+  function anguloDial(f) { var a = (135 + 270 * f) * Math.PI / 180; return a; }
+  function puntoDial(f, r) { var a = anguloDial(f); return [100 + r * Math.cos(a), 100 + r * Math.sin(a)]; }
+  function pintarDial(c, valor) {
+    var s = escala(c), R = 78, claves = ['ub', 'b', 'ok', 'a', 'ua'], ini = 0;
+    var h = '<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">';
+    for (var i = 0; i < 5; i++) {
+      var fin = ini + PESOS[i] / 100;
+      var a = ini + (i ? 0.006 : 0), b = fin - (i < 4 ? 0.006 : 0);
+      var p1 = puntoDial(a, R), p2 = puntoDial(b, R), grande = (b - a) * 270 > 180 ? 1 : 0;
+      h += '<path class="r-' + claves[i] + '" d="M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' A' + R + ' ' + R + ' 0 ' + grande +
+        ' 1 ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1) + '" fill="none" stroke-width="9" stroke-linecap="butt"/>';
+      ini = fin;
+    }
+    var umbrales = [c.urgLow, c.low, c.high, c.urgHigh];
+    for (var j = 0; j < umbrales.length; j++) {
+      var f = s(umbrales[j]), t1 = puntoDial(f, R - 7), t2 = puntoDial(f, R - 13), q = puntoDial(f, R + 14);
+      h += '<line class="dial-tic" x1="' + t1[0].toFixed(1) + '" y1="' + t1[1].toFixed(1) + '" x2="' + t2[0].toFixed(1) + '" y2="' + t2[1].toFixed(1) + '"/>' +
+        '<text class="gauge-et dial-et" x="' + q[0].toFixed(1) + '" y="' + (q[1] + 3).toFixed(1) + '" text-anchor="middle">' + txtValor(umbrales[j]) + '</text>';
+    }
+    if (valor != null) {
+      var m = puntoDial(s(valor), R);
+      h += '<circle class="dial-marca gauge-marca" cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="8" stroke-width="3"/>';
+    }
+    $('dial').innerHTML = h + '</svg>';
+  }
+
+  /** Curva: las últimas 3 horas como fondo de la tarjeta principal (área y línea del color del rango). */
+  function pintarCurvaFondo(pts, c, t) {
+    if (pts.length < 2) { $('curvaFondo').innerHTML = ''; return; }
+    var t0 = t - 3 * 3600, maxV = 300, i;
+    for (i = 0; i < pts.length; i++) if (pts[i].v + 20 > maxV) maxV = Math.min(450, pts[i].v + 20);
+    function X(tt) { return ((tt - t0) / (3 * 3600)) * 300; }
+    function Y(v) { return 99 - ((Math.max(40, Math.min(maxV, v)) - 40) / (maxV - 40)) * 62; }
+    var h = '<svg viewBox="0 0 300 100" preserveAspectRatio="none"><defs><linearGradient id="curvaGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect class="curva-banda" x="0" width="300" y="' + Y(c.high).toFixed(1) + '" height="' + (Y(c.low) - Y(c.high)).toFixed(1) + '"/>' +
+      '<line class="curva-lim" vector-effect="non-scaling-stroke" x1="0" x2="300" y1="' + Y(c.high).toFixed(1) + '" y2="' + Y(c.high).toFixed(1) + '"/>' +
+      '<line class="curva-lim" vector-effect="non-scaling-stroke" x1="0" x2="300" y1="' + Y(c.low).toFixed(1) + '" y2="' + Y(c.low).toFixed(1) + '"/>';
+    var tramo = [], prev = null;
+    function salida() {
+      if (tramo.length > 1) {
+        var x0 = tramo[0].split(',')[0], x1 = tramo[tramo.length - 1].split(',')[0];
+        h += '<polygon class="curva-area" fill="url(#curvaGrad)" points="' + x0 + ',100 ' + tramo.join(' ') + ' ' + x1 + ',100"/>' +
+          '<polyline class="curva-linea" vector-effect="non-scaling-stroke" points="' + tramo.join(' ') + '"/>';
+      }
+      tramo = [];
+    }
+    for (i = 0; i < pts.length; i++) {
+      if (prev && pts[i].t - prev.t > 25 * 60) salida();
+      tramo.push(X(pts[i].t).toFixed(1) + ',' + Y(pts[i].v).toFixed(1));
+      prev = pts[i];
+    }
+    salida();
+    $('curvaFondo').innerHTML = h + '</svg>';
+  }
+
   function pintarSpark(r, c, t) {
     var pts = [];
     var hist = r && r.history ? r.history : [];
     for (var i = 0; i < hist.length; i++) if (hist[i].t >= t - 3 * 3600 && hist[i].t <= t + 600) pts.push(hist[i]);
+    pintarCurvaFondo(pts, c, t);
     if (pts.length < 2) { $('spark').innerHTML = ''; return; }
     var t0 = t - 3 * 3600, maxV = 300;
     for (i = 0; i < pts.length; i++) if (pts[i].v + 20 > maxV) maxV = Math.min(450, pts[i].v + 20);
@@ -403,7 +478,7 @@
       prob.hidden = false;
     } else prob.hidden = true;
 
-    if (c.urgLow != null) pintarIndicador(c, normal ? r.mgdl : null);
+    if (c.urgLow != null) { pintarIndicador(c, normal ? r.mgdl : null); pintarDial(c, normal ? r.mgdl : null); }
     pintarSpark(r, c, t);
     document.title = normal ? txtValor(r.mgdl) + ' ' + (r.arrow || '') + ' · GlucoVista' : 'GlucoVista';
     ajustarValor();
@@ -488,21 +563,25 @@
     }
     $('chipAct').hidden = true;          // nunca compite con una alerta de glucosa
     var silenciada = !!st.silenciada && st.silenciadoHasta > ahora();
+    var entendida = !silenciada && !!st.entendida && (!st.entendidaHasta || st.entendidaHasta > ahora());
     caja.className = 'alerta ' + (st.color === 'viejo' || !st.color ? 'alerta-neutra' : 'fondo-' + st.color);
     texto('alertaTit', st.nombre || 'Alerta');
     var detalle = st.mensaje || '';
     if (st.nombre && detalle.indexOf(st.nombre + ': ') === 0) detalle = detalle.substring(st.nombre.length + 2);   // el título ya lo dice
     if (silenciada) detalle += ' · silenciada hasta ' + horaTxt(new Date(st.silenciadoHasta * 1000));
+    else if (entendida) detalle += st.entendidaHasta ? ' · entendida: si sigue baja vuelve a sonar a las ' + horaTxt(new Date(st.entendidaHasta * 1000)) :
+      ' · entendida: no vuelve a sonar hasta que termine';
     else if (st.repiteMin) detalle += ' · se repite cada ' + st.repiteMin + ' min';
     texto('alertaMsg', detalle);
-    $('alertaIco').setAttributeNS('http://www.w3.org/1999/xlink', 'href', silenciada ? '#i-silencio' : '#i-campana');
+    $('alertaIco').setAttributeNS('http://www.w3.org/1999/xlink', 'href', silenciada || entendida ? '#i-silencio' : '#i-campana');
+    $('btnEntendido').hidden = silenciada || entendida;
     $('btnSil30').hidden = silenciada;
     $('btnSil15').hidden = silenciada;
     $('btnSil60').hidden = silenciada;
     $('btnReanudar').hidden = !silenciada;
     var nueva = caja.hidden || E.alertaPrev !== st.activa;
     caja.hidden = false;
-    if (nueva && !silenciada && !arriba()) enfocar($('btnSil30'));   // OK del control remoto = silenciar
+    if (nueva && !silenciada && !entendida && !arriba()) enfocar($('btnEntendido'));   // OK del control remoto = Entendido
     E.alertaPrev = st.activa;
     ajustarValor();
   }
@@ -512,6 +591,14 @@
     actualizarAlerta();
     toast('Alertas silenciadas ' + min + ' min', 2500);
     if ($('alerta').hidden || $('btnReanudar').hidden) enfocar($('btnMenu')); else enfocar($('btnReanudar'));
+  }
+
+  function entendido() {
+    var ub = (datos.estadoAlertas() || {}).activa === 'ub';
+    datos.entenderAlertas();
+    actualizarAlerta();
+    toast(ub ? 'Entendido. Si sigue baja, vuelve a sonar en 30 min' : 'Entendido. No vuelve a sonar hasta que termine', 3500);
+    enfocar($('alerta').hidden ? $('btnMenu') : $('btnSil30'));
   }
 
   function programarSondeo() {
@@ -1208,7 +1295,7 @@
     for (var i = 0; i < GVL.PRESETS.length; i++) {
       var t = GVL.PRESETS[i], a = t.ap;
       h += '<button type="button" class="preset" data-preset="' + i + '"><b>' + esc(t.nombre) + '</b><small class="tenue">' +
-        (a.style === 'ios' ? 'iPhone' : 'Material') + ' · ' + (a.appearanceMode === 'claro' ? 'claro' : 'oscuro') +
+        (NOMBRES_ESTILO[a.style] || 'Material') + ' · ' + (a.appearanceMode === 'claro' ? 'claro' : 'oscuro') +
         (a.highContrast ? ' · alto contraste' : '') + (a.palette !== 'estandar' ? ' · ' + GVL.PALETAS[a.palette].nombre.toLowerCase() : '') +
         (a.nightMode === 'on' ? ' · muy tenue' : '') + '</small></button>';
     }
@@ -1355,7 +1442,7 @@
 
   function avisoColor(cols, i) {
     var p = E.apPrev, oscuro = esOscuroAhora();
-    var fondo = GVL.esquemaNeutro(p.style === 'ios' ? 'ios' : 'material', oscuro, !!p.highContrast).bg;
+    var fondo = GVL.esquemaNeutro(estiloBase(p.style), oscuro, !!p.highContrast).bg;
     var r = GVL.contraste(cols[i], fondo), msgs = [];
     if (r < 3) msgs.push('Poco contraste con el fondo (' + r.toFixed(1).replace('.', ',') + ':1): GlucoVista ajusta el tono del texto y de las tarjetas para que se lea bien.');
     var claves = ['ub', 'b', 'ok', 'a', 'ua'];
@@ -1568,6 +1655,7 @@
       });
     }
     on($('ajAlertas'), 'click', abrirAlertas);
+    on($('btnEntendido'), 'click', function (e) { e.stopPropagation(); entendido(); });
     on($('btnSil30'), 'click', function (e) { e.stopPropagation(); silenciar(30); });
     on($('btnSil15'), 'click', function (e) { e.stopPropagation(); silenciar(15); });
     on($('btnSil60'), 'click', function (e) { e.stopPropagation(); silenciar(60); });
