@@ -10,7 +10,7 @@ Todo se ve en **vista previa en vivo** antes de guardar (se puede previsualizar 
   - **Capas**: paneles translúcidos sobre un degradado que toma el color del rango.
   - **Curva**: la curva de las últimas 3 horas ocupa el fondo, detrás del número (sin columna lateral).
 
-  Los cuatro funcionan en modo claro y oscuro, con todas las paletas y en mg/dL o mmol/L. Con **alto contraste** o en la **vista compacta** (miniatura) se muestra el estilo Material normal, porque ahí manda la legibilidad. La ventana flotante no cambia.
+  Los cuatro funcionan en modo claro y oscuro, con todas las paletas y en mg/dL o mmol/L. Con **alto contraste** se muestra el estilo Material normal, porque ahí manda la legibilidad. En la **miniatura** (Picture-in-Picture) cada diseño tiene una versión reducida: Instrumento cambia el dial por una barra del color del rango. La ventana flotante no cambia.
 - **Alto contraste** (se combina con cualquier estilo y modo): fondo negro o blanco puro, textos sin grises, bordes gruesos y foco aún más marcado; todos los textos superan 7:1. El dato viejo se sigue distinguiendo sin el rayado: tachado grueso, borde punteado y letrero.
 - **Colores de los rangos**:
   - *Estándar*.

@@ -153,6 +153,8 @@ public final class JsBridge {
         m.put("notifPermission", MiniPolicy.permisoNotif(Build.VERSION.SDK_INT, Gluco.notifPermitida(app)));
         m.put("notifDenied", !tv && !Gluco.notifPermitida(app) && Gluco.state(app).getBool(MainActivity.KEY_NOTIF_DENEGADA, false));
         m.put("autoMini", Gluco.autoMini(app));
+        m.put("autoMiniApagada250", Gluco.state(app).getBool(Gluco.KEY_AVISO_MINI_250, false));
+        m.put("pipCerrada", Gluco.tomarPipCerrada(app));
         m.put("updateMode", Actualizador.automatico(app) ? "auto" : "manual");
         m.put("canInstall", Actualizador.puedeInstalar(app));
         android.util.DisplayMetrics dm = new android.util.DisplayMetrics();

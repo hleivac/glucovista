@@ -80,7 +80,7 @@
       if (c.source === 'llu' && c.lluPassword === 'mala') return responder(id, { ok: false, error: 'LibreLinkUp no aceptó el ingreso: revisa el correo y la contraseña de la cuenta seguidora.' });
       var r = lectura(); r.patient = 'Ana Rojas'; responder(id, r);
     },
-    getPlatform: function () { return JSON.stringify(plat); },
+    getPlatform: function () { var j = JSON.stringify(plat); plat.pipCerrada = false; return j; },
     forgetAccount: function () {
       window.__mockLlamadas.push('forgetAccount');
       Object.assign(cfg, { source: '', lluEmail: '', lluPassword: '', lluRegion: 'auto', nsUrl: '', nsToken: '', patientName: '' });

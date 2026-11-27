@@ -72,7 +72,7 @@ public class CoreTest {
                 "lluNoPatients", "lluSessionReuse", "lluReauth", "lluLoop", "lluBadTime", "nightscout", "nsNoDate",
                 "staleRules", "cache", "concurrent", "transientError", "settingsMask", "ranges", "demo", "contract",
                 "miniPolicy", "startPolicy", "tonal", "apariencia", "settingsNew",
-                "secretos", "secretosClavePerdida", "alertasEpisodios", "alertasRepeticion", "alertasSilencio", "alertasEntendido", "alertasSinDatos", "alertasCaida", "alertasAjustes", "sonidos",
+                "secretos", "secretosClavePerdida", "alertasEpisodios", "alertasRepeticion", "alertasSilencio", "alertasEntendido", "miniAuto250", "alertasSinDatos", "alertasCaida", "alertasAjustes", "sonidos",
                 // Regresión de la revisión de seguridad (casos tomados de las pruebas de concepto)
                 "regH04NaN", "regH05Anidado", "regH10Futuro", "regI05Numeros", "regH18Colores", "regH12Destino",
                 "regH11Owner", "regH17Sellos", "regH14Http", "regH13Raices", "regH06Goteo", "regH05Cuerpo", "regAlertasInvalidas",
@@ -798,6 +798,13 @@ public class CoreTest {
         check(AlertEngine.enHorario(13 * 60, "12:00", "14:00") && !AlertEngine.enHorario(14 * 60, "12:00", "14:00"), "horario de día");
         AlertEngine.reanudar(e);
         eq(0L, e.silenciadoHasta, "reanudar");
+    }
+
+    static void miniAuto250() {
+        check(MiniPolicy.apagarAutoMini250(false, Boolean.TRUE, true), "teléfono con miniatura heredada y notificación: se apaga");
+        check(!MiniPolicy.apagarAutoMini250(false, Boolean.TRUE, false), "sin notificación: se conserva (la miniatura es lo único que hay)");
+        check(!MiniPolicy.apagarAutoMini250(true, Boolean.TRUE, true), "TV: nunca se toca");
+        check(!MiniPolicy.apagarAutoMini250(false, null, true) && !MiniPolicy.apagarAutoMini250(false, Boolean.FALSE, true), "sin ajuste guardado o ya apagada: nada");
     }
 
     static void alertasEntendido() {

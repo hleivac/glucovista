@@ -97,6 +97,8 @@ La pantalla se mantiene encendida mientras GlucoVista está visible. En **Ajuste
 1. Copia `GlucoVista-2.5.0.apk` al teléfono, ábrela y permite «instalar apps desconocidas» para el explorador que uses.
 2. La interfaz se adapta a vertical y horizontal (en vertical, los menús aparecen como hojas inferiores).
 3. En el teléfono lo recomendado es la **notificación con la glucosa**, que se activa sola al terminar el primer uso. Inicio y Atrás funcionan como en cualquier app. Si prefieres que al salir pase sola a Picture-in-Picture (Android 8 o superior) o a la ventana flotante (Android 5–7), activa **Ajustes → Miniatura automática al salir**; **Menú → Modo miniatura ahora** funciona siempre.
+   - Desde la 2.5.0, en los teléfonos que la tenían activada desde antes de la 2.3.2 y usan la notificación, la miniatura automática se apaga una sola vez al actualizar, con un aviso.
+   - Si cierras la miniatura con la cruz, la próxima vez que abras la app te pregunta si quieres que deje de abrirse sola. Pregunta una sola vez.
 
 ### Notificación con la glucosa
 

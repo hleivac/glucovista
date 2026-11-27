@@ -243,14 +243,15 @@
     if (a.units === 'mmol') c.push('u-mmol');
     var compacto = E.compactoNativo || esPantallaMini();
     if (compacto) c.push('compacto');
-    // El diseño es decoración: en alto contraste y en la vista compacta manda la legibilidad.
-    if (DISENOS[a.style] && !ac && !compacto) c.push('d-' + a.style);
+    // El diseño es decoración: en alto contraste manda la legibilidad. En la vista compacta (PiP)
+    // cada diseño tiene una versión reducida (disenos.css).
+    if (DISENOS[a.style] && !ac) c.push('d-' + a.style);
     if (E.puntero) c.push('puntero');
     var nueva = c.join(' ');
     if (cuerpo.className !== nueva) {
       var antes = cuerpo.className.match(/\bd-\w+/), despues = nueva.match(/\bd-\w+/);
       cuerpo.className = nueva;
-      if (String(antes) !== String(despues)) ajustarValor();   // el diseño cambia el espacio del número
+      if (String(antes) !== String(despues) || (antes && nueva.indexOf('compacto') >= 0)) ajustarValor();   // el diseño cambia el espacio del número
     }
   }
 
@@ -285,7 +286,7 @@
         altoDisp -= el.offsetHeight + parseFloat(m.marginTop);
       }
     }
-    if (cuerpo.className.indexOf('d-instrumento') >= 0) {
+    if (cuerpo.className.indexOf('d-instrumento') >= 0 && cuerpo.className.indexOf('compacto') < 0) {
       // Instrumento: el número va dentro del dial (cuadrado centrado en la tarjeta)
       var lado = Math.min(hero.clientWidth, hero.clientHeight);
       anchoDisp = Math.min(anchoDisp, lado * 0.6);
@@ -813,6 +814,33 @@
   function abrirAviso() {
     $('btnAvisoSalir').hidden = !E.plat.canExit;
     abrir('dlgAviso', $('btnAceptar'));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Miniatura automática en teléfonos (2.5.0)
+  // ---------------------------------------------------------------------------
+  /** El usuario cerró la miniatura con la cruz: ofrece (una sola vez) que no se abra sola. */
+  function ofrecerSinMiniatura() {
+    if (E.plat.isTv || !E.plat.autoMini || !cfg().configured || E.compactoNativo || E.pila.length) return;
+    if (datos.prefLocal('ofertaMini')) return;
+    texto('miniNotifTxt', E.plat.notifEnabled ? 'La notificación con la glucosa sigue en la barra. Puedes cambiarlo cuando quieras en Ajustes → «Miniatura automática al salir».' :
+      'Puedes cambiarlo cuando quieras en Ajustes → «Miniatura automática al salir». «Modo miniatura ahora» sigue en el menú.');
+    abrir('dlgMini', $('btnMiniNo'));
+  }
+  function responderMiniatura(apagar) {
+    datos.guardarPrefLocal('ofertaMini', apagar ? 'apagada' : 'seguir');
+    if (apagar) {
+      var res = datos.guardarConfig({ autoMini: false });
+      if (res && res.ok) { E.plat.autoMini = false; E.config = res.config; }
+    }
+    cerrar();
+    toast(apagar ? 'Listo: al salir, GlucoVista ya no pasa a la miniatura' : 'Sigue igual: al salir pasa a la miniatura', 3500);
+  }
+  /** La 2.5.0 apagó la miniatura automática en este teléfono: se avisa una vez. */
+  function avisarMiniApagada() {
+    if (!E.plat.autoMiniApagada250 || datos.prefLocal('avisoMini250')) return;
+    datos.guardarPrefLocal('avisoMini250', '1');
+    toast('Al salir, GlucoVista ya no pasa a la miniatura: la notificación muestra la glucosa. Puedes activarla de nuevo en Ajustes.', 7000);
   }
 
   function abrirAsistente() {
@@ -1559,6 +1587,7 @@
     },
     nativeEvent: function (n) {
       if (String(n).indexOf('upd-') === 0) { eventoAct(n, arguments[1], arguments[2], arguments[3]); return; }
+      if (n === 'pip-cerrada') { E.plat = datos.plataforma() || E.plat; ofrecerSinMiniatura(); return; }
       if (n === 'prueba-fin') { finPruebaVentana(); return; }
       if (n === 'sonido-sistema') {
         var nombre = arguments.length > 1 ? arguments[1] : null;
@@ -1597,6 +1626,8 @@
       marcarSegmento($('segAct'), 'data-act', E.ajAct);
       texto('ajActSub', textoAjAct());
     });
+    on($('btnMiniNo'), 'click', function () { responderMiniatura(true); });
+    on($('btnMiniSeguir'), 'click', function () { responderMiniatura(false); });
     on($('btnNotifNo'), 'click', function () {
       cerrar();
       datos.notificacion(false);      // decidido: queda desactivada y no se vuelve a ofrecer sola
@@ -1931,6 +1962,8 @@
       empezar();
       actualizarAlerta();
       if (E.plat.secretsLost || cfg().secretLost) abrir('dlgClave', $('btnIrAjustes'));
+      else if (E.plat.pipCerrada) ofrecerSinMiniatura();
+      avisarMiniApagada();
     }
   }
 

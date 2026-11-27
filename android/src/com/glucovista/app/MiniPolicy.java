@@ -52,6 +52,14 @@ public final class MiniPolicy {
         return isTv || instalacionExistente;
     }
 
+    /**
+     * 2.5.0, una sola vez: en teléfonos con la notificación con la glucosa activa, la miniatura
+     * automática estorba (la notificación ya muestra el valor). Devuelve true si hay que apagarla.
+     */
+    public static boolean apagarAutoMini250(boolean isTv, Boolean autoMiniGuardado, boolean notifActiva) {
+        return !isTv && Boolean.TRUE.equals(autoMiniGuardado) && notifActiva;
+    }
+
     /** Valor efectivo del ajuste (null = no guardado: el de fábrica según el equipo). */
     public static boolean autoMini(Boolean guardado, boolean isTv) {
         return guardado != null ? guardado : isTv;

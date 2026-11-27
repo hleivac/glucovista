@@ -5,6 +5,8 @@ Cada versión publicada lleva estas notas en su release de GitHub y en `glucovis
 ## 2.5.0
 - Alertas: nuevo botón «Entendido» (también en la notificación). Apaga la alerta hasta que termine el episodio; la urgente baja vuelve a sonar a los 30 min si sigue baja.
 - Cuatro estilos nuevos en Apariencia: Aurora, Instrumento (dial), Capas y Curva (las 3 horas detrás del número). Funcionan en claro y oscuro y con todas las paletas.
+- La miniatura (Picture-in-Picture) también usa el estilo elegido.
+- Teléfonos: si la miniatura se abría sola al salir y tienes la notificación con la glucosa, se apaga una sola vez (con aviso). Si cierras la miniatura con la cruz, la app pregunta si quieres que no se abra sola.
 - Corregido un relleno sobrante en los arcos del indicador de rango.
 
 ## 2.4.1

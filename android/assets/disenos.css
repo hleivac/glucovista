@@ -1,7 +1,8 @@
 /* GlucoVista 2.5 — diseños sobre la base Material (body.d-aurora, d-instrumento, d-capas, d-curva).
    Los colores de cada rango y paleta siguen viniendo de temas.css: aquí solo hay forma, transparencias
    y capas decorativas que toman el color del rango con currentColor (.acento = color primario del rango).
-   app.js no aplica ningún diseño en alto contraste ni en la vista compacta.
+   app.js no aplica ningún diseño en alto contraste. La vista compacta (PiP) tiene una versión
+   reducida de cada uno al final de este archivo.
    Compatible con Chromium 37: sin var(), grid, gap, backdrop-filter, filtros ni brillos de texto. */
 
 .deco, .aura, .curva-fondo, .dial { display: none; }
@@ -87,3 +88,21 @@ body.d-curva[data-estado="viejo"] .curva-fondo { opacity: .4; }
 @media (orientation: portrait) {
   body.d-curva .hero { padding: 2vh 5vw 22vh; }
 }
+
+/* ===================== Vista compacta (PiP): versión reducida de cada diseño ===================== */
+/* Aurora y Capas se ven igual que en grande (resplandor y paneles). */
+body.compacto.d-capas .hero { border-radius: 9vh; box-shadow: none; }
+/* Instrumento: sin espacio para el dial; tarjeta neutra con una barra del color del rango abajo */
+body.compacto.d-instrumento .dial { display: none; }
+body.compacto.d-instrumento .aura {
+  display: block; top: auto; height: 5%; left: 8%; right: 8%; bottom: 7%;
+  border-radius: 2vh; background-color: currentColor;
+}
+/* Curva: la curva sigue detrás del número, centrado como en la compacta normal */
+body.compacto.d-curva .hero {
+  -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center;
+  padding: 2vh 5vw;
+}
+body.compacto.d-curva .lectura { -webkit-justify-content: center; justify-content: center; }
+body.compacto.d-curva .curva-lim { display: none; }

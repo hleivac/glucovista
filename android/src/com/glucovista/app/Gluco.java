@@ -117,13 +117,44 @@ public final class Gluco {
 
     static final String KEY_AUTO_MINI = "autoMini";
     static final String KEY_MIGRADO_232 = "migrado232";
+    static final String KEY_MIGRADO_250 = "migrado250";
+    /** La 2.5.0 apagó la miniatura automática (la interfaz lo avisa una vez). */
+    static final String KEY_AVISO_MINI_250 = "avisoMini250";
+    /** El usuario cerró la miniatura (PiP) con la cruz: la interfaz ofrece no abrirla sola. */
+    static final String KEY_PIP_CERRADA = "pipCerrada";
 
     /** «Miniatura automática al salir» (valor efectivo). */
     public static boolean autoMini(Context ctx) {
         return MiniPolicy.autoMini(state(ctx).getBoolOrNull(KEY_AUTO_MINI), isTv(ctx));
     }
 
-    public static void setAutoMini(Context ctx, boolean on) { state(ctx).putBool(KEY_AUTO_MINI, on); }
+    public static void setAutoMini(Context ctx, boolean on) {
+        state(ctx).putBool(KEY_AUTO_MINI, on);
+        state(ctx).putBool(KEY_PIP_CERRADA, false);
+    }
+
+    /** Lee y borra la marca de «miniatura cerrada con la cruz» (solo cuenta si sigue activa la automática). */
+    public static boolean tomarPipCerrada(Context ctx) {
+        Prefs st = state(ctx);
+        boolean v = st.getBool(KEY_PIP_CERRADA, false);
+        if (v) st.putBool(KEY_PIP_CERRADA, false);
+        return v && !isTv(ctx) && autoMini(ctx);
+    }
+
+    static void marcarPipCerrada(Context ctx) {
+        if (!isTv(ctx) && autoMini(ctx)) state(ctx).putBool(KEY_PIP_CERRADA, true);
+    }
+
+    /** Una sola vez al abrir la 2.5.0 (después de migrar232): ver MiniPolicy.apagarAutoMini250. */
+    public static void migrar250(Context ctx) {
+        Prefs st = state(ctx);
+        if (st.getBool(KEY_MIGRADO_250, false)) return;
+        if (MiniPolicy.apagarAutoMini250(isTv(ctx), st.getBoolOrNull(KEY_AUTO_MINI), st.getBool(GlucoseNotificationService.KEY_ENABLED, false))) {
+            st.putBool(KEY_AUTO_MINI, false);
+            st.putBool(KEY_AVISO_MINI_250, true);
+        }
+        st.putBool(KEY_MIGRADO_250, true);
+    }
 
     /**
      * Una sola vez al abrir la 2.3.2: en instalaciones que ya estaban configuradas se guarda lo que

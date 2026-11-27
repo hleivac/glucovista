@@ -35,12 +35,15 @@ public final class MainActivity extends Activity {
     private JsBridge bridge;
     boolean inPip;
     boolean exiting;
+    boolean iniciada;                        // entre onStart y onStop
+    boolean paginaCargada;                   // la interfaz ya está lista para recibir eventos
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         Gluco.ensureChannels(this);
         Gluco.migrar232(this);               // conserva el comportamiento de instalaciones anteriores
+        Gluco.migrar250(this);               // teléfonos con notificación: sin miniatura automática
         actual = new java.lang.ref.WeakReference<MainActivity>(this);
         final android.content.Context app = getApplicationContext();
         new Thread(new Runnable() {          // cifra credenciales en texto plano de versiones anteriores
@@ -73,7 +76,7 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 return !req.getUrl().toString().startsWith(START_URL);
             }
-            @Override public void onPageFinished(WebView v, String url) { pushCompact(); }
+            @Override public void onPageFinished(WebView v, String url) { paginaCargada = true; pushCompact(); }
         });
         web.setWebChromeClient(new WebChromeClient());
         bridge = new JsBridge(this);
@@ -93,6 +96,9 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        iniciada = true;
+        // Con la interfaz ya cargada se avisa aquí; en un arranque en frío lo lee getPlatform()
+        if (paginaCargada && Gluco.tomarPipCerrada(this)) js("window.GV&&GV.nativeEvent('pip-cerrada')");
         OverlayService.stop(this);           // al volver a la app la ventana flotante desaparece (y cualquier prueba)
         if (web != null) {
             web.onResume();
@@ -120,7 +126,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        iniciada = false;
         if (isChangingConfigurations()) return;
+        // Detenida mientras estaba en PiP: el usuario cerró la miniatura con la cruz
+        if (inPip || (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) Gluco.marcarPipCerrada(this);
         if (!inPip && MiniPolicy.SALIR_VENTANA.equals(alSalir()) && !OverlayService.running) {
             showOverlay();   // respaldo: p. ej. otra app pasó al frente sin onUserLeaveHint
         }
@@ -266,6 +275,7 @@ public final class MainActivity extends Activity {
     @Override
     public void onPictureInPictureModeChanged(boolean isInPip, Configuration cfg) {
         super.onPictureInPictureModeChanged(isInPip, cfg);
+        if (inPip && !isInPip && !iniciada) Gluco.marcarPipCerrada(this);   // salió de PiP ya detenida: cerrada
         inPip = isInPip;
         pushCompact();
     }
@@ -273,6 +283,7 @@ public final class MainActivity extends Activity {
     @Override
     public void onPictureInPictureModeChanged(boolean isInPip) {
         super.onPictureInPictureModeChanged(isInPip);
+        if (inPip && !isInPip && !iniciada) Gluco.marcarPipCerrada(this);
         inPip = isInPip;
         pushCompact();
     }
