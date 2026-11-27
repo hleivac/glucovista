@@ -8,6 +8,8 @@ Cada versión publicada lleva estas notas en su release de GitHub y en `glucovis
 - La miniatura (Picture-in-Picture) también usa el estilo elegido.
 - Teléfonos: si la miniatura se abría sola al salir y tienes la notificación con la glucosa, se apaga una sola vez (con aviso). Si cierras la miniatura con la cruz, la app pregunta si quieres que no se abra sola.
 - Corregido un relleno sobrante en los arcos del indicador de rango.
+- Al guardar la apariencia se vuelve a la pantalla principal y el cambio se ve enseguida.
+- Elegir otro tema después de Velador quita su atenuación de pantalla (antes quedaba oscura).
 
 ## 2.4.1
 - Aviso inicial y «Acerca de» más claros: proyecto no oficial, sin afiliación con Abbott ni Nightscout; LibreLinkUp se consulta sin una API oficial y puede dejar de funcionar.

@@ -663,6 +663,23 @@ def main():
             foto(pg, nombre)
             ctx.close()
 
+        # Regresión 2.5.0: guardar un tema desde el menú vuelve a la pantalla principal, y otro tema quita la atenuación de Velador
+        ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": telefono}, "temas-velador")
+        presets = pg.evaluate("[].map.call(document.querySelectorAll('#presets .preset b'), function (b) { return b.textContent; })") or []
+        def tema(nombre_tema):
+            pg.click("#btnMenu"); pg.wait_for_timeout(150)
+            pg.click('[data-accion="apariencia"]'); pg.wait_for_timeout(250)
+            nombres = pg.evaluate("[].map.call(document.querySelectorAll('#presets .preset b'), function (b) { return b.textContent; })")
+            pg.click(f'[data-preset="{nombres.index(nombre_tema)}"]'); pg.wait_for_timeout(150)
+            pg.click("#btnGuardarAp"); pg.wait_for_timeout(250)
+        tema("Velador")
+        verificar(pg.evaluate("document.getElementById('capa').hidden"), "al guardar el tema no se vuelve a la pantalla principal")
+        verificar(float(pg.evaluate("document.getElementById('atenuar').style.opacity") or 0) > 0.5, "Velador no atenúa la pantalla")
+        tema("Capas")
+        verificar(float(pg.evaluate("document.getElementById('atenuar').style.opacity") or 0) == 0, "después de Velador, otro tema sigue con la pantalla atenuada")
+        verificar("d-capas" in pg.evaluate("document.body.className"), "el tema guardado no se aplica en la pantalla principal")
+        ctx.close()
+
         # Miniatura automática en teléfonos: oferta tras cerrar el PiP y aviso de la migración 2.5.0
         ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": dict(telefono, autoMini=True, pipCerrada=True, notifEnabled=True)}, "pip-cerrada")
         pg.wait_for_timeout(300)

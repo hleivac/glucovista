@@ -517,6 +517,7 @@
 
   function aplicarNoche() {
     var c = cfg(), activo = false;
+    if (E.apPrev && E.apExtra) c = { nightMode: E.apExtra.nightMode, nightLevel: E.apExtra.nightLevel, nightFrom: c.nightFrom, nightTo: c.nightTo };   // vista previa de un tema
     if (c.nightMode === 'on') activo = true;
     else if (c.nightMode === 'auto') {
       var d = new Date(), mins = d.getHours() * 60 + d.getMinutes();
@@ -646,6 +647,7 @@
       E.apExtra = null;
       E.estadoPrev = null;
       aplicarClasesCuerpo();
+      aplicarNoche();
       render();
     }
     var prev = E.focoPrevio.pop();
@@ -1519,8 +1521,12 @@
     for (var k in a) if (a.hasOwnProperty(k) && k !== 'nightMode' && k !== 'nightLevel') E.apPrev[k] = a[k];
     if (!a.numberSize) E.apPrev.numberSize = 'auto';
     E.apExtra = a.nightMode ? { nightMode: a.nightMode, nightLevel: a.nightLevel } : null;
+    // Otro tema después de Velador: se quita su atenuación permanente (un horario propio se respeta)
+    if (!a.nightMode && cfg().nightMode === 'on') E.apExtra = { nightMode: 'off', nightLevel: num(cfg().nightLevel, 60) };
     refrescarApariencia(false);
-    toast('Tema «' + t.nombre + '» en vista previa. Toca Guardar para conservarlo.', 2500);
+    aplicarNoche();
+    toast('Tema «' + t.nombre + '» en vista previa' + (a.nightMode === 'on' ? ': además atenúa la pantalla siempre (se cambia en Ajustes → Atenuar la pantalla)' : '') +
+      '. Toca Guardar para conservarlo.', a.nightMode === 'on' ? 5000 : 2500);
   }
 
   function guardarApariencia() {
@@ -1536,8 +1542,8 @@
     E.apPrev = null;
     E.apExtra = null;
     E.estadoPrev = null;
-    cerrar();
-    if (E.pila.indexOf('dlgAjustes') >= 0) ponerRangos();
+    // Desde Ajustes se vuelve a Ajustes; desde el menú, a la pantalla principal para ver el cambio
+    if (E.pila.indexOf('dlgAjustes') >= 0) { cerrar(); ponerRangos(); } else cerrarTodo();
     aplicarClasesCuerpo();
     aplicarNoche();
     render();
