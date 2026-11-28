@@ -9,7 +9,7 @@ Cada versión publicada lleva estas notas en su release de GitHub y en `glucovis
 - Teléfonos: si la miniatura se abría sola al salir y tienes la notificación con la glucosa, se apaga una sola vez (con aviso). Si cierras la miniatura con la cruz, la app pregunta si quieres que no se abra sola.
 - Corregido un relleno sobrante en los arcos del indicador de rango.
 - Al guardar la apariencia se vuelve a la pantalla principal y el cambio se ve enseguida.
-- Elegir otro tema después de Velador quita su atenuación de pantalla (antes quedaba oscura).
+- La atenuación de Velador (75 %, siempre) es parte de ese tema: al dejarlo por cualquier camino (otro tema, estilo, modo o paleta) se quita. También se corrige en quienes quedaron con ella fijada desde una versión anterior, al guardar la apariencia.
 - Apariencia avisa cuando la pantalla principal está atenuada («Atenuar la pantalla» queda debajo de los menús, así que solo se nota al cerrarlos) y permite quitarla ahí mismo. El deslizador «Intensidad» pasa a llamarse «Cuánto oscurece».
 
 ## 2.4.1

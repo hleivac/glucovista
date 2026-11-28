@@ -544,6 +544,21 @@
       ': al cerrar este menú se verá oscura aunque el brillo del teléfono esté al máximo.');
   }
 
+  /**
+   * La atenuación de Velador (siempre, 75 %) es parte de ese tema: si la apariencia deja de ser Velador
+   * por cualquier camino (otro tema, estilo, modo o paleta), se quita; si se vuelve a Velador, se repone lo guardado.
+   */
+  function atenuacionDeVelador(p) {
+    var vel = null;
+    for (var i = 0; i < GVL.PRESETS.length; i++) if (GVL.PRESETS[i].id === 'velador') vel = GVL.PRESETS[i].ap;
+    if (!vel) return;
+    var esVelador = true;
+    for (var k in vel) if (vel.hasOwnProperty(k) && k !== 'nightMode' && k !== 'nightLevel' && p[k] !== vel[k]) esVelador = false;
+    var ef = E.apExtra || cfg();
+    if (esVelador) { if (E.apExtra && E.apExtra.auto) E.apExtra = null; }
+    else if (ef.nightMode === 'on' && num(ef.nightLevel, 60) === vel.nightLevel) E.apExtra = { nightMode: 'off', nightLevel: num(cfg().nightLevel, 60), auto: true };
+  }
+
   function quitarAtenuacion() {
     E.apExtra = { nightMode: 'off', nightLevel: num(cfg().nightLevel, 60) };
     aplicarNoche();
@@ -1389,7 +1404,8 @@
     marcarSegmento($('segVfPos'), 'data-vfp', p.floatPos);
     $('btnVfProbar').hidden = E.plat.platform !== 'android';
     ponerDeslizador('apVfOpac', GVL.opacidadVentana(p.floatOpacity));
-    avisoAtenuada(nocheEfectiva());
+    atenuacionDeVelador(p);
+    aplicarNoche();
     aplicarClasesCuerpo();
     render();
     pintarVentanaPrevia();

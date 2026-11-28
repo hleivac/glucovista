@@ -679,6 +679,23 @@ def main():
         verificar(float(pg.evaluate("document.getElementById('atenuar').style.opacity") or 0) == 0, "después de Velador, otro tema sigue con la pantalla atenuada")
         verificar("d-capas" in pg.evaluate("document.body.className"), "el tema guardado no se aplica en la pantalla principal")
         ctx.close()
+        # La atenuación de Velador es parte del tema: cambiar solo el estilo (o venir de una versión anterior) también la quita
+        VELADOR = dict(DEMO, style="material", appearanceMode="oscuro", palette="pastel", highContrast=False, nightMode="on", nightLevel=75)
+        for nombre_caso, conf, accion in [("velador-estilo", VELADOR, '#segEstilo [data-estilo="capas"]'),
+                                          ("velador-heredado", dict(VELADOR, style="aurora", palette="estandar"), None)]:
+            ctx, pg = pagina(nav, iphone, {"config": conf, "ui": ACEPTADO, "plat": telefono}, nombre_caso)
+            pg.click("#btnMenu"); pg.wait_for_timeout(150)
+            pg.click('[data-accion="apariencia"]'); pg.wait_for_timeout(250)
+            if accion: pg.click(accion); pg.wait_for_timeout(150)
+            pg.click("#btnGuardarAp"); pg.wait_for_timeout(250)
+            verificar(float(pg.evaluate("document.getElementById('atenuar').style.opacity") or 0) == 0, f"{nombre_caso}: la atenuación de Velador sigue al dejar ese tema")
+            ctx.close()
+        ctx, pg = pagina(nav, iphone, {"config": VELADOR, "ui": ACEPTADO, "plat": telefono}, "velador-sigue")
+        pg.click("#btnMenu"); pg.wait_for_timeout(150)
+        pg.click('[data-accion="apariencia"]'); pg.wait_for_timeout(250)
+        pg.click("#btnGuardarAp"); pg.wait_for_timeout(250)
+        verificar(float(pg.evaluate("document.getElementById('atenuar').style.opacity") or 0) > 0.5, "guardar Velador sin cambios no debe quitar su atenuación")
+        ctx.close()
         # La atenuación va debajo de los diálogos: Apariencia avisa que la pantalla principal se verá oscura y permite quitarla
         ctx, pg = pagina(nav, iphone, {"config": dict(DEMO, nightMode="on", nightLevel=90), "ui": ACEPTADO, "plat": telefono}, "atenuada")
         pg.click("#btnMenu"); pg.wait_for_timeout(150)
