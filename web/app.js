@@ -515,7 +515,8 @@
     v.style.transform = tr;
   }
 
-  function aplicarNoche() {
+  /** Atenuación vigente ahora (con la vista previa de Apariencia, si hay): { activo, modo, nivel, desde, hasta }. */
+  function nocheEfectiva() {
     var c = cfg(), activo = false;
     if (E.apPrev && E.apExtra) c = { nightMode: E.apExtra.nightMode, nightLevel: E.apExtra.nightLevel, nightFrom: c.nightFrom, nightTo: c.nightTo };   // vista previa de un tema
     if (c.nightMode === 'on') activo = true;
@@ -524,7 +525,30 @@
       var a = minDe(c.nightFrom, 22 * 60), b = minDe(c.nightTo, 7 * 60);
       activo = a <= b ? (mins >= a && mins < b) : (mins >= a || mins < b);
     }
-    $('atenuar').style.opacity = activo ? Math.min(0.9, num(c.nightLevel, 60) / 100) : 0;
+    return { activo: activo, modo: c.nightMode, nivel: Math.min(90, num(c.nightLevel, 60)), desde: c.nightFrom || '22:00', hasta: c.nightTo || '07:00' };
+  }
+
+  function aplicarNoche() {
+    var n = nocheEfectiva();
+    $('atenuar').style.opacity = n.activo ? n.nivel / 100 : 0;
+    if (E.apPrev) avisoAtenuada(n);
+  }
+
+  /** En Apariencia: la atenuación queda debajo de los diálogos, así que se avisa aquí que la pantalla principal se verá oscura. */
+  function avisoAtenuada(n) {
+    var box = $('apAtenuada');
+    box.hidden = !n.activo;
+    if (!n.activo) return;
+    texto('apAtenuadaTxt', (n.modo === 'on' ? 'La pantalla principal está atenuada siempre al ' + n.nivel + ' %' :
+      'La pantalla principal está atenuada al ' + n.nivel + ' % (de ' + n.desde + ' a ' + n.hasta + ')') +
+      ': al cerrar este menú se verá oscura aunque el brillo del teléfono esté al máximo.');
+  }
+
+  function quitarAtenuacion() {
+    E.apExtra = { nightMode: 'off', nightLevel: num(cfg().nightLevel, 60) };
+    aplicarNoche();
+    toast('Sin atenuación. Toca Guardar para conservarlo.', 3000);
+    enfocar($('btnGuardarAp'));
   }
   function minDe(s, d) {
     var m = /^(\d{1,2}):(\d{2})$/.exec(s || '');
@@ -1365,6 +1389,7 @@
     marcarSegmento($('segVfPos'), 'data-vfp', p.floatPos);
     $('btnVfProbar').hidden = E.plat.platform !== 'android';
     ponerDeslizador('apVfOpac', GVL.opacidadVentana(p.floatOpacity));
+    avisoAtenuada(nocheEfectiva());
     aplicarClasesCuerpo();
     render();
     pintarVentanaPrevia();
@@ -1547,7 +1572,8 @@
     aplicarClasesCuerpo();
     aplicarNoche();
     render();
-    toast('Apariencia guardada');
+    var n = nocheEfectiva();
+    toast(n.activo ? 'Apariencia guardada. La pantalla sigue atenuada al ' + n.nivel + ' %: se quita en Ajustes → Atenuar la pantalla' : 'Apariencia guardada', n.activo ? 5000 : 2500);
   }
 
   function copiarCodigo() {
@@ -1762,6 +1788,7 @@
       if (/^#[0-9a-fA-F]{6}$/.test(v)) ponerColorPropio(parseInt(t.getAttribute('data-i'), 10), v, true);
     });
     on($('btnGuardarAp'), 'click', guardarApariencia);
+    on($('btnQuitarAtenuar'), 'click', quitarAtenuacion);
     on($('btnCopiar'), 'click', copiarCodigo);
     on($('btnImportar'), 'click', function () { $('impCodigo').value = ''; $('impResultado').hidden = true; abrir('dlgImportar', $('impCodigo')); });
     on($('btnAplicarCod'), 'click', aplicarCodigo);

@@ -20,6 +20,7 @@ Todo se ve en **vista previa en vivo** antes de guardar (se puede previsualizar 
 
   El color dinámico de Material You se deriva de la paleta elegida.
 - **Temas predefinidos** (un toque): Noche Material, Día Material, iPhone oscuro, iPhone claro, Aurora, Instrumento, Capas, Curva, Alto contraste, Daltonismo y Velador (pastel y pantalla muy atenuada).
+- Si la pantalla principal está atenuada (Velador o **Ajustes → Atenuar la pantalla**), Apariencia lo avisa arriba con un botón **Quitar la atenuación**. La atenuación no se ve dentro de los menús: aparece al cerrarlos, aunque el brillo del teléfono esté al máximo.
 - **Compartir el tema**: un código corto (por ejemplo `GV1-MOE0AG-OU`) que copia estilo, modo, paleta (con los colores propios), contraste, tamaño y unidades a otro equipo. Antes de aplicarlo se revisa que esté completo y bien escrito.
 - **Tamaño del número**: Automático, Grande (quita la columna lateral) o Enorme. El número nunca toca la flecha.
 - **Unidades**: mg/dL o **mmol/L** (con un decimal y coma: 6,2). Los rangos se editan en la unidad elegida, pero se guardan en mg/dL sin perder exactitud.

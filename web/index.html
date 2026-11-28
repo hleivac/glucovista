@@ -231,7 +231,7 @@
           <label class="campo"><span class="campo-et">Desde</span><select id="ajDesde"></select></label>
           <label class="campo"><span class="campo-et">Hasta</span><select id="ajHasta"></select></label>
         </div>
-        <div class="desl"><div class="desl-cab"><span>Intensidad</span><span class="desl-valor" id="vNivel"></span></div><input type="range" class="deslizador" id="ajNivel" min="10" max="90" step="5" data-sufijo=" %"></div>
+        <div class="desl"><div class="desl-cab"><span>Cuánto oscurece</span><span class="desl-valor" id="vNivel"></span></div><input type="range" class="deslizador" id="ajNivel" min="10" max="90" step="5" data-sufijo=" %"></div>
       </div>
     </div>
     <div class="resultado" id="ajResultado" hidden></div>
@@ -260,6 +260,10 @@
       <button type="button" class="seg" data-prev="ub">U. baja</button><button type="button" class="seg" data-prev="b">Baja</button>
       <button type="button" class="seg" data-prev="ok">En rango</button><button type="button" class="seg" data-prev="a">Alta</button>
       <button type="button" class="seg" data-prev="ua">U. alta</button><button type="button" class="seg" data-prev="viejo">Sin datos</button>
+    </div>
+    <div class="resultado info" id="apAtenuada" hidden>
+      <span id="apAtenuadaTxt"></span>
+      <div class="acciones-atenuada"><button class="btn btn-tonal" id="btnQuitarAtenuar" type="button">Quitar la atenuación</button></div>
     </div>
     <div class="seccion">
       <div class="seccion-tit">Temas predefinidos</div>

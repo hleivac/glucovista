@@ -679,6 +679,17 @@ def main():
         verificar(float(pg.evaluate("document.getElementById('atenuar').style.opacity") or 0) == 0, "después de Velador, otro tema sigue con la pantalla atenuada")
         verificar("d-capas" in pg.evaluate("document.body.className"), "el tema guardado no se aplica en la pantalla principal")
         ctx.close()
+        # La atenuación va debajo de los diálogos: Apariencia avisa que la pantalla principal se verá oscura y permite quitarla
+        ctx, pg = pagina(nav, iphone, {"config": dict(DEMO, nightMode="on", nightLevel=90), "ui": ACEPTADO, "plat": telefono}, "atenuada")
+        pg.click("#btnMenu"); pg.wait_for_timeout(150)
+        pg.click('[data-accion="apariencia"]'); pg.wait_for_timeout(250)
+        verificar(pg.is_visible("#apAtenuada") and "90 %" in pg.inner_text("#apAtenuadaTxt"), "Apariencia no avisa que la pantalla está atenuada")
+        foto(pg, "D10-telefono-aviso-atenuada", revisar=False)
+        pg.click("#btnQuitarAtenuar"); pg.wait_for_timeout(150)
+        verificar(not pg.is_visible("#apAtenuada"), "el aviso de atenuación sigue tras quitarla")
+        pg.click("#btnGuardarAp"); pg.wait_for_timeout(250)
+        verificar(float(pg.evaluate("document.getElementById('atenuar').style.opacity") or 0) == 0, "«Quitar la atenuación» no la quita al guardar")
+        ctx.close()
 
         # Miniatura automática en teléfonos: oferta tras cerrar el PiP y aviso de la migración 2.5.0
         ctx, pg = pagina(nav, iphone, {"config": dict(DEMO), "ui": ACEPTADO, "plat": dict(telefono, autoMini=True, pipCerrada=True, notifEnabled=True)}, "pip-cerrada")

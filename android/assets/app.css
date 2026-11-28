@@ -586,3 +586,6 @@ body.compacto .alerta { display: none !important; }
 .p-ab-izq:after { left: 3px; bottom: 3px; } .p-ab-cen:after { left: 50%; margin-left: -.55rem; bottom: 3px; } .p-ab-der:after { right: 3px; bottom: 3px; }
 .vf-probando { font-weight: 500; }
 .deslizador[disabled] { opacity: .35; }
+
+/* 2.5.0: aviso en Apariencia cuando la pantalla principal queda atenuada (la capa va debajo de los diálogos) */
+.acciones-atenuada { margin-top: .6rem; text-align: right; }
