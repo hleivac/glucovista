@@ -17,6 +17,22 @@ Muestra en grande la última lectura del sensor continuo de un familiar (FreeSty
 >
 > 🧪 **Beta.** Las alertas nocturnas todavía no se han probado en condiciones reales. En TV no hay alertas con la pantalla apagada; en teléfonos vienen desactivadas y Android puede retrasarlas ([detalles](manual/alertas.md)). ¿Algo falla? [Infórmalo](https://github.com/hleivac/glucovista/issues/new/choose) sin incluir claves ni datos de salud.
 
+## Así se ve en un TV
+
+Mientras usas el TV, la ventana flotante deja a la vista la glucosa, la flecha de tendencia, el rango y la antigüedad de la lectura.
+
+<p align="center">
+  <img src="manual/img/tv-ventana-flotante-1.png" width="410" alt="Ventana flotante de GlucoVista arriba al centro del inicio de un TV: 162, estable, en rango, hace 1 minuto">
+  <img src="manual/img/tv-ventana-flotante-2.png" width="410" alt="Ventana flotante de GlucoVista sobre un fondo oscuro en el inicio de un TV: 142, estable, en rango, hace 1 minuto">
+</p>
+
+<p align="center">
+  <img src="manual/img/tv-ventana-flotante-1-detalle.png" width="410" alt="Detalle de la ventana flotante: 162, estable, en rango, hace 1 minuto">
+  <img src="manual/img/tv-ventana-flotante-2-detalle.png" width="410" alt="Detalle de la ventana flotante: 142, estable, en rango, hace 1 minuto">
+</p>
+
+<p align="center"><sub>Las demás apps, marcas y fondos pertenecen a sus dueños y no tienen relación con GlucoVista. El inicio del TV no es parte de la app.</sub></p>
+
 ## Características
 
 - **Lectura a distancia:** número enorme, flecha de tendencia, antigüedad y color por rango.
