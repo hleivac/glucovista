@@ -41,7 +41,6 @@ Desde la 2.4.0 GlucoVista puede buscar versiones nuevas publicadas en GitHub:
 - Si hay una versión nueva aparece un aviso discreto en la pantalla principal («Versión X disponible»; en TV se llega con las flechas y se abre con OK) y en el menú. Nunca tapa una alerta de glucosa.
 - **Descargar e instalar** muestra el progreso (se puede cancelar), verifica el archivo (suma SHA-256, paquete, versión y firma idéntica a la instalada) y abre el instalador de Android.
 - La primera vez Android pide permitir a GlucoVista **«Instalar apps desconocidas»**; la app abre ese ajuste. En los TV que no lo tienen, instala la APK como siempre: `adb install -r GlucoVista-X.Y.Z.apk` o con un pendrive.
-- Mientras el proyecto no esté publicado, la búsqueda automática no muestra nada y la manual dice «Las actualizaciones desde la app estarán disponibles cuando el proyecto se publique».
 
 Qué se envía a GitHub: ver [Privacidad y seguridad](seguridad.md).
 

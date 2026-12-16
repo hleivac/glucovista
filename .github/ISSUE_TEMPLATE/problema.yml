@@ -14,7 +14,7 @@ body:
     attributes:
       label: Versión de GlucoVista
       description: En la app, Menú → Acerca de.
-      placeholder: "2.4.1"
+      placeholder: "2.5.0"
     validations:
       required: true
   - type: dropdown

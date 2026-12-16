@@ -51,7 +51,7 @@ Pasos:
 2. `GV_SIGNING_ENV=/ruta/privada/signing.env tools/publicar-release.sh X.Y.Z --dry-run`. Compila la APK si no está en `builds/`, pasa `android/verify.sh`, calcula SHA-256, tamaño y huella del certificado (debe ser la del proyecto) y deja la APK, el JSON y las notas en `builds/release-X.Y.Z/` (carpeta ignorada por git). Muestra el comando `gh release create` sin ejecutarlo.
 3. Revisa los archivos y ejecútalo sin `--dry-run` (necesita `gh` con sesión iniciada) para crear la release.
 
-La app rechaza la descarga si no coincide cualquiera de estos puntos: SHA-256, nombre del paquete, versión más nueva que la instalada, certificado idéntico al de la app instalada y al de `certSha256`, y `minSdk`. Mientras el repositorio sea privado la API responde 404 y la app no muestra nada en la búsqueda automática.
+La app rechaza la descarga si no coincide cualquiera de estos puntos: SHA-256, nombre del paquete, versión más nueva que la instalada, certificado idéntico al de la app instalada y al de `certSha256`, y `minSdk`. Si el repositorio no es público o no tiene releases, la API responde 404 y la búsqueda automática no muestra nada.
 
 ## Estructura
 
