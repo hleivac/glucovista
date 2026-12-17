@@ -1,6 +1,8 @@
 #!/bin/bash
 # Publica una versión de GlucoVista en GitHub Releases con el formato que la app entiende:
 #   etiqueta vX.Y.Z + assets GlucoVista-X.Y.Z.apk y glucovista-version.json
+# Sube además GlucoVista.apk, la misma APK con nombre fijo: de ella dependen el enlace
+#   releases/latest/download/GlucoVista.apk y el código de Downloader. No quitarla.
 # Uso:
 #   tools/publicar-release.sh X.Y.Z [--dry-run]
 # Toma builds/GlucoVista-X.Y.Z.apk (o la compila con android/build.sh, que necesita la llave
@@ -54,6 +56,7 @@ OUT="builds/release-$VERSION"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp "$APK" "$OUT/"
+cp "$APK" "$OUT/GlucoVista.apk"   # nombre fijo para el enlace permanente
 printf '%s\n' "$NOTAS" > "$OUT/notas.md"
 python3 - "$OUT/glucovista-version.json" "$VCODE" "$VERSION" "GlucoVista-$VERSION.apk" "$SHA" "$SIZE" "$MINSDK" "$CERT" "$OUT/notas.md" <<'PY'
 import json, sys
@@ -67,7 +70,7 @@ PY
 echo "== Archivos en $OUT"
 ls -l "$OUT"
 cat "$OUT/glucovista-version.json"
-CMD=(gh release create "v$VERSION" "$OUT/GlucoVista-$VERSION.apk" "$OUT/glucovista-version.json"
+CMD=(gh release create "v$VERSION" "$OUT/GlucoVista-$VERSION.apk" "$OUT/GlucoVista.apk" "$OUT/glucovista-version.json"
      --repo "$REPO" --title "GlucoVista $VERSION" --notes-file "$OUT/notas.md")
 if [ $SECO = 1 ]; then
   echo "== --dry-run: no se publicó nada. Comando:"
