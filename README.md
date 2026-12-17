@@ -53,9 +53,39 @@ Mientras usas el TV, la ventana flotante deja a la vista la glucosa, la flecha d
 | iPhone / navegador | 🕓 Próximamente |
 | Apple TV | ❌ No soportado |
 
-## Instalación rápida
+## Instalación fácil
 
-**Android (TV o teléfono):** descarga la APK desde [Releases](https://github.com/hleivac/glucovista/releases), instálala, acepta el aviso y conecta tu cuenta de seguidor de LibreLinkUp o tu Nightscout. En un teléfono o tablet, al terminar se activa la **notificación con la glucosa** (el valor queda en la barra); la miniatura automática al salir viene activada solo en TV y se cambia en Ajustes. En un TV sin PiP, la ventana flotante necesita un permiso que se da una vez por ADB: [ver cómo](manual/instalacion-android.md#seguir-viendo-la-glucosa-con-otra-app-miniatura).
+### 📺 En un TV con Android TV o Google TV
+
+1. En el TV, abre Play Store e instala **Downloader**.
+2. Ábrela y escribe el código **`8242085`**.
+3. Cuando termine la descarga, pulsa **Instalar**. Si el TV lo bloquea, permite a Downloader instalar apps desconocidas y vuelve a intentarlo.
+4. Abre GlucoVista, acepta el aviso y conecta tu cuenta.
+
+En un TV LG (webOS), Samsung (Tizen) o Apple TV no se puede instalar: necesitas conectar un equipo con Android TV o Google TV.
+
+### 📱 En un teléfono o tablet Android
+
+1. Desde el teléfono, toca **[Descargar GlucoVista](https://github.com/hleivac/glucovista/releases/latest/download/GlucoVista.apk)**.
+2. Abre el archivo descargado. Si Android lo pide, permite instalar apps desconocidas.
+3. Toca **Instalar**, abre GlucoVista, acepta el aviso y conecta tu cuenta.
+
+### Qué necesitas para ver la glucosa
+
+- **FreeStyle Libre:** el sensor conectado al celular de quien lo usa, con la app oficial, internet y LibreLinkUp activado para compartir. En GlucoVista se entra con la cuenta de **seguidor** de LibreLinkUp. El TV no se conecta al sensor: recibe los datos por internet.
+- **Nightscout:** la dirección de tu sitio y, si lo pide, un token.
+
+¿Solo quieres mirar cómo es? Elige el modo **DEMO**, con datos simulados.
+
+### Para seguir viendo la glucosa con otra app
+
+En un TV con Android 13 o anterior, o sin Picture-in-Picture, se usa una ventana flotante que necesita un permiso que se da una sola vez y que en muchos TV requiere un computador (ADB): [ver cómo](manual/instalacion-android.md#seguir-viendo-la-glucosa-con-otra-app-miniatura). La pantalla completa funciona sin él.
+
+En un teléfono o tablet, al terminar se activa la **notificación con la glucosa** (el valor queda en la barra). La miniatura automática al salir viene activada solo en TV y se cambia en Ajustes.
+
+> Descarga GlucoVista solo desde estos enlaces o desde [Releases](https://github.com/hleivac/glucovista/releases), no desde copias reenviadas.
+
+### ESP32 y actualizaciones
 
 **ESP32:** graba el `.bin` desde el navegador y configúrala desde el celular: [guía del ESP32](manual/esp32.md).
 
