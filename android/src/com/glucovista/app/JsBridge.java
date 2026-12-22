@@ -24,6 +24,8 @@ public final class JsBridge {
         act.js("window.GVNativo&&GVNativo.resolver(" + Json.write(id) + "," + json + ")");
     }
 
+    private static String ok() { return "{\"ok\":true}"; }
+
     private static String err(String msg) {
         Map<String, Object> m = Json.map();
         m.put("ok", false);
@@ -366,6 +368,173 @@ public final class JsBridge {
     @JavascriptInterface
     public void pickSystemSound() {
         act.runOnUiThread(new Runnable() { @Override public void run() { act.elegirSonidoSistema(); } });
+    }
+
+    // ------------------------------------------------------------------
+    // Familia: la persona principal (o todas las que sigue la cuenta de LibreLinkUp)
+    // y hasta 4 sitios de Nightscout extra. Los tokens nunca vuelven a la interfaz.
+    // ------------------------------------------------------------------
+    /** Familia: solo las últimas 3 h y como mucho 36 puntos (minigráfico y variación), no el historial entero. */
+    static void recortarHistoria(Map<String, Object> m, long now) {
+        Object h = m.get("history");
+        java.util.List<Object> out = new java.util.ArrayList<Object>();
+        if (h instanceof java.util.List) {
+            java.util.List<?> l = (java.util.List<?>) h;
+            java.util.List<Object> rec = new java.util.ArrayList<Object>();
+            for (Object o : l) {
+                if (!(o instanceof Map)) continue;
+                Object t = ((Map<?, ?>) o).get("t");
+                if (t instanceof Number && ((Number) t).longValue() >= now - 3 * 3600) rec.add(o);
+            }
+            int paso = Math.max(1, (rec.size() + 35) / 36);
+            for (int i = rec.size() - 1; i >= 0; i -= paso) out.add(0, rec.get(i));   // siempre queda el último
+        }
+        m.put("history", out);
+    }
+
+    @JavascriptInterface
+    public void getFamily(final String id) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                Map<String, Object> res = Json.map();
+                try {
+                    Settings s = Gluco.settings(app);
+                    DataClient dc = Gluco.client(app);
+                    long now = dc.now();
+                    java.util.List<Object> out = new java.util.ArrayList<Object>();
+                    String aviso = null;
+                    if ("llu".equals(s.source) && s.missingForSource() == null) {
+                        String actual = Gluco.sessionStore(app).get("llu.patient", "");
+                        try {
+                            for (LibreLinkUp.Persona p : dc.familiaLlu(s)) {
+                                boolean principal = p.id.equals(actual);
+                                if (principal && s.patientName.length() > 0) p.r.patient = s.patientName;
+                                Map<String, Object> m = p.r.toMap(now, s.staleMin);
+                                recortarHistoria(m, now);
+                                m.put("id", p.id);
+                                m.put("principal", principal);
+                                out.add(m);
+                            }
+                        } catch (GlucoException e) {
+                            aviso = e.getMessage();
+                        } catch (Exception e) {
+                            aviso = "No se pudo leer la lista de LibreLinkUp. Se reintentará.";
+                        }
+                    } else if (s.missingForSource() == null) {
+                        Map<String, Object> m = dc.read(s, false).toMap(now, s.staleMin);
+                        recortarHistoria(m, now);
+                        m.put("principal", true);
+                        out.add(m);
+                    }
+                    java.util.List<Familia.Persona> extra = Gluco.familia(app).lista();
+                    for (int i = 0; i < extra.size(); i++) {
+                        Familia.Persona p = extra.get(i);
+                        Settings t = new Settings();
+                        t.source = "ns"; t.nsUrl = p.url; t.nsToken = p.token;
+                        Reading r = dc.leerOtra(t);
+                        r.patient = p.nombre;
+                        Map<String, Object> m = r.toMap(now, Settings.staleDefault("ns"));
+                        recortarHistoria(m, now);
+                        m.put("extra", i);
+                        out.add(m);
+                    }
+                    res.put("ok", true);
+                    res.put("personas", out);
+                    res.put("aviso", aviso);
+                } catch (Throwable t) {
+                    res.put("ok", false);
+                    res.put("error", "No se pudo leer la familia.");
+                }
+                resolve(id, Json.write(res));
+            }
+        }, "gv-familia").start();
+    }
+
+    /** Lista de personas extra (sin tokens). */
+    @JavascriptInterface
+    public String listFamily() {
+        java.util.List<Object> out = new java.util.ArrayList<Object>();
+        for (Familia.Persona p : Gluco.familia(app).lista()) {
+            Map<String, Object> m = Json.map();
+            m.put("nombre", p.nombre);
+            m.put("url", p.url);
+            m.put("hasToken", p.token.length() > 0);
+            out.add(m);
+        }
+        return Json.write(out);
+    }
+
+    @JavascriptInterface
+    public String addFamily(String nombre, String url, String token) {
+        try {
+            Gluco.familia(app).agregar(nombre, url, token);
+            return ok();
+        } catch (GlucoException e) {
+            return err(e.getMessage());
+        }
+    }
+
+    @JavascriptInterface
+    public void removeFamily(int i) { Gluco.familia(app).quitar(i); }
+
+    /**
+     * Deja a una persona de LibreLinkUp en la pantalla principal. En un hilo propio: el cliente de
+     * datos puede estar ocupado con una consulta y la interfaz no debe esperarla.
+     * El «Nombre a mostrar» era de la persona anterior: se borra para no mostrarlo con otra.
+     */
+    @JavascriptInterface
+    public void chooseFamily(final String pid, final String id) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String res;
+                try {
+                    Settings s = Gluco.settings(app);
+                    if (!"llu".equals(s.source)) throw new GlucoException("Solo con LibreLinkUp.");
+                    if (pid == null || pid.equals(Gluco.sessionStore(app).get("llu.patient", ""))) { resolve(id, ok()); return; }
+                    if (s.patientName.length() > 0) {
+                        Settings n = s.copy();
+                        n.patientName = "";
+                        n.save(Gluco.configStore(app));
+                    }
+                    Gluco.client(app).elegirLlu(pid);
+                    Widgets.actualizar(app, null);
+                    GlucoseNotificationService.refresh(app);
+                    res = ok();
+                } catch (GlucoException e) {
+                    res = err(e.getMessage());
+                } catch (Throwable t) {
+                    res = err("No se pudo elegir a esa persona.");
+                }
+                resolve(id, res);
+            }
+        }, "gv-elegir").start();
+    }
+
+    /** Historial en este equipo: {"activo":bool}. */
+    @JavascriptInterface
+    public String getHistoryState() {
+        return "{\"activo\":" + Gluco.historial(app).activo() + "}";
+    }
+
+    /** Encender o apagar el historial (apagar lo borra). */
+    @JavascriptInterface
+    public void setHistoryEnabled(boolean on) { Gluco.historial(app).activar(on); }
+
+    @JavascriptInterface
+    public void clearHistory() { Gluco.historial(app).borrar(); }
+
+    /** Historial local: glucosa de las últimas `horas` (1..50) y reservorio de los últimos 3 días: {"glu":[[t,v]],"res":[[t,u]]}. */
+    @JavascriptInterface
+    public String getHistory(int horas) {
+        try {
+            int h = Math.max(1, Math.min(50, horas));
+            Historial hi = Gluco.client(app).historial();
+            if (hi == null) return "{\"glu\":[],\"res\":[]}";
+            long ahora = System.currentTimeMillis() / 1000L;
+            return Json.write(hi.mapa(ahora - h * 3600L, ahora - 3 * 86400L));   // reservorio: 3 días para el consumo
+        } catch (Throwable t) {
+            return "{\"glu\":[],\"res\":[]}";
+        }
     }
 
     @JavascriptInterface

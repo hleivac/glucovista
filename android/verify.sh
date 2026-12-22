@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.5.0.apk}
+APK=${1:-../builds/GlucoVista-2.5.1.apk}
 # Huella SHA-256 del certificado de la llave privada del dueño (publicada en el README).
 CERT_ESPERADO=9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10
 # Llave debug pública incluida en uber-apk-signer: NUNCA debe firmar una versión publicada.
@@ -28,8 +28,13 @@ M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 28" "versionCode 28"
-tiene "$Y" "versionName: 2.5.0" "versionName 2.5.0"
+tiene "$Y" "versionCode: 29" "versionCode 29"
+tiene "$Y" "versionName: 2.5.1" "versionName 2.5.1"
+# El número que muestra la interfaz (Acerca de) debe ser el mismo de la APK
+V=$(sed -n 's/^VERSION=//p' build.sh)
+tiene "$W/dec/assets/app.js" "var VERSION = '$V';" "Acerca de muestra la versión $V (app.js)"
+tiene ../web/datos.js "version: '$V'" "versión $V también en el modo navegador (datos.js)"
+tiene src/com/glucovista/app/Gluco.java "VERSION = \"$V\"" "versión $V en Gluco.java"
 tiene "$Y" "minSdkVersion: 21" "minSdk 21"
 tiene "$Y" "targetSdkVersion: 34" "targetSdk 34"
 for p in INTERNET SYSTEM_ALERT_WINDOW FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
@@ -48,6 +53,10 @@ tiene "$M" 'com.glucovista.app.GlucoseNotificationService' "servicio notificaci�
 tiene "$M" 'com.glucovista.app.BootReceiver' "receptor de arranque"
 tiene "$M" 'android.intent.action.BOOT_COMPLETED' "BOOT_COMPLETED"
 tiene "$M" 'android.intent.action.MY_PACKAGE_REPLACED' "MY_PACKAGE_REPLACED"
+for w in WidgetChico WidgetGrafico; do
+  grep -A1 "com.glucovista.app.$w\"" "$M" | grep -q 'android:exported="false"' && ok "widget $w (no exportado)" || mal "widget $w"
+done
+[ -f "$W/dec/res/layout/widget.xml" ] && [ -f "$W/dec/res/xml/widget_chico.xml" ] && [ -f "$W/dec/res/xml/widget_grafico.xml" ] && ok "recursos de los widgets" || mal "faltan recursos de los widgets"
 echo "Seguridad (2.3.0):"
 tiene "$M" 'android:allowBackup="false"' "allowBackup=false"
 tiene "$M" 'android:dataExtractionRules="@xml/reglas_respaldo"' "dataExtractionRules (Android 12+)"
@@ -129,12 +138,19 @@ if node ../tests/compat/revisar_compat.js "$NODE_DIR/node_modules/acorn" ../web/
 #  css-overflow (solo se usa overflow de un valor), css-appearance (se usa -webkit-appearance),
 #  font-family-system-ui (system-ui es un respaldo dentro de la pila de fuentes) y
 #  prefers-reduced-motion (mejora progresiva: los motores viejos ignoran el bloque).
-DOI=$("$NODE_DIR/node_modules/.bin/doiuse" --browsers "Chrome 37" --ignore "css-overflow,css-appearance,font-family-system-ui,prefers-reduced-motion" ../web/app.css ../web/temas.css ../web/disenos.css 2>&1)
+# El desenfoque (backdrop-filter) solo se permite dentro de @supports (...backdrop-filter...) { }: los motores
+# viejos ignoran el bloque entero y quedan con el velo opaco. Se quita ese bloque antes de revisar; fuera de él
+# backdrop-filter sigue prohibido.
+mkdir -p "$W/css"
+for f in app.css temas.css disenos.css; do
+  perl -0pe 's#\@supports[^{]*backdrop-filter[^{]*(\{(?:[^{}]++|(?1))*\})##g' "../web/$f" > "$W/css/$f"
+done
+DOI=$(cd "$W/css" && "$NODE_DIR/node_modules/.bin/doiuse" --browsers "Chrome 37" --ignore "css-overflow,css-appearance,font-family-system-ui,prefers-reduced-motion" app.css temas.css disenos.css 2>&1)
 if [ -z "$DOI" ]; then ok "CSS: doiuse sin problemas para Chrome 37"; else mal "CSS: doiuse reporta problemas"; echo "$DOI" | head -20; fi
-perl -0pe 's{/\*.*?\*/}{}gs' ../web/app.css ../web/temas.css ../web/disenos.css > "$W/css-sin-comentarios.css"
+perl -0pe 's{/\*.*?\*/}{}gs' "$W/css/app.css" "$W/css/temas.css" "$W/css/disenos.css" > "$W/css-sin-comentarios.css"
 if grep -nE 'var\(|display:\s*(-webkit-)?grid|[^-]gap:|:focus-visible|(^|[ ;{])inset:|aspect-ratio|color-mix|backdrop-filter|:has\(|@container|clamp\(|[^a-z-]min\(|[^a-z-]max\(|text-shadow|-webkit-text-stroke' "$W/css-sin-comentarios.css"; then
   mal "CSS con funciones posteriores a Chrome 37 (lista de arriba)"
-else ok "CSS sin var(), grid, gap, :focus-visible, inset, aspect-ratio, color-mix, backdrop-filter, :has, clamp/min/max ni brillos"; fi
+else ok "CSS sin var(), grid, gap, :focus-visible, inset, aspect-ratio, color-mix, backdrop-filter (fuera de @supports), :has, clamp/min/max ni brillos"; fi
 echo "Temas y personalización:"
 TAM=$(stat -c %s ../web/temas.css)
 if [ "$TAM" -le 163840 ]; then ok "temas.css generado: $((TAM / 1024)) KB (límite 160 KB)"; else mal "temas.css demasiado grande: $((TAM / 1024)) KB"; fi
@@ -145,6 +161,7 @@ node ../web/tools/generar_temas.js >/dev/null && cmp -s ../web/temas.css "$REGEN
 cmp -s tests/fixtures/tonos.json "$REGEN/tonos.json" && ok "archivo de control de tonos y ventana flotante al día (Java = web)" || mal "tonos.json desactualizado (ejecuta web/tools/generar_temas.js)"
 rm -rf "$REGEN"
 if node ../tests/temas/probar.js > "$W/temas.txt" 2>&1; then ok "$(grep -E '^contraste' "$W/temas.txt" | cut -c1-60)…; $(tail -1 "$W/temas.txt")"; else mal "pruebas de temas"; tail -15 "$W/temas.txt"; fi
+if TZ=America/Santiago node ../tests/resumen/probar.js > "$W/resumen.txt" 2>&1; then ok "resúmenes: $(tail -1 "$W/resumen.txt")"; else mal "pruebas de resúmenes"; tail -15 "$W/resumen.txt"; fi
 echo "Sin librerías externas:"
 if find "$W/dec/smali" -type d | grep -Eq 'androidx|capacitor|cordova|android/support'; then mal "hay librerías externas"; else ok "solo com/glucovista/app"; fi
 echo

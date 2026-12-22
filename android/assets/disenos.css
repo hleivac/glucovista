@@ -1,11 +1,11 @@
-/* GlucoVista 2.5 — diseños sobre la base Material (body.d-aurora, d-instrumento, d-capas, d-curva).
+/* GlucoVista 2.5 — diseños sobre la base Material (body.d-aurora, d-instrumento, d-capas, d-curva, d-brisa).
    Los colores de cada rango y paleta siguen viniendo de temas.css: aquí solo hay forma, transparencias
    y capas decorativas que toman el color del rango con currentColor (.acento = color primario del rango).
    app.js no aplica ningún diseño en alto contraste. La vista compacta (PiP) tiene una versión
    reducida de cada uno al final de este archivo.
    Compatible con Chromium 37: sin var(), grid, gap, backdrop-filter, filtros ni brillos de texto. */
 
-.deco, .aura, .curva-fondo, .dial { display: none; }
+.deco, .aura, .curva-fondo, .dial, .chip-punto { display: none; }
 .deco { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 .aura, .curva-fondo, .dial { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 .curva-fondo svg, .dial svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
@@ -89,6 +89,157 @@ body.d-curva[data-estado="viejo"] .curva-fondo { opacity: .4; }
   body.d-curva .hero { padding: 2vh 5vw 22vh; }
 }
 
+/* ===================== 09 Brisa: claro y despejado, número del color del rango ===================== */
+/* Degradado suave del color del rango sobre el fondo, número grande alineado a la izquierda, píldora de rango
+   con punto y un gráfico amplio con las zonas fuera de rango achuradas. Pensado primero para el modo claro. */
+body.d-brisa .deco {
+  display: block;
+  background-image: linear-gradient(165deg, currentColor 0%, rgba(255, 255, 255, 0) 62%),
+                    linear-gradient(20deg, rgba(90, 170, 200, .55) 0%, rgba(255, 255, 255, 0) 55%);
+  opacity: .2;
+}
+body.claro.d-brisa .deco { opacity: .26; }
+body.e-material.d-brisa .hero { background-color: transparent; background-image: none; }
+body.d-brisa .hero {
+  -webkit-align-items: flex-start; align-items: flex-start;
+  -webkit-justify-content: center; justify-content: center;
+  padding: 0 1vw 1vh;
+}
+body.d-brisa .lectura { -webkit-justify-content: flex-start; justify-content: flex-start; }
+body.d-brisa .valor { font-weight: 800; letter-spacing: -.06em; }
+body.d-brisa .flecha { width: .34em; height: .38em; margin-left: .1em; }
+body.d-brisa .sub { margin-top: .6vh; font-size: 1.45rem; opacity: .75; }
+body.d-brisa .viejo-banner { -webkit-align-self: flex-start; align-self: flex-start; }
+
+/* Chips: la píldora de rango arriba del número; antigüedad y fuente como texto tranquilo */
+body.d-brisa .chips {
+  -webkit-order: -1; order: -1; margin: 0 0 .4vh;
+  -webkit-justify-content: flex-start; justify-content: flex-start;
+}
+body.d-brisa .chip { height: 2.4rem; font-size: 1.15rem; margin: .25rem .5rem .25rem 0; }
+body.d-brisa .chip-rango {
+  background-color: rgba(255, 255, 255, .08); color: inherit; border-color: rgba(255, 255, 255, .14);
+  border-radius: 1.2rem; padding: 0 1rem 0 .85rem; letter-spacing: .01em; font-weight: 600;
+  text-transform: none;
+}
+body.claro.d-brisa .chip-rango {
+  background-color: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .95);
+  box-shadow: 0 2px 10px rgba(20, 60, 60, .08);
+}
+body.d-brisa .chip-punto {
+  display: block; width: .62em; height: .62em; border-radius: 50%; margin-right: .5em;
+  background-color: currentColor; -webkit-flex: none; flex: none;
+}
+/* Más específico que los colores por rango (body.e-material.<tema> .chip-tonal) */
+body.e-material.d-brisa .chips .chip-tonal, body.e-material.d-brisa .chips .chip-outline:not(.chip-demo) {
+  background-color: transparent; border-color: transparent; color: inherit; opacity: .72; padding: 0 .4rem;
+}
+body.d-brisa .chip-act { opacity: 1; }
+/* Los datos extra van en tarjetas bajo el número (no como chips) y el delta bajo la flecha */
+body.d-brisa .chip-dato, body.d-brisa .sub .delta { display: none; }
+body.d-brisa .delta-num {
+  display: block; font-size: .17em; font-weight: 700; line-height: 1; letter-spacing: 0; margin: .12em 0 0 .1em;
+  -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum";
+}
+body.d-brisa .delta-num:empty { display: none; }
+/* En la columna del gráfico: debajo en horizontal, encima en vertical. Siempre una sola fila. */
+body.d-brisa .tiles { display: -webkit-flex; display: flex; -webkit-flex: none; flex: none; margin: 1.2vh -.55rem 0 0; }
+body.d-brisa .tile {
+  display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin-right: .55rem; padding: .55rem .65rem;
+  border-radius: 18px; background-color: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08);
+}
+body.d-brisa .tile-vacia { display: none; }
+body.d-brisa .tile-tit { font-size: .92rem; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.d-brisa .tile-val {
+  font-size: 1.3rem; font-weight: 700; margin-top: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum";
+}
+body.d-brisa .tile-uni { font-size: .62em; font-weight: 500; opacity: .75; }
+body.d-brisa .tile-sub { font-size: .85rem; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.d-brisa .tile-sub:empty { display: none; }
+body.d-brisa .tile.tile-aviso { background-color: rgba(255, 216, 107, .14); border-color: rgba(255, 216, 107, .55); color: #FFD86B; }
+body.d-brisa .tile.tile-aviso .tile-tit, body.d-brisa .tile.tile-aviso .tile-sub { opacity: 1; }
+body.claro.d-brisa .tile { background-color: rgba(255, 255, 255, .7); border-color: rgba(255, 255, 255, .95); }
+body.claro.d-brisa .tile.tile-aviso { background-color: #FFE9A8; border-color: #E8B830; color: #4A3300; }
+body.ac.d-brisa .tile { background-color: transparent; border: 2px solid currentColor; }
+/* Horas del mini gráfico, en la misma tarjeta */
+body.d-brisa .seg-spark {
+  display: -webkit-flex; display: flex; padding: 3px; border-radius: 16px; background-color: rgba(255, 255, 255, .07);
+}
+body.claro.d-brisa .seg-spark { background-color: rgba(30, 60, 60, .07); }
+body.d-brisa .sh {
+  border: 0; background-color: transparent; color: inherit; font-family: inherit; font-size: .95rem; font-weight: 500;
+  min-height: 34px; padding: 0 .9rem; border-radius: 13px; opacity: .75; cursor: pointer;
+}
+body.d-brisa .sh.on { background-color: rgba(255, 255, 255, .18); opacity: 1; font-weight: 700; }
+body.claro.d-brisa .sh.on { background-color: #FFFFFF; box-shadow: 0 1px 4px rgba(20, 60, 60, .15); }
+body.d-brisa .sh:focus { outline: 2px solid currentColor; outline-offset: 1px; }
+body.compacto .tiles, body.compacto .delta-num, body.compacto .seg-spark { display: none; }
+
+/* Columna del gráfico: más ancha, sin indicador de rango */
+body.d-brisa .lado { width: 50%; margin-left: 2vw; }
+body.d-brisa .card-gauge { display: none; }
+body.e-material.d-brisa .card-spark {
+  background-color: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 28px; padding: 2vh 1.6vw 1.2vh;
+}
+body.e-material.claro.d-brisa .card-spark {
+  background-color: rgba(255, 255, 255, .62); border-color: rgba(255, 255, 255, .9);
+  box-shadow: 0 1vh 4vh rgba(20, 60, 60, .07);
+}
+body.d-brisa .card-tit { opacity: .7; }
+body.d-brisa .spark { margin: 1.4vh 14px 2.4rem; }   /* margen lateral: el punto de la última lectura no toca el borde */
+body.d-brisa .spark-banda { display: none; }
+body.d-brisa .spark-curva { stroke-width: 4; }
+body.d-brisa .b-zona {
+  position: absolute; left: 0; right: 0;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .1) 0, rgba(255, 255, 255, .1) 2px,
+                                              rgba(255, 255, 255, 0) 2px, rgba(255, 255, 255, 0) 9px);
+}
+body.claro.d-brisa .b-zona {
+  background-image: repeating-linear-gradient(135deg, rgba(30, 60, 60, .1) 0, rgba(30, 60, 60, .1) 2px,
+                                              rgba(30, 60, 60, 0) 2px, rgba(30, 60, 60, 0) 9px);
+}
+body.d-brisa .b-lim { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(255, 255, 255, .25); }
+body.claro.d-brisa .b-lim { border-top-color: rgba(30, 60, 60, .22); }
+body.d-brisa .b-lim span, body.d-brisa .b-horas span {
+  font-family: "Roboto Mono", "DejaVu Sans Mono", monospace; font-size: .95rem; opacity: .7;
+}
+body.d-brisa .b-lim span { position: absolute; left: .3rem; top: .25rem; }
+body.d-brisa .b-halo { fill: none; }
+body.d-brisa .b-halo polyline { fill: none; stroke: currentColor; stroke-width: 14; stroke-opacity: .16; stroke-linejoin: round; stroke-linecap: round; }
+body.d-brisa .b-punto {
+  position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background-color: currentColor; border: 3px solid #FFFFFF; box-shadow: 0 0 0 6px rgba(255, 255, 255, .16);
+}
+body.claro.d-brisa .b-punto { box-shadow: 0 0 0 7px rgba(30, 60, 60, .1); }
+body.d-brisa .b-horas { position: absolute; left: 0; right: 0; top: 100%; height: 2.4rem; }
+body.d-brisa .b-horas span { position: absolute; top: .7rem; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+body.d-brisa .b-horas span.b-ini { -webkit-transform: none; transform: none; }
+body.d-brisa .b-horas span.b-fin { -webkit-transform: translateX(-100%); transform: translateX(-100%); }
+body.d-brisa[data-estado="viejo"] .spark, body.d-brisa[data-estado="vacio"] .spark { opacity: .45; }
+/* Gráfico en detalle: el mismo achurado, halo y letra de las cifras que el mini gráfico; cifras en tarjetas de vidrio */
+body.d-brisa #dlgGrafico .graf-eje, body.d-brisa .res-graf .graf-eje { font-family: "Roboto Mono", "DejaVu Sans Mono", monospace; opacity: .75; }
+body.d-brisa #dlgGrafico .graf-curva { stroke-width: 4; }
+body.e-material.d-brisa #dlgGrafico .stat {
+  background-color: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .09); border-radius: 22px;
+}
+body.e-material.claro.d-brisa #dlgGrafico .stat {
+  background-color: rgba(255, 255, 255, .7); border-color: rgba(255, 255, 255, .95); box-shadow: 0 .6vh 2.4vh rgba(20, 60, 60, .06);
+}
+body.d-brisa #dlgGrafico .stat b { font-weight: 800; letter-spacing: -.02em; }
+@media (orientation: portrait) {
+  body.d-brisa .lado { width: auto; height: 44vh; margin: 1.6vh 0 0 0; -webkit-flex-direction: column; flex-direction: column; }
+  body.d-brisa .tiles { -webkit-order: -1; order: -1; margin: 0 -.55rem 1.2vh 0; }
+  body.d-brisa.con-tiles .lado { height: 53vh; }   /* las tarjetas no le quitan alto al gráfico */
+  /* Con una alerta en pantalla el gráfico vuelve al alto de los demás estilos: el número y la alerta mandan */
+  html.con-alerta body.d-brisa .lado { height: 21vh; }
+  html.con-alerta body.d-brisa .card-cab, html.con-alerta body.d-brisa .tiles { display: none; }
+  body.d-brisa .hero { padding: 2vh 1vw 1vh; -webkit-justify-content: flex-start; justify-content: flex-start; }
+  body.d-brisa .card-spark { padding: 1.6vh 4vw 1vh; }
+}
+
 /* ===================== Vista compacta (PiP): versión reducida de cada diseño ===================== */
 /* Aurora y Capas se ven igual que en grande (resplandor y paneles). */
 body.compacto.d-capas .hero { border-radius: 9vh; box-shadow: none; }
@@ -106,3 +257,11 @@ body.compacto.d-curva .hero {
 }
 body.compacto.d-curva .lectura { -webkit-justify-content: center; justify-content: center; }
 body.compacto.d-curva .curva-lim { display: none; }
+/* Brisa: número centrado sobre el degradado; la tarjeta queda translúcida para leerse sobre cualquier app */
+body.compacto.d-brisa .hero {
+  -webkit-align-items: center; align-items: center; padding: 2vh 5vw;
+  background-color: rgba(255, 255, 255, .06);
+}
+body.compacto.claro.d-brisa .hero { background-color: rgba(255, 255, 255, .7); }
+body.compacto.d-brisa .lectura { -webkit-justify-content: center; justify-content: center; }
+body.compacto.d-brisa .flecha { width: .56em; height: .6em; }

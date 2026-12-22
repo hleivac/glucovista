@@ -7,7 +7,9 @@ solapen ni se salgan de la ventana.
 
 Uso: python3 tests/ui/capturas.py [carpeta_salida]
 """
+import datetime
 import json
+import re
 import os
 import pathlib
 import sys
@@ -22,9 +24,12 @@ SALIDA.mkdir(parents=True, exist_ok=True)
 
 TV = {"viewport": {"width": 960, "height": 540}, "device_scale_factor": 2}
 COMPACTA = {"viewport": {"width": 320, "height": 180}, "device_scale_factor": 2}
+TEL = {"viewport": {"width": 412, "height": 870}, "device_scale_factor": 2}
 
 DEMO = {"source": "demo", "patientName": "Abuela Rosa"}
-ACEPTADO = {"avisoAceptado": "2.4.1"}
+VERSION_UI = re.search(r"var VERSION = '([^']+)'", (RAIZ / "web" / "app.js").read_text(encoding="utf-8")).group(1)
+# Aviso aceptado y las novedades de esta versión ya vistas (si no, cada prueba abriría «Lo nuevo»)
+ACEPTADO = {"avisoAceptado": "2.4.1", "novedadesVistas": VERSION_UI}
 
 problemas = []
 errores_js = []
@@ -79,9 +84,12 @@ REVISAR = """() => {
 }"""
 
 
-def pagina(nav, contexto, mock, nombre_ctx):
+def pagina(nav, contexto, mock, nombre_ctx, reloj=None):
     ctx = nav.new_context(**contexto)
     pg = ctx.new_page()
+    if reloj:   # hora fija (las vistas de la noche dependen de la hora del día)
+        pg.clock.install(time=reloj)
+        pg.clock.resume()
     pg.on("pageerror", lambda e: errores_js.append(f"{nombre_ctx}: {e}"))
     pg.on("console", lambda m: m.type == "error" and errores_js.append(f"{nombre_ctx} consola: {m.text}"))
     pg.add_init_script(script="window.__GV_MOCK = " + json.dumps(mock) + ";")
@@ -207,7 +215,7 @@ def main():
         foco2 = pg.evaluate("document.activeElement.dataset.accion")
         pg.keyboard.press("ArrowRight")
         foco3 = pg.evaluate("document.activeElement.dataset.accion")
-        verificar(foco1 == "grafico" and foco2 == "apariencia" and foco3 == "alertas",
+        verificar(foco1 == "grafico" and foco2 == "noche" and foco3 == "sensor",
                   f"navegación con flechas inesperada: {foco1} -> {foco2} -> {foco3}")
         pg.keyboard.press("ArrowUp")
         foto(pg, "30-menu", revisar=False)
@@ -227,12 +235,18 @@ def main():
         pg.wait_for_timeout(150)
         pg.click('[data-accion="grafico"]')
         pg.wait_for_timeout(200)
-        verificar(pg.evaluate("document.querySelectorAll('#grafico circle').length") > 20, "gráfico sin puntos")
+        verificar(pg.evaluate("(function(){var n=0,l=document.querySelectorAll('#grafico .graf-curva');for(var i=0;i<l.length;i++)n+=l[i].getAttribute('points').split(' ').length;return n})()") > 20, "gráfico sin puntos")
+        verificar(pg.evaluate("document.querySelectorAll('#grafico .graf-ultimo').length") == 1, "gráfico sin la última lectura marcada")
         verificar("En rango" in pg.inner_text("#stats"), "gráfico sin estadísticas")
         foto(pg, "33-grafico-3h", revisar=False)
         pg.click('[data-horas="12"]')
         pg.wait_for_timeout(150)
         foto(pg, "34-grafico-12h", revisar=False)
+        verificar(pg.evaluate("GlucoVistaAndroid.uiGet('horasGrafico')") == "12", "las horas elegidas en el gráfico no se guardan")
+        verificar(pg.inner_text("#sparkTit") == "Últimas 12 horas", "la pantalla principal no sigue las horas elegidas")
+        pg.click('[data-horas="3"]')   # volver a 3 h para el resto de las capturas
+        pg.wait_for_timeout(150)
+        verificar(pg.inner_text("#sparkTit") == "Últimas 3 horas", "la pantalla principal no vuelve a 3 horas")
         pg.evaluate("while (GV.back()) {}")
         pg.keyboard.press("Enter")
         pg.wait_for_timeout(150)
@@ -632,9 +646,9 @@ def main():
         foto(pg, "59-telefono-alerta-activa")
         ctx.close()
 
-        # Diseños 2.5 (Aurora, Instrumento, Capas, Curva): TV en rango, TV claro, teléfono con urgente baja
+        # Diseños 2.5 y 2.6 (Aurora, Instrumento, Capas, Curva, Brisa): TV en rango, TV claro, teléfono con urgente baja
         alerta_tel = {"activa": "ub", "nombre": "Urgente baja", "mensaje": "Urgente baja: 49 mg/dL ↓", "color": "ub", "repiteMin": 5}
-        for n, dis in enumerate(["aurora", "instrumento", "capas", "curva"]):
+        for n, dis in enumerate(["aurora", "instrumento", "capas", "curva", "brisa"]):
             for sufijo, disp, extra, esc, al in [("tv", TV, {}, "rango", None), ("tv-claro", TV, {"appearanceMode": "claro"}, "alta", None),
                                                  ("telefono", iphone, {}, "urgbaja", alerta_tel)]:
                 nombre = f"D{n + 1}-diseno-{dis}-{sufijo}"
@@ -653,7 +667,7 @@ def main():
                           f"{nombre}: el número se sale de la tarjeta {caja}")
                 foto(pg, nombre)
                 ctx.close()
-        for n, dis in enumerate(["aurora", "instrumento", "capas", "curva"]):
+        for n, dis in enumerate(["aurora", "instrumento", "capas", "curva", "brisa"]):
             nombre = f"D{n + 1}-diseno-{dis}-miniatura"
             ctx, pg = pagina(nav, COMPACTA, {"config": dict(DEMO, demoScenario="rango", style=dis), "ui": ACEPTADO}, nombre)
             pg.evaluate("GV.setCompact(true)")
@@ -886,6 +900,191 @@ def main():
                                    "alerta": {"activa": "ub", "nombre": "Urgente baja", "mensaje": "49 mg/dL", "color": "ub"}}, "act-alerta")
         pg.wait_for_timeout(600)
         verificar(pg.is_visible("#alerta") and not pg.is_visible("#chipAct"), "con una alerta activa no se muestra el aviso de versión")
+        ctx.close()
+
+        # 7b) Datos extra (2.5.1): delta, IOB/COB/bomba (Nightscout) y día del sensor (LibreLinkUp)
+        NSC = dict(DEMO, source="ns", nsUrl="https://ns.ejemplo.cl")
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": ACEPTADO,
+                                   "extra": {"iob": 1.35, "cob": 22, "reservoir": 84.5, "pumpBattery": 40, "bombaHace": 120}}, "datos-bomba")
+        pg.wait_for_timeout(400)
+        verificar(pg.inner_text("#chipIob") == "IOB 1,35 U" and pg.inner_text("#chipCob") == "COB 22 g", "chips de IOB y COB")
+        verificar("Reservorio 85 U" in pg.inner_text("#chipBomba") and "40 %" in pg.inner_text("#chipBomba"), "chip de la bomba")
+        verificar(pg.evaluate("/^ · [+\u2212\u00B1]\\d/.test(document.getElementById('delta').textContent)"), "delta junto a la tendencia")
+        foto(pg, "38-datos-bomba", revisar=False)
+        ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": ACEPTADO,
+                                   "extra": {"iob": 1.35, "cob": 22, "reservoir": 84.5, "pumpBattery": 40, "bombaHace": 3600}}, "datos-bomba-vieja")
+        pg.wait_for_timeout(400)
+        verificar(not pg.is_visible("#chipIob") and not pg.is_visible("#chipBomba"), "un estado de la bomba de hace 1 h no se muestra")
+        ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": ACEPTADO, "extra": {"reservoir": 12, "bombaHace": 60}}, "datos-bomba-baja")
+        pg.wait_for_timeout(400)
+        verificar("chip-aviso" in pg.get_attribute("#chipBomba", "class"), "reservorio bajo resaltado")
+        ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": dict(DEMO, source="llu", lluEmail="a@b.cl"), "ui": ACEPTADO,
+                                   "extra": {"sensorHace": 13 * 86400 + 3600}}, "datos-sensor")
+        pg.wait_for_timeout(400)
+        verificar(pg.inner_text("#chipSensor").startswith("Sensor día 14") and "chip-aviso" in pg.get_attribute("#chipSensor", "class"), "sensor día 14 con aviso")
+        ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": DEMO, "ui": ACEPTADO}, "datos-sin")
+        pg.wait_for_timeout(400)
+        verificar(not any(pg.is_visible(x) for x in ("#chipIob", "#chipCob", "#chipBomba", "#chipSensor")), "sin datos extra no aparecen chips vacíos")
+        verificar(not pg.is_visible("#tiles") or not pg.is_visible(".tile"), "las tarjetas de Brisa no se ven en otros estilos")
+        ctx.close()
+
+        # 7c) Brisa: los datos van en tarjetas, el delta bajo la flecha y las horas en la tarjeta del gráfico
+        for disp, nombre in ((TV, "tv"), (TEL, "telefono")):
+            ctx, pg = pagina(nav, disp, {"config": dict(NSC, style="brisa"), "ui": ACEPTADO,
+                                         "extra": {"iob": 1.35, "cob": 22, "reservoir": 12, "pumpBattery": 40, "bombaHace": 120,
+                                                   "sensorHace": 13 * 86400 + 3600}}, "brisa-tarjetas-" + nombre)
+            pg.wait_for_timeout(400)
+            verificar(pg.inner_text("#tIob").replace("\n", " ") == "IOB 1,35 U", f"{nombre}: tarjeta de IOB ({pg.inner_text('#tIob')!r})")
+            verificar("85" not in pg.inner_text("#tBomba") and "12" in pg.inner_text("#tBomba") and "tile-aviso" in pg.get_attribute("#tBomba", "class"), f"{nombre}: tarjeta de bomba con aviso")
+            verificar("14" in pg.inner_text("#tSensor") and "tile-aviso" in pg.get_attribute("#tSensor", "class"), f"{nombre}: tarjeta del sensor día 14")
+            verificar(not pg.is_visible("#chipIob"), f"{nombre}: en Brisa los datos no se repiten como chips")
+            verificar(pg.is_visible("#deltaNum") and not pg.is_visible("#delta"), f"{nombre}: el delta va bajo la flecha")
+            # ninguna tarjeta corta su valor
+            cortes = pg.evaluate("[].filter.call(document.querySelectorAll('.tile:not(.tile-vacia) .tile-val'), function (e) { return e.scrollWidth > e.clientWidth + 1; }).length")
+            verificar(cortes == 0, f"{nombre}: {cortes} tarjeta(s) cortan su valor")
+            foto(pg, "39-brisa-tarjetas-" + nombre, revisar=False)
+            if nombre == "telefono":
+                pg.click('#segSpark [data-sh="6"]')
+                pg.wait_for_timeout(300)
+                verificar(not pg.is_visible("#dlgGrafico"), "el selector de horas no debe abrir el gráfico grande")
+                verificar(pg.inner_text("#sparkTit") == "Últimas 6 horas" and pg.evaluate("GlucoVistaAndroid.uiGet('horasGrafico')") == "6", "el selector de horas de la tarjeta no cambia ni guarda")
+            ctx.close()
+
+        # 7d) Vistas nuevas: resumen del día, noche, sensor y bomba, familia y velador
+        EXTRA = {"iob": 1.35, "cob": 22, "reservoir": 84.5, "pumpBattery": 40, "bombaHace": 120, "sensorHace": 13 * 86400 + 3600}
+        for disp, nombre in ((TV, "tv"), (TEL, "telefono")):
+            # A las 17:00 de hoy: la noche ya terminó y su baja (04:10) queda fuera de las 12 h de la lectura simulada
+            ocho = datetime.datetime.now().replace(hour=17, minute=0, second=0, microsecond=0)
+            ctx, pg = pagina(nav, disp, {"config": dict(NSC, style="brisa"), "ui": ACEPTADO, "extra": EXTRA, "historial": "encendido"}, "vistas-" + nombre, ocho)
+            pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+            pg.click('[data-accion="dia"]'); pg.wait_for_timeout(300)
+            verificar("% " in pg.inner_text("#diaCuerpo") or "%\n" in pg.inner_text("#diaCuerpo") or " %" in pg.inner_text("#diaCuerpo"), f"{nombre}: resumen del día sin tiempo en rango")
+            verificar(pg.evaluate("document.querySelectorAll('#diaCuerpo .d-barras i:not(.d-hueco)').length") >= 12, f"{nombre}: resumen del día sin barras por hora")
+            foto(pg, "39b-resumen-dia-" + nombre)
+            pg.evaluate("GV.back()"); pg.wait_for_timeout(200)
+            pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+            pg.click('[data-accion="noche"]'); pg.wait_for_timeout(300)
+            verificar(pg.inner_text("#tNoche").startswith("Abuela tuvo una baja"), f"{nombre}: la noche no detectó la baja ({pg.inner_text('#tNoche')!r})")
+            verificar("Baja a " in pg.inner_text("#nocheCuerpo"), f"{nombre}: la noche no lista la baja")
+            verificar(pg.evaluate("document.querySelectorAll('#nocheGraf path').length") == 1, f"{nombre}: la noche sin gráfico")
+            verificar(pg.evaluate("(function(){var d=document.getElementById('dlgNoche');return d.scrollHeight<=d.clientHeight+2;})()"), f"{nombre}: la noche no cabe en la pantalla")
+            foto(pg, "39c-como-fue-la-noche-" + nombre)
+            pg.evaluate("GV.back()"); pg.wait_for_timeout(200)
+            pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+            pg.click('[data-accion="sensor"]'); pg.wait_for_timeout(300)
+            txt = pg.inner_text("#sensorCuerpo")
+            verificar("día 14" in txt.lower() and "Vence" in txt, f"{nombre}: sensor sin día ni vencimiento")
+            verificar("U/día" in txt and "alcanza hasta" in txt, f"{nombre}: reservorio sin estimación de consumo")
+            verificar("40" in txt and "Sin apuro" in txt, f"{nombre}: batería de la bomba")
+            foto(pg, "39d-sensor-y-bomba-" + nombre)
+            pg.click('#sensorCuerpo [data-sd="15"]'); pg.wait_for_timeout(200)
+            verificar("de 15" in pg.inner_text("#sensorCuerpo") and pg.evaluate("GlucoVistaAndroid.uiGet('sensorDias')") == "15", f"{nombre}: duración del sensor no cambia ni se guarda")
+            ctx.close()
+
+        # Sin historial ni bomba: mensajes claros, sin errores
+        ctx, pg = pagina(nav, TV, {"config": DEMO, "ui": ACEPTADO, "historial": "vacio"}, "vistas-sin-datos")
+        pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+        pg.click('[data-accion="sensor"]'); pg.wait_for_timeout(300)
+        verificar("Sin datos del sensor" in pg.inner_text("#sensorCuerpo") and "Sin datos de la bomba" in pg.inner_text("#sensorCuerpo"), "sensor y bomba sin datos: falta el aviso")
+        ctx.close()
+
+        # Familia: personas de LibreLinkUp, agregar y quitar un Nightscout, elegir la principal; nombres escapados
+        ctx, pg = pagina(nav, TEL, {"config": dict(DEMO, source="llu", lluEmail="a@b.cl", lluPassword="x", style="brisa"), "ui": ACEPTADO}, "familia")
+        pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+        pg.click('[data-accion="familia"]'); pg.wait_for_timeout(400)
+        verificar(pg.evaluate("document.querySelectorAll('.f-card').length") == 2, "familia: deberían verse 2 personas de LibreLinkUp")
+        pg.click("#btnFamAgregar"); pg.wait_for_timeout(300)
+        pg.click("#btnFamGuardar"); pg.wait_for_timeout(200)
+        verificar(pg.is_visible("#famError"), "familia: sin nombre debe mostrar el error")
+        XSS = '<img src=x onerror="window.__xss=1">Rosa'
+        pg.fill("#famNombre", XSS); pg.fill("#famUrl", "rosa.ejemplo.cl"); pg.fill("#famToken", "tok")
+        pg.click("#btnFamGuardar"); pg.wait_for_timeout(500)
+        verificar(pg.evaluate("document.querySelectorAll('.f-card').length") == 3, "familia: la persona agregada no aparece")
+        verificar(pg.evaluate("document.querySelectorAll('#famLista img').length") == 0 and not pg.evaluate("window.__xss"), "familia: el nombre no se escapó")
+        foto(pg, "39e-familia-telefono")
+        pg.click('[data-fam-quitar="0"]'); pg.wait_for_timeout(400)
+        verificar(pg.evaluate("document.querySelectorAll('.f-card').length") == 2, "familia: quitar no funciona")
+        pg.click('[data-fam="bbbb-2"]'); pg.wait_for_timeout(300)
+        verificar("chooseFamily:bbbb-2" in pg.evaluate("window.__mockLlamadas"), "familia: tocar otra persona no la elige")
+        verificar(not pg.is_visible("#dlgFamilia"), "familia: al elegir vuelve a la pantalla principal")
+        ctx.close()
+
+        # Historial guardado: apagado por defecto, entrada propia en el menú, se enciende y se borra ahí
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": ACEPTADO}, "historial")
+        pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+        verificar("Apagado" in pg.inner_text("#histSub"), "historial: el menú debe decir que viene apagado")
+        pg.click('[data-accion="dia"]'); pg.wait_for_timeout(300)
+        verificar(pg.is_visible('[data-hist-on]'), "historial apagado: el resumen debe ofrecer encenderlo")
+        pg.evaluate("GV.back()"); pg.wait_for_timeout(200)
+        pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+        pg.click('[data-accion="historial"]'); pg.wait_for_timeout(300)
+        verificar(pg.get_attribute("#ajHist", "aria-checked") == "false", "historial: debe venir apagado")
+        pg.click("#ajHist"); pg.wait_for_timeout(200)
+        verificar("historial:true" in pg.evaluate("window.__mockLlamadas.join(',')").lower(), "historial: encender no llega al equipo")
+        pg.click("#btnBorrarHist"); pg.click("#btnBorrarHist"); pg.wait_for_timeout(200)
+        verificar("borrarHistorial" in pg.evaluate("window.__mockLlamadas"), "historial: borrar no llega al equipo (doble pulsación)")
+        foto(pg, "39h-historial-guardado")
+        ctx.close()
+
+        # Control remoto en la pantalla principal (Brisa): llegar a las horas del gráfico y recorrerlas
+        ctx, pg = pagina(nav, TV, {"config": dict(NSC, style="brisa"), "ui": ACEPTADO}, "remoto-horas")
+        pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(120)
+        pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(120)
+        h1 = pg.evaluate("document.activeElement.getAttribute('data-sh')")
+        pg.keyboard.press("ArrowLeft"); pg.wait_for_timeout(120)
+        h2 = pg.evaluate("document.activeElement.getAttribute('data-sh')")
+        pg.keyboard.press("ArrowLeft"); pg.wait_for_timeout(120)
+        h3 = pg.evaluate("document.activeElement.getAttribute('data-sh')")
+        verificar(h1 and h2 and h3 and len({h1, h2, h3}) == 3, f"remoto: no se recorren las horas del gráfico ({h1}, {h2}, {h3})")
+        pg.evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {keyCode: 23, which: 23, bubbles: true}))"); pg.wait_for_timeout(300)
+        verificar(pg.evaluate("document.querySelector('#segSpark .sh.on') && document.querySelector('#segSpark .sh.on').getAttribute('data-sh')") == h3,
+                  "remoto: el botón central no elige las horas del gráfico")
+        pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(120)
+        verificar(pg.evaluate("document.activeElement.getAttribute('data-sh')") == h2, "remoto: no se vuelve a la derecha entre las horas")
+        pg.keyboard.press("ArrowUp"); pg.wait_for_timeout(120)
+        verificar(pg.evaluate("document.activeElement.id") == "btnMenu", "remoto: hacia arriba debe volver al menú")
+        ctx.close()
+
+        # Novedades con el control remoto: el botón central cierra con «Entendido»
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": {"avisoAceptado": "2.4.1"}}, "novedades-remoto")
+        verificar(pg.evaluate("document.activeElement.textContent.trim()") == "Entendido", "novedades: el foco no queda en «Entendido»")
+        pg.evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {keyCode: 23, which: 23, bubbles: true}))"); pg.wait_for_timeout(300)
+        verificar(not pg.is_visible("#dlgNovedades"), "novedades: el botón central no cierra")
+        ctx.close()
+
+        # Novedades: al abrir la app actualizada se muestran una vez; en una instalación nueva no
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": {"avisoAceptado": "2.4.1"}}, "novedades")
+        verificar(pg.is_visible("#dlgNovedades") and VERSION_UI in pg.inner_text("#tNovedades"), "novedades: no aparecen al actualizar")
+        verificar(pg.evaluate("document.querySelectorAll('#novLista li').length") >= 4, "novedades: lista vacía")
+        foto(pg, "39i-novedades")
+        pg.evaluate("GV.back()"); pg.wait_for_timeout(300)
+        verificar(pg.evaluate("GlucoVistaAndroid.uiGet('novedadesVistas')") == VERSION_UI, "novedades: no quedan marcadas como vistas")
+        ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": {}}, "novedades-nueva")
+        pg.click("#btnAceptar"); pg.wait_for_timeout(300)
+        verificar(pg.evaluate("GlucoVistaAndroid.uiGet('novedadesVistas')") == VERSION_UI and not pg.is_visible("#dlgNovedades"), "novedades: una instalación nueva no debe verlas")
+        ctx.close()
+
+        # Velador: se entra desde el menú, se ve el número, se sale con cualquier tecla y se recuerda
+        ctx, pg = pagina(nav, TV, {"config": NSC, "ui": ACEPTADO}, "velador")
+        pg.evaluate("GV.openMenu()"); pg.wait_for_timeout(200)
+        pg.click('[data-accion="velador"]'); pg.wait_for_timeout(400)
+        verificar(pg.is_visible("#velador") and pg.inner_text("#velValor") == pg.inner_text("#valor"), "velador: no muestra el número")
+        verificar(pg.evaluate("GlucoVistaAndroid.uiGet('velador')") == "1", "velador: no se recuerda")
+        foto(pg, "39f-velador-tv", revisar=False)
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(300)
+        verificar(not pg.is_visible("#velador") and not pg.is_visible("#dlgMenu"), "velador: OK debe salir sin abrir el menú")
+        verificar(pg.evaluate("GlucoVistaAndroid.uiGet('velador')") is None, "velador: al salir se olvida")
+        ctx.close()
+        ctx, pg = pagina(nav, TV, {"config": dict(NSC), "ui": dict(ACEPTADO, velador="1"), "escenario": "baja"}, "velador-baja")
+        pg.wait_for_timeout(300)
+        verificar(pg.is_visible("#velador") and "vel-alerta" in pg.get_attribute("#velador", "class"), "velador: con baja debe encenderse en naranja (y volver tras reabrir)")
+        foto(pg, "39g-velador-baja-tv", revisar=False)
+        verificar(pg.evaluate("GV.back()") and not pg.is_visible("#velador"), "velador: Atrás debe salir")
         ctx.close()
 
         # 8) Regresión de seguridad en la interfaz (PoC ui_nan.py y ui_xss.py de la revisión)

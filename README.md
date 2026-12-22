@@ -39,7 +39,9 @@ Mientras usas el TV, la ventana flotante deja a la vista la glucosa, la flecha d
 - **Nunca muestra un dato viejo como actual:** pasa a «Sin datos recientes», tachado y en gris.
 - **Sigue a la vista con otras apps:** Picture-in-Picture o ventana flotante en TVs sin PiP.
 - **Alertas con sonido** para urgente baja, baja, alta, urgente alta, sin datos y caída rápida.
-- **Personalizable:** seis estilos (Material You, iPhone, Aurora, Instrumento, Capas y Curva), claro u oscuro, alto contraste, paleta para daltonismo, mg/dL o mmol/L.
+- **Resúmenes y más vistas:** resumen del día, cómo fue la noche, sensor y bomba (cuándo toca cambiarlos), familia (varias personas en una pantalla) y modo velador para el dormitorio.
+- **Widgets** de pantalla de inicio en el teléfono, con el número, la flecha y las últimas 3 horas.
+- **Personalizable:** siete estilos (Material You, iPhone, Aurora, Instrumento, Capas, Curva y Brisa), claro u oscuro, alto contraste, paleta para daltonismo, mg/dL o mmol/L.
 - **Hecha para equipos viejos:** Android 5.0 o superior, aunque el WebView nunca se haya actualizado; APK de ~250 KB.
 - **Segura:** credenciales cifradas con el almacén de claves de Android y [medidas de seguridad documentadas](manual/seguridad.md).
 

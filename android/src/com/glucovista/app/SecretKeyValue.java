@@ -24,7 +24,8 @@ public final class SecretKeyValue implements KeyValue {
     private final SecretBox box;
     private final Set<String> secretas;
     private static final Map<String, String> SOLO_MEMORIA = new HashMap<String, String>();
-    private final Map<String, String> cache = new HashMap<String, String>();   // blob -> texto (evita descifrar a cada rato)
+    /** clave -> {blob, texto}: evita descifrar a cada rato y guarda solo la versión vigente de cada clave. */
+    private final Map<String, String[]> cache = new HashMap<String, String[]>();
 
     public SecretKeyValue(KeyValue base, SecretBox box, String... secretas) {
         this.base = base;
@@ -47,11 +48,11 @@ public final class SecretKeyValue implements KeyValue {
             return raw;
         }
         String blob = raw.substring(PREFIJO.length());
-        String c = cache.get(blob);
-        if (c != null) return c;
+        String[] c = cache.get(key);
+        if (c != null && c[0].equals(blob)) return c[1];
         try {
             String plano = box.decrypt(blob);
-            cache.put(blob, plano);
+            cache.put(key, new String[]{blob, plano});
             return plano;
         } catch (SecretBox.KeyLost e) {
             perderSecretos();
@@ -69,13 +70,14 @@ public final class SecretKeyValue implements KeyValue {
         }
         try {
             String blob = box.encrypt(value);
-            cache.put(blob, value);
+            cache.put(key, new String[]{blob, value});
             base.put(key, PREFIJO + blob);
             SOLO_MEMORIA.remove(key);
             base.remove(PERDIDOS);
             base.remove(SIN_CIFRADO);
         } catch (SecretBox.Unavailable e) {
             base.remove(key);                     // nunca en texto plano
+            cache.remove(key);
             SOLO_MEMORIA.put(key, value);
             base.put(SIN_CIFRADO, "1");
         }
@@ -83,6 +85,7 @@ public final class SecretKeyValue implements KeyValue {
 
     @Override
     public synchronized void remove(String key) {
+        cache.remove(key);
         base.remove(key);
         SOLO_MEMORIA.remove(key);
     }

@@ -53,6 +53,11 @@
     var r = demo(cfg.source === 'demo' ? cfg.demoScenario : (M.escenario || 'rango'), now);
     if (cfg.source !== 'demo') { r.source = cfg.source; r.sourceName = cfg.source === 'llu' ? 'LibreLinkUp' : 'Nightscout'; r.demo = false; r.patient = 'Ana Rojas'; }
     if (cfg.patientName) r.patient = cfg.patientName;
+    if (M.extra) {   // datos de bomba y sensor; *Hace en segundos relativos a ahora
+      for (var k in M.extra) r[k] = M.extra[k];
+      if (M.extra.sensorHace != null) r.sensorStart = now - M.extra.sensorHace;
+      if (M.extra.bombaHace != null) r.pumpAt = now - M.extra.bombaHace;
+    }
     if (M.lectura === 'error-transitorio') { r.ok = false; r.error = 'El servidor tardó demasiado en responder. Se reintentará.'; }
     return r;
   }
@@ -157,6 +162,62 @@
     testAlertSound: function (son, vol) { window.__mockLlamadas.push('probar:' + son + ':' + vol); },
     stopAlertSound: function () { window.__mockLlamadas.push('parar'); },
     pickSystemSound: function () { setTimeout(function () { GV.nativeEvent('sonido-sistema', 'Radar'); }, 30); },
-    uiSet: function (k, v) { ui[k] = v; }
+    uiSet: function (k, v) { ui[k] = v; },
+    // Historial local simulado: 50 h con la misma curva del DEMO, una baja de madrugada
+    // (04:10–04:30 de la última noche) y una alta después de las 22:40. M.historial = 'vacio' lo deja sin datos.
+    getHistory: function (h) {
+      var now = Math.floor(Date.now() / 1000), glu = [], res = [];
+      if (M.historial !== 'encendido') return JSON.stringify({ glu: [], res: [] });
+      var d = new Date(), noche = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 4, 10).getTime() / 1000;
+      if (noche > now) noche -= 86400;
+      var alta = noche - (5.5 * 3600);
+      for (var x = now - h * 3600; x <= now - 300; x += 300) {
+        var hh = x / 3600;
+        var v = 132 + 48 * Math.sin(hh / 24 * 2 * Math.PI * 2.3) + 18 * Math.sin(hh * 1.7) + 6 * Math.sin(hh * 7.1);
+        if (x >= noche - 1800 && x <= noche + 2400) v = Math.min(v, 64 + Math.abs(x - noche - 600) / 150);
+        if (x >= alta && x <= alta + 4800) v = Math.max(v, 214 - Math.abs(x - alta - 2400) / 60);
+        glu.push([x, Math.round(Math.max(40, Math.min(400, v)))]);
+      }
+      if (M.extra && M.extra.reservoir != null) {
+        for (var y = now - h * 3600; y <= now - 1800; y += 1800) res.push([y, Math.round((M.extra.reservoir + (now - y) / 3600 * 1.6) * 10) / 10]);
+      }
+      return JSON.stringify({ glu: glu, res: res });
+    },
+    getFamily: function (id) {
+      var now = Math.floor(Date.now() / 1000), ps = [];
+      function p(nombre, v, tr, hace, extra) {
+        var o = { ok: v != null, mgdl: v, trend: tr, trendText: TEXTOS[tr], arrow: FLECHAS[tr], time: now - hace, ageMin: Math.floor(hace / 60),
+          stale: hace > 600, patient: nombre, source: 'ns', sourceName: 'Nightscout', error: v == null ? 'Sin lecturas todavía.' : null };
+        for (var k in extra) o[k] = extra[k];
+        o.history = [];                     // como la app: últimas horas, recortadas
+        for (var j = 24; j >= 0 && v != null; j--) o.history.push({ t: o.time - j * 300, v: Math.round(v - tr * j * 2.2 + Math.sin(j / 3) * 6) });
+        return o;
+      }
+      if (cfg.source === 'llu') {
+        ps.push(p(cfg.patientName || 'Trinidad Rojas', 112, 0, 60, { source: 'llu', id: 'aaaa-1', principal: true, sensorStart: now - 3.4 * 86400 }));
+        ps.push(p('Tomás Rojas', 214, 1, 240, { source: 'llu', id: 'bbbb-2', sensorStart: now - 9.1 * 86400 }));
+      } else {
+        ps.push(p(cfg.patientName || 'Paciente de prueba', 112, 0, 60, { source: cfg.source || 'demo', principal: true }));
+      }
+      (window.__famExtra || []).forEach(function (f, i) {
+        ps.push(p(f.nombre, i === 0 ? 98 : null, 0, 26 * 60, { extra: i, iob: 2.1, cob: 30, pumpAt: now - 120 }));
+      });
+      window.__mockLlamadas.push('getFamily');
+      responder(id, { ok: true, personas: ps, aviso: null });
+    },
+    listFamily: function () { return JSON.stringify((window.__famExtra || []).map(function (f) { return { nombre: f.nombre, url: f.url, hasToken: !!f.token }; })); },
+    addFamily: function (n, u, t) {
+      if (!n.trim()) return JSON.stringify({ ok: false, error: 'Escribe el nombre de la persona.' });
+      if (!/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}/i.test(u)) return JSON.stringify({ ok: false, error: 'La dirección de Nightscout no es válida.' });
+      (window.__famExtra = window.__famExtra || []).push({ nombre: n.trim(), url: u, token: t });
+      window.__mockLlamadas.push('addFamily');
+      return JSON.stringify({ ok: true });
+    },
+    removeFamily: function (i) { (window.__famExtra || []).splice(i, 1); window.__mockLlamadas.push('removeFamily:' + i); },
+    chooseFamily: function (pid, id) { window.__mockLlamadas.push('chooseFamily:' + pid); responder(id, { ok: true }); },
+    // Como en la app: apagado salvo que la prueba diga historial: 'encendido' (o lo encienda)
+    getHistoryState: function () { return JSON.stringify({ activo: M.historial === 'encendido' }); },
+    setHistoryEnabled: function (b) { M.historial = b ? 'encendido' : 'apagado'; window.__mockLlamadas.push('historial:' + b); },
+    clearHistory: function () { window.__mockLlamadas.push('borrarHistorial'); }
   };
 })();

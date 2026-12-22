@@ -20,7 +20,14 @@
  *       («Entendido»: calla hasta que termine el episodio; urgente baja vuelve a sonar a los 30 min)
  *     datos.probarSonido(sonido, volumen), datos.pararSonido(), datos.elegirSonidoSistema()
  *     (las alertas se deciden y suenan en el código nativo; la interfaz solo las muestra)
+ *     datos.historial(horas)       -> { glu: [[t, mg/dL]], res: [[t, U]] } (guardado en el equipo, hasta 50 h)
+ *     datos.listaFamilia()         -> [ { nombre, url, hasToken } ] (personas extra de Nightscout)
+ *     datos.agregarFamilia(nombre, url, token) -> { ok } | { ok:false, error }
+ *     datos.quitarFamilia(i)
+ *     datos.estadoHistorial() -> { activo }, datos.activarHistorial(b) (apagar borra), datos.borrarHistorial()
  *   Con callback (consultan la red; nunca bloquean la pantalla):
+ *     datos.familia(function (r) { r.personas: [Lectura sin history + id?, principal?, extra?] })
+ *     datos.elegirFamilia(idLibreLinkUp, function (r) { r.ok | r.error })
  *     datos.obtenerLectura(forzar, function (lectura) { ... })
  *     datos.probarConfig(cambios, function (lectura) { ... })
  *
@@ -106,7 +113,19 @@
       entenderAlertas: function () { if (puente.acknowledgeAlerts) puente.acknowledgeAlerts(); },
       probarSonido: function (sonido, vol) { puente.testAlertSound(String(sonido), vol | 0); },
       pararSonido: function () { puente.stopAlertSound(); },
-      elegirSonidoSistema: function () { puente.pickSystemSound(); }
+      elegirSonidoSistema: function () { puente.pickSystemSound(); },
+      historial: function (h) { return puente.getHistory ? json(puente.getHistory(h | 0), null) : null; },
+      familia: function (cb) {
+        if (!puente.getFamily) { setTimeout(function () { cb({ ok: false, error: 'No disponible.' }); }, 0); return; }
+        asincrona(function (id) { puente.getFamily(id); }, cb);
+      },
+      listaFamilia: function () { return puente.listFamily ? json(puente.listFamily(), []) : []; },
+      agregarFamilia: function (n, u, t) { return json(puente.addFamily(String(n || ''), String(u || ''), String(t || '')), { ok: false, error: 'No se pudo agregar.' }); },
+      quitarFamilia: function (i) { puente.removeFamily(i | 0); },
+      elegirFamilia: function (pid, cb) { asincrona(function (id) { puente.chooseFamily(String(pid), id); }, cb); },
+      estadoHistorial: function () { return puente.getHistoryState ? json(puente.getHistoryState(), { activo: true }) : { activo: true }; },
+      activarHistorial: function (b) { puente.setHistoryEnabled(!!b); },
+      borrarHistorial: function () { puente.clearHistory(); }
     };
   }
 
@@ -131,7 +150,7 @@
       tipo: 'http',
       disponible: false,
       plataforma: function () {
-        return { platform: 'web', version: '2.5.0', isTv: false, pip: false, miniMode: 'ninguno',
+        return { platform: 'web', version: '2.5.1', isTv: false, pip: false, miniMode: 'ninguno',
           overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false };
       },
       leerConfig: function () { return { configured: false }; },
@@ -165,7 +184,16 @@
       entenderAlertas: function () {},
       probarSonido: function () {},
       pararSonido: function () {},
-      elegirSonidoSistema: function () {}
+      elegirSonidoSistema: function () {},
+      historial: function () { return null; },
+      familia: noDisponible,
+      listaFamilia: function () { return []; },
+      agregarFamilia: function () { return { ok: false, error: NO }; },
+      quitarFamilia: function () {},
+      elegirFamilia: noDisponible,
+      estadoHistorial: function () { return { activo: false }; },
+      activarHistorial: function () {},
+      borrarHistorial: function () {}
     };
   }
 

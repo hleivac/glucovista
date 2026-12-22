@@ -15,7 +15,7 @@ import android.os.Build;
 public final class Gluco {
     private Gluco() {}
 
-    public static final String VERSION = "2.5.0";
+    public static final String VERSION = "2.5.1";
     public static final String PREFS_CONFIG = "glucovista_config";
     public static final String PREFS_SESSION = "glucovista_session";
     public static final String PREFS_STATE = "glucovista_estado";
@@ -29,7 +29,20 @@ public final class Gluco {
 
     private static DataClient client;
     private static SecretBox box;
-    private static SecretKeyValue config, sesion;
+    private static SecretKeyValue config, sesion, familia, hist;
+
+    /** Historial local cifrado (resúmenes y consumo del reservorio). */
+    public static synchronized Historial historial(Context ctx) {
+        if (hist == null) hist = new SecretKeyValue(state(ctx), box(ctx), Historial.SECRETOS);
+        return new Historial(hist);
+    }
+    public static final String PREFS_FAMILIA = "glucovista_familia";
+
+    /** Personas extra de Familia (Nightscout); sus tokens van cifrados. */
+    public static synchronized Familia familia(Context ctx) {
+        if (familia == null) familia = new SecretKeyValue(new Prefs(ctx, PREFS_FAMILIA), box(ctx), Familia.SECRETOS);
+        return new Familia(familia);
+    }
 
     static synchronized SecretBox box(Context ctx) {
         if (box == null) box = new KeystoreBox(ctx.getApplicationContext());
@@ -41,6 +54,11 @@ public final class Gluco {
             // Android < 7.1 no conoce las raíces ISRG: se agregan sin relajar la validación.
             javax.net.ssl.SSLSocketFactory tls = Build.VERSION.SDK_INT < 25 ? ExtraRoots.build(ctx.getApplicationContext()) : null;
             client = new DataClient(new HttpTransport(tls), sessionStore(ctx), null);
+            client.setHistorial(historial(ctx));
+            final Context app = ctx.getApplicationContext();
+            client.setEscucha(new DataClient.Escucha() {
+                @Override public void nueva(Reading r) { Widgets.actualizar(app, r); }
+            });
         }
         return client;
     }
@@ -82,6 +100,9 @@ public final class Gluco {
         s.save(cfg);
         cfg.olvidarAviso();
         borrarSesion(ctx);
+        historial(ctx).borrar();                 // el historial era de esa cuenta
+        familia(ctx).borrarTodo();               // y las personas de Familia (con sus tokens)
+        Widgets.actualizar(ctx, null);           // los widgets dejan de mostrar a esa persona
         AlertManager.cancelar(ctx);
         return s;
     }
@@ -118,6 +139,7 @@ public final class Gluco {
     static final String KEY_AUTO_MINI = "autoMini";
     static final String KEY_MIGRADO_232 = "migrado232";
     static final String KEY_MIGRADO_250 = "migrado250";
+    static final String KEY_MIGRADO_251 = "migrado251";
     /** La 2.5.0 apagó la miniatura automática (la interfaz lo avisa una vez). */
     static final String KEY_AVISO_MINI_250 = "avisoMini250";
     /** El usuario cerró la miniatura (PiP) con la cruz: la interfaz ofrece no abrirla sola. */
@@ -143,6 +165,15 @@ public final class Gluco {
 
     static void marcarPipCerrada(Context ctx) {
         if (!isTv(ctx) && autoMini(ctx)) state(ctx).putBool(KEY_PIP_CERRADA, true);
+    }
+
+    /** Una sola vez al abrir la 2.5.1: apariencia de fábrica antigua → Brisa noche (ver Settings.pasarABrisaNoche). */
+    public static void migrar251(Context ctx) {
+        Prefs st = state(ctx);
+        if (st.getBool(KEY_MIGRADO_251, false)) return;
+        SecretKeyValue kv = configStore(ctx);
+        if (Settings.pasarABrisaNoche(kv)) kv.put("style", "brisa");
+        st.putBool(KEY_MIGRADO_251, true);
     }
 
     /** Una sola vez al abrir la 2.5.0 (después de migrar232): ver MiniPolicy.apagarAutoMini250. */

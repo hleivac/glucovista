@@ -27,6 +27,13 @@ public final class Reading {
     public long fetchedAt;
     public boolean cached;
     public final List<long[]> history = new ArrayList<long[]>();  // {t, v}
+    /** LibreLinkUp: inicio del sensor activo (epoch s); null si no viene o no es creíble. */
+    public Long sensorStart;
+    /** Nightscout (devicestatus reciente): insulina activa (U), carbohidratos activos (g), reservorio (U), batería de la bomba (%). */
+    public Double iob, cob, reservoir;
+    public Integer pumpBattery;
+    /** Hora (epoch s) del estado de la bomba usado; null si no hay. */
+    public Long pumpAt;
 
     /** Rango físico aceptado (mg/dL). */
     public static final int MIN_MGDL = 10, MAX_MGDL = 700;
@@ -56,6 +63,8 @@ public final class Reading {
         r.ok = ok; r.mgdl = mgdl; r.trend = trend; r.time = time; r.patient = patient;
         r.source = source; r.error = error; r.fetchedAt = fetchedAt; r.cached = cached;
         r.history.addAll(history);
+        r.sensorStart = sensorStart; r.iob = iob; r.cob = cob; r.reservoir = reservoir;
+        r.pumpBattery = pumpBattery; r.pumpAt = pumpAt;
         return r;
     }
 
@@ -109,6 +118,12 @@ public final class Reading {
         m.put("error", (ok && v == null && error == null) ? "La lectura recibida no es válida." : error);
         m.put("fetchedAt", fetchedAt);
         m.put("cached", cached);
+        m.put("sensorStart", sensorStart);
+        m.put("iob", iob);
+        m.put("cob", cob);
+        m.put("reservoir", reservoir);
+        m.put("pumpBattery", pumpBattery);
+        m.put("pumpAt", pumpAt);
         return m;
     }
 
@@ -131,6 +146,19 @@ public final class Reading {
         }
         history.clear();
         history.addAll(out);
+    }
+
+    /** Días máximos que se acepta como edad de un sensor (más es un dato incoherente). */
+    public static final long SENSOR_MAX_S = 30L * 86400;
+
+    /** Inicio de sensor creíble: no en el futuro (10 min de tolerancia) ni de hace más de 30 días. */
+    public static Long sensorStartValido(Double a, long now) {
+        if (a == null || !(a > 0)) return null;
+        double v = a;
+        if (v > 100000000000.0) v /= 1000.0;            // por si llegara en milisegundos
+        long t = (long) v;
+        if (t > now + FUTURO_MAX_S || now - t > SENSOR_MAX_S) return null;
+        return t;
     }
 
     /** mg/dL desde un objeto de medición (ValueInMgPerDl preferido; Value en mmol/L si es < 35). */

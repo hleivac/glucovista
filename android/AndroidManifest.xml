@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.glucovista.app"
-    android:versionCode="28"
-    android:versionName="2.5.0">
+    android:versionCode="29"
+    android:versionName="2.5.1">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
@@ -89,6 +89,31 @@
         <receiver
             android:name="com.glucovista.app.InstallStatusReceiver"
             android:exported="false" />
+
+        <!-- Widgets de la pantalla de inicio (teléfonos y tablets) -->
+        <receiver
+            android:name="com.glucovista.app.WidgetChico"
+            android:exported="false"
+            android:label="@string/widget_chico">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_chico" />
+        </receiver>
+
+        <receiver
+            android:name="com.glucovista.app.WidgetGrafico"
+            android:exported="false"
+            android:label="@string/widget_grafico">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_grafico" />
+        </receiver>
 
         <receiver
             android:name="com.glucovista.app.BootReceiver"

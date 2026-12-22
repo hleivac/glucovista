@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.5.0';
+  var VERSION = '2.5.1';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -60,12 +60,12 @@
   var PLAZOS = [[10, 'Tras 10 min'], [15, 'Tras 15 min'], [20, 'Tras 20 min'], [30, 'Tras 30 min'], [45, 'Tras 45 min'], [60, 'Tras 60 min']];
   var CAMPOS_AP = ['appearanceMode', 'lightFrom', 'lightTo', 'style', 'palette', 'customColors', 'highContrast', 'numberSize', 'units',
     'floatSize', 'floatOpacity', 'floatPos', 'floatDx', 'floatDy'];
-  var AP_DEFECTO = { appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'material', palette: 'estandar',
+  var AP_DEFECTO = { appearanceMode: 'oscuro', lightFrom: '07:00', lightTo: '20:00', style: 'brisa', palette: 'estandar',
     customColors: '#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF', highContrast: false, numberSize: 'auto', units: 'mgdl',
     floatSize: 'mediano', floatOpacity: 72, floatPos: 'ar-izq', floatDx: -1, floatDy: -1 };
   /** Estilos: Material o iPhone como base de colores; los diseños (2.5) se dibujan sobre Material. */
-  var NOMBRES_ESTILO = { material: 'Material', ios: 'iPhone', aurora: 'Aurora', instrumento: 'Instrumento', capas: 'Capas', curva: 'Curva' };
-  var DISENOS = { aurora: 1, instrumento: 1, capas: 1, curva: 1 };
+  var NOMBRES_ESTILO = { material: 'Material', ios: 'iPhone', aurora: 'Aurora', instrumento: 'Instrumento', capas: 'Capas', curva: 'Curva', brisa: 'Brisa' };
+  var DISENOS = { aurora: 1, instrumento: 1, capas: 1, curva: 1, brisa: 1 };
   function estiloBase(st) { return st === 'ios' ? 'ios' : 'material'; }
   var NOMBRES_CORTOS = { ub: 'Urgente baja', b: 'Baja', ok: 'En rango', a: 'Alta', ua: 'Urgente alta' };
   var MUESTRA_PREVIA = { ub: [48, -2], b: [63, -1], ok: [112, 0], a: [214, 1], ua: [292, 2], viejo: [131, 0] };
@@ -230,11 +230,58 @@
     E.cssPersClave = clave;
   }
 
+  /**
+   * Diseños en los diálogos y las vistas (menú, Ajustes, día, noche…): la misma firma que la pantalla
+   * principal (degradado de Brisa, resplandor de Aurora, paneles de Capas…) con el color del rango actual.
+   * Se genera aquí porque depende del color del rango, que cambia con cada lectura.
+   */
+  function aplicarCssDiseno(a, oscuro, ac, est) {
+    var d = DISENOS[a.style] && !ac ? a.style : '';
+    var acc = colRango(est, oscuro, ac);
+    var clave = d + acc + oscuro;
+    if (E.cssDisenoClave === clave) return;
+    E.cssDisenoClave = clave;
+    var el = $('cssDiseno');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'cssDiseno';
+      document.getElementsByTagName('head')[0].appendChild(el);
+    }
+    var D = 'html body.d-' + d + ' ', css = '';
+    var dlg = D + '.dialogo', sec = [D + '.dialogo .seccion', D + '.pv .v-card', D + '.pv .v-tile', D + '.pv .v-panel', D + '.pv .s-card', D + '.pv .n-ev', D + '.pv .f-card'].join(',');
+    var vidrio = oscuro ? 'background-color:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);' :
+      'background-color:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);';
+    if (d === 'brisa') {
+      css += dlg + '{background-image:linear-gradient(165deg,' + rgba(acc, oscuro ? .2 : .16) + ' 0%,' + rgba(acc, 0) + ' 55%),linear-gradient(20deg,rgba(90,170,200,' + (oscuro ? .1 : .12) + ') 0%,rgba(90,170,200,0) 50%)}' +
+        sec + '{' + vidrio + 'border-radius:22px}';
+    } else if (d === 'aurora') {
+      css += dlg + '{background-image:radial-gradient(ellipse farthest-side at 50% 0%,' + rgba(acc, oscuro ? .26 : .18) + ' 0%,' + rgba(acc, 0) + ' 100%)}' +
+        sec + '{' + vidrio + '}';
+    } else if (d === 'capas') {
+      css += dlg + '{background-image:linear-gradient(135deg,' + rgba(acc, oscuro ? .32 : .22) + ' 0%,' + rgba(acc, 0) + ' 58%),linear-gradient(315deg,rgba(64,86,210,' + (oscuro ? .32 : .18) + ') 0%,rgba(64,86,210,0) 62%)}' +
+        sec + '{' + (oscuro ? 'background-color:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);' : 'background-color:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);') + 'border-radius:24px}';
+    } else if (d === 'curva') {
+      css += dlg + '{background-image:linear-gradient(0deg,' + rgba(acc, oscuro ? .16 : .12) + ' 0%,' + rgba(acc, 0) + ' 38%)}' +
+        sec + '{' + vidrio + '}';
+    } else if (d === 'instrumento') {
+      css += dlg + '{border:1px solid ' + rgba(acc, .35) + '}' +
+        sec + '{' + (oscuro ? 'background-color:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);' : 'background-color:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.07);') + '}' +
+        D + '.dialogo .seccion-tit, ' + D + '.pv .v-h2{text-transform:uppercase;letter-spacing:.12em;font-size:.8rem}';
+    }
+    el.textContent = css;
+  }
+  /** Color «fijo» del rango (el de los números) para el modo actual; gris neutro sin rango. */
+  function colRango(k, oscuro, ac) {
+    var i = GVL.ESTADOS.indexOf(k), a = ap(), s = GVL.semillasDe(a);
+    return GVL.esquemaAcento(i < 0 ? GVL.NEUTRA : s.semillas[i], i < 0 ? 6 : s.croma, oscuro, ac).fijo;
+  }
+
   function aplicarClasesCuerpo() {
     var a = ap(), oscuro = esOscuroAhora(), ac = !!a.highContrast;
     var estilo = estiloBase(a.style), cod = codigoPaleta(a);
     asegurarCssPersonalizado(a, oscuro, ac);
     var est = E.estadoPrev || E.tema;
+    aplicarCssDiseno(a, oscuro, ac, est);
     var c = ['e-' + estilo, GVL.claseNeutra(estilo, oscuro, ac), GVL.claseAcento(cod, oscuro, ac, est), GVL.claseFijos(cod, oscuro, ac)];
     if (!oscuro) c.push('claro');
     if (ac) c.push('ac');
@@ -247,11 +294,22 @@
     // cada diseño tiene una versión reducida (disenos.css).
     if (DISENOS[a.style] && !ac) c.push('d-' + a.style);
     if (E.puntero) c.push('puntero');
+    if (E.conTiles) c.push('con-tiles');
     var nueva = c.join(' ');
     if (cuerpo.className !== nueva) {
       var antes = cuerpo.className.match(/\bd-\w+/), despues = nueva.match(/\bd-\w+/);
       cuerpo.className = nueva;
+      // Brisa: el número va del color del rango sobre el fondo claro (sin tarjeta de color detrás)
+      $('lectura').className = 'lectura' + (despues && despues[0] === 'd-brisa' ? ' acento' : '');
       if (String(antes) !== String(despues) || (antes && nueva.indexOf('compacto') >= 0)) ajustarValor();   // el diseño cambia el espacio del número
+      if (String(antes) !== String(despues) && E.lectura) pintarSpark(E.lectura, cfg(), ahora());   // Brisa agrega capas al gráfico
+      if (String(antes) !== String(despues) && E.estiloVisto && !sinMovimiento()) {   // otro diseño: fundido cruzado de la pantalla
+        var vi = $('vista');
+        vi.className = 'vista';
+        void vi.offsetWidth;
+        vi.className = 'vista vista-cambia';
+      }
+      E.estiloVisto = true;
     }
   }
 
@@ -267,6 +325,7 @@
     if (h > w) f = (0.9 * w + 1.0 * h) / 100;
     f = Math.max(15, Math.min(28, f));
     document.documentElement.style.fontSize = f.toFixed(1) + 'px';
+    escalarVistas();
   }
 
   /** El número llena la tarjeta héroe lo más posible, sin que la flecha lo toque. */
@@ -292,6 +351,7 @@
       anchoDisp = Math.min(anchoDisp, lado * 0.6);
       altoDisp = Math.min(altoDisp, lado * 0.4);
     }
+    if (cruzarValor.activo) cruzarValor.remedir = true;   // la copia y la ampliación inflan la medida
     lec.style.fontSize = '100px';
     var ancho100 = lec.scrollWidth;
     if (!ancho100) return;
@@ -379,12 +439,25 @@
     $('dial').innerHTML = h + '</svg>';
   }
 
-  /** Curva: las últimas 3 horas como fondo de la tarjeta principal (área y línea del color del rango). */
+  /** Cambia las horas del gráfico (detalle y pantalla principal) y las guarda. */
+  function elegirHoras(h) {
+    E.horas = h;
+    datos.guardarPrefLocal('horasGrafico', h);
+    if (E.lectura) pintarSpark(E.lectura, cfg(), ahora());
+  }
+
+  /** Horas del gráfico elegidas en el detalle (3, 6 o 12): se guardan y las usa también la pantalla principal. */
+  function horasGuardadas() {
+    var h = parseInt(datos.prefLocal('horasGrafico'), 10);
+    return h === 3 || h === 6 || h === 12 ? h : 3;
+  }
+
+  /** Curva: las últimas horas elegidas como fondo de la tarjeta principal (área y línea del color del rango). */
   function pintarCurvaFondo(pts, c, t) {
     if (pts.length < 2) { $('curvaFondo').innerHTML = ''; return; }
-    var t0 = t - 3 * 3600, maxV = 300, i;
+    var H = E.horas * 3600, t0 = t - H, maxV = 300, i;
     for (i = 0; i < pts.length; i++) if (pts[i].v + 20 > maxV) maxV = Math.min(450, pts[i].v + 20);
-    function X(tt) { return ((tt - t0) / (3 * 3600)) * 300; }
+    function X(tt) { return ((tt - t0) / H) * 300; }
     function Y(v) { return 99 - ((Math.max(40, Math.min(maxV, v)) - 40) / (maxV - 40)) * 62; }
     var h = '<svg viewBox="0 0 300 100" preserveAspectRatio="none"><defs><linearGradient id="curvaGrad" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
@@ -412,12 +485,20 @@
   function pintarSpark(r, c, t) {
     var pts = [];
     var hist = r && r.history ? r.history : [];
-    for (var i = 0; i < hist.length; i++) if (hist[i].t >= t - 3 * 3600 && hist[i].t <= t + 600) pts.push(hist[i]);
+    var H = E.horas * 3600;
+    texto('sparkTit', 'Últimas ' + E.horas + ' horas');
+    var sh = $('segSpark').getElementsByTagName('button');
+    for (var k = 0; k < sh.length; k++) {
+      var sel = sh[k].getAttribute('data-sh') === String(E.horas);
+      clase(sh[k], 'on', sel);
+      sh[k].setAttribute('aria-pressed', sel ? 'true' : 'false');
+    }
+    for (var i = 0; i < hist.length; i++) if (hist[i].t >= t - H && hist[i].t <= t + 600) pts.push(hist[i]);
     pintarCurvaFondo(pts, c, t);
     if (pts.length < 2) { $('spark').innerHTML = ''; return; }
-    var t0 = t - 3 * 3600, maxV = 300;
+    var t0 = t - H, maxV = 300;
     for (i = 0; i < pts.length; i++) if (pts[i].v + 20 > maxV) maxV = Math.min(450, pts[i].v + 20);
-    function X(tt) { return ((tt - t0) / (3 * 3600)) * 300; }
+    function X(tt) { return ((tt - t0) / H) * 300; }
     function Y(v) { return 96 - ((Math.max(40, Math.min(maxV, v)) - 40) / (maxV - 40)) * 92; }
     var h = '<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">' +
       '<rect class="spark-banda" x="0" width="300" y="' + Y(c.high).toFixed(1) + '" height="' + (Y(c.low) - Y(c.high)).toFixed(1) + '" rx="4"/>';
@@ -432,7 +513,38 @@
       prev = pts[i];
     }
     salida();
-    $('spark').innerHTML = h + '</svg>';
+    $('spark').innerHTML = h + '</svg>' + (cuerpo.className.indexOf('d-brisa') >= 0 ? extrasBrisa(pts, c, t0, X, Y) : '');
+  }
+
+  /**
+   * Brisa: zonas fuera de rango achuradas, límites punteados con su valor, halo bajo la línea,
+   * punto en la última lectura y horas abajo. Va en HTML (porcentajes) para que el SVG estirado
+   * (preserveAspectRatio="none") no deforme el texto, el punto ni el achurado.
+   */
+  function extrasBrisa(pts, c, t0, X, Y) {
+    var yA = Y(c.high), yB = Y(c.low), u = pts[pts.length - 1], i;
+    var h = '<div class="b-zona" style="top:0;height:' + yA.toFixed(1) + '%"></div>' +
+      '<div class="b-zona" style="top:' + yB.toFixed(1) + '%;bottom:0"></div>' +
+      '<div class="b-lim" style="top:' + yA.toFixed(1) + '%"><span>' + txtValor(c.high) + '</span></div>' +
+      '<div class="b-lim" style="top:' + yB.toFixed(1) + '%"><span>' + txtValor(c.low) + '</span></div>' +
+      '<svg class="b-halo" viewBox="0 0 300 100" preserveAspectRatio="none">';
+    var tramo = [], prev = null;
+    for (i = 0; i < pts.length; i++) {
+      if (prev && pts[i].t - prev.t > 25 * 60) { if (tramo.length > 1) h += '<polyline class="acento" vector-effect="non-scaling-stroke" points="' + tramo.join(' ') + '"/>'; tramo = []; }
+      tramo.push(X(pts[i].t).toFixed(1) + ',' + Y(pts[i].v).toFixed(1));
+      prev = pts[i];
+    }
+    if (tramo.length > 1) h += '<polyline class="acento" vector-effect="non-scaling-stroke" points="' + tramo.join(' ') + '"/>';
+    h += '</svg><i class="b-punto acento" style="left:' + (X(u.t) / 3).toFixed(1) + '%;top:' + Y(u.v).toFixed(1) + '%"></i><div class="b-horas">';
+    var paso = E.horas <= 3 ? 1 : (E.horas <= 6 ? 2 : 3);   // una etiqueta cada 1, 2 o 3 horas
+    var d = new Date(t0 * 1000);
+    d.setMinutes(60, 0, 0);   // primera hora en punto dentro de la ventana
+    while (d.getHours() % paso) d = new Date(d.getTime() + 3600000);
+    for (; d.getTime() / 1000 < t0 + E.horas * 3600 - 600; d = new Date(d.getTime() + paso * 3600000)) {
+      var p = X(d.getTime() / 1000) / 3;   // cerca de un borde se alinea hacia adentro para no salirse de la tarjeta
+      h += '<span' + (p < 9 ? ' class="b-ini"' : p > 91 ? ' class="b-fin"' : '') + ' style="left:' + p.toFixed(1) + '%">' + horaTxt(d) + '</span>';
+    }
+    return h + '</div>';
   }
 
   function render() {
@@ -450,11 +562,15 @@
     var m = edadMin(r, t);
     var compacto = cuerpo.className.indexOf('compacto') >= 0;
 
-    texto('valor', txtValor(r && r.mgdl != null ? r.mgdl : null));
+    var cruce = cruzarValor(txtValor(r && r.mgdl != null ? r.mgdl : null));
     texto('unidad', GVL.nombreUnidad(unidad()));
     ponerIcono($('rangoIco'), estado);
     $('flecha').innerHTML = normal ? svgFlecha(r.trend) : '';
     texto('tendTxt', normal && r.trend != null && r.trendText ? ' · ' + r.trendText : '');
+    var dTxt = normal ? textoDelta(deltaDe(r)) : '';
+    texto('delta', dTxt);
+    texto('deltaNum', dTxt.replace(' · ', ''));   // Brisa: el delta bajo la flecha
+    pintarDatos(r, t);
     texto('rango', normal ? NOMBRES_RANGO[estado] : (estado === 'cargando' ? 'Cargando…' : ''));
     texto('edad', normal ? textoEdad(m) : '');
     texto('rangoCompacto', normal ? NOMBRES_CORTOS[estado] : (estado === 'cargando' ? 'Cargando…' : 'Sin datos'));
@@ -483,7 +599,9 @@
     pintarSpark(r, c, t);
     document.title = normal ? txtValor(r.mgdl) + ' ' + (r.arrow || '') + ' · GlucoVista' : 'GlucoVista';
     ajustarValor();
+    if (cruce) cruce();
     programarCambioAViejo();
+    pintarVelador();
   }
 
   /** Un solo temporizador para redibujar justo cuando la lectura deja de ser vigente. */
@@ -502,7 +620,7 @@
     aplicarClasesCuerpo();   // modo automático por horario
     E.minutos++;
     if (E.minutos % QUEMADO_CADA_MIN === 0) moverContraQuemado();
-    if (E.lectura) render();
+    if (E.lectura) render(); else pintarVelador();
     var d = new Date();
     setTimeout(cadaMinuto, (60 - d.getSeconds()) * 1000 - d.getMilliseconds() + 30);
   }
@@ -594,8 +712,17 @@
   // ---------------------------------------------------------------------------
   // Alerta activa (la decide y la hace sonar el código nativo; aquí solo se muestra)
   // ---------------------------------------------------------------------------
+  /** Marca en <html> si hay una alerta en pantalla (el cuerpo lo reescribe aplicarClasesCuerpo). */
+  function marcarAlerta(si) {
+    var h = document.documentElement, c = h.className.replace(/(^|\s)con-alerta(?=\s|$)/g, '').replace(/^\s+|\s+$/g, '');
+    h.className = si ? (c ? c + ' ' : '') + 'con-alerta' : c;
+  }
+
   function actualizarAlerta() {
     var st = datos.estadoAlertas() || {}, caja = $('alerta');
+    E.alerta = st;
+    marcarAlerta(!!st.activa);
+    pintarVelador();
     if (!st.activa) {
       caja.hidden = true;
       E.alertaPrev = null;
@@ -666,20 +793,35 @@
     if (e.scrollIntoViewIfNeeded) e.scrollIntoViewIfNeeded(false);
   }
 
-  function abrir(id, primero) {
+  /**
+   * Abre un diálogo. En horizontal crece desde lo que lo abrió (`origen`, o el elemento con foco):
+   * transformación de contenedor. En vertical sube como hoja inferior (animación de CSS).
+   */
+  function abrir(id, primero, origen) {
+    var desde = rectVisible(origen || document.activeElement);
+    var sinVelo = $('capa').hidden;
     $('capa').hidden = false;
+    if (sinVelo) { $('capa').className = 'capa'; void $('capa').offsetWidth; $('capa').className = 'capa capa-entra'; }
     if (E.pila.length) $(E.pila[E.pila.length - 1]).hidden = true;
     E.focoPrevio.push(document.activeElement);
     E.pila.push(id);
     var d = $(id);
+    d.style.webkitAnimation = d.style.animation = '';   // vuelve a la animación de CSS (crecerDesde la apaga)
     d.hidden = false;
     d.scrollTop = 0;
+    d._origen = desde;
+    if (window.innerWidth > window.innerHeight) crecerDesde(d, desde, 0);
     enfocar(primero || enfocables(d)[0]);
   }
 
   function cerrar() {
     var id = E.pila.pop();
-    if (id) $(id).hidden = true;
+    if (id) {
+      var d = $(id), g = fantasma(d);
+      // Vuelve hacia lo que lo abrió si sigue a la vista (horizontal); si no, se desvanece en su lugar
+      if (g) animarSalida(g, window.innerWidth > window.innerHeight && !E.pila.length ? d._origen : null);
+      d.hidden = true;
+    }
     if (id === 'dlgAlertas') datos.pararSonido();
     if (id === 'dlgApariencia' && E.apPrev) {   // cancelar: volver a la apariencia guardada
       E.apPrev = null;
@@ -696,11 +838,219 @@
       enfocar(prev && document.body.contains(prev) && prev.offsetParent ? prev : enfocables(top)[0]);
     } else {
       $('capa').hidden = true;
+      veloSaliente();
       enfocar($('btnMenu'));
     }
   }
 
   function cerrarTodo() { while (E.pila.length) cerrar(); }
+
+  // ---------------------------------------------------------------------------
+  // Movimiento (2.6): fundido cruzado, elemento compartido, ampliación y desenfoque.
+  // Solo transform y opacity con transiciones CSS (Chromium 37 no tiene element.animate). El
+  // desenfoque lo pone app.css únicamente donde el WebView lo soporta. Si el sistema pide reducir
+  // el movimiento, todo aparece en su lugar sin animar.
+  // ---------------------------------------------------------------------------
+  var MOV_MS = 320, MOV_SALIDA_MS = 200, MOV_CURVA = 'cubic-bezier(.2, 0, 0, 1)';
+  function sinMovimiento() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function ponerTransform(el, t) { el.style.webkitTransform = t; el.style.transform = t; }
+  function ponerTransicion(el, ms, curva) {
+    var c = ms ? ms + 'ms ' + (curva || MOV_CURVA) : '';
+    el.style.webkitTransition = c ? '-webkit-transform ' + c + ', opacity ' + c : '';
+    el.style.transition = c ? 'transform ' + c + ', opacity ' + c : '';
+  }
+  function rectVisible(el) {
+    if (!el || !el.getBoundingClientRect || !el.offsetParent) return null;
+    var r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
+  }
+  /** Transformación que lleva el rectángulo `a` (posición final) al rectángulo `desde`. */
+  function transformDesde(a, desde) {
+    var dx = desde.left + desde.width / 2 - (a.left + a.width / 2), dy = desde.top + desde.height / 2 - (a.top + a.height / 2);
+    return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + (desde.width / a.width).toFixed(4) + ',' + (desde.height / a.height).toFixed(4) + ')';
+  }
+
+  /**
+   * Elemento compartido / transformación de contenedor: `el` ya está en su lugar final y crece
+   * desde `desde` (el botón, la tarjeta o la vista previa que lo originó) mientras aparece.
+   */
+  function crecerDesde(el, desde, opacidadInicial) {
+    if (sinMovimiento() || !desde) return false;
+    // Reemplaza la animación «abrir» de CSS; se apaga antes de medir para no tomar su escala inicial
+    el.style.webkitAnimation = el.style.animation = 'none';
+    var a = rectVisible(el);
+    if (!a) { el.style.webkitAnimation = el.style.animation = ''; return false; }
+    ponerTransicion(el, 0);
+    el.style.webkitTransformOrigin = el.style.transformOrigin = '50% 50%';
+    ponerTransform(el, transformDesde(a, desde));
+    if (opacidadInicial != null) el.style.opacity = String(opacidadInicial);
+    void el.offsetWidth;   // fija el punto de partida antes de animar
+    ponerTransicion(el, MOV_MS);
+    ponerTransform(el, '');
+    el.style.opacity = '';
+    clearTimeout(el._movT);
+    // En un diálogo la animación de CSS queda apagada hasta la próxima apertura (abrir la repone):
+    // reponerla aquí la haría correr de nuevo.
+    var esDialogo = /(^|\s)dialogo(\s|$)/.test(el.className);
+    el._movT = setTimeout(function () {
+      ponerTransicion(el, 0);
+      if (!esDialogo) el.style.webkitAnimation = el.style.animation = '';
+    }, MOV_MS + 60);
+    return true;
+  }
+
+  /**
+   * Copia visual (sin ids ni foco) de un elemento que se va, fija donde estaba, para animar su
+   * salida sin demorar el cierre real: la lógica de diálogos y foco sigue siendo inmediata.
+   */
+  function fantasma(el) {
+    var r = rectVisible(el);
+    if (!r || sinMovimiento()) return null;
+    var g = el.cloneNode(true), ids = g.querySelectorAll('[id]');
+    g.removeAttribute('id');
+    for (var i = 0; i < ids.length; i++) ids[i].removeAttribute('id');
+    // La copia no lleva la contraseña ni el token escritos, ni se ofrece al autocompletado
+    var campos = g.querySelectorAll('input, textarea, select');
+    for (var k = 0; k < campos.length; k++) {
+      if (campos[k].type === 'password') campos[k].value = '';
+      campos[k].removeAttribute('data-k');
+      campos[k].setAttribute('autocomplete', 'off');
+      campos[k].tabIndex = -1;
+    }
+    g.setAttribute('aria-hidden', 'true');
+    g.className += ' fantasma';
+    var s = g.style;
+    s.position = 'fixed'; s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px';
+    s.margin = '0'; s.maxWidth = 'none'; s.maxHeight = 'none'; s.zIndex = '30'; s.pointerEvents = 'none';
+    s.webkitAnimation = s.animation = 'none';
+    document.body.appendChild(g);
+    g.scrollTop = el.scrollTop;
+    return g;
+  }
+  function animarSalida(g, haciaRect) {
+    if (!g) return;
+    void g.offsetWidth;
+    ponerTransicion(g, MOV_SALIDA_MS, 'cubic-bezier(.3, 0, .8, .15)');
+    var a = rectVisible(g);
+    ponerTransform(g, haciaRect && a ? transformDesde(a, haciaRect) : 'scale(.94)');
+    g.style.opacity = '0';
+    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, MOV_SALIDA_MS + 60);
+  }
+  /** Fundido de salida del velo de los diálogos (con su desenfoque) al cerrar el último. */
+  function veloSaliente() {
+    if (sinMovimiento()) return;
+    var v = document.createElement('div');
+    v.className = 'capa-fantasma';
+    v.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(v);
+    void v.offsetWidth;
+    v.style.opacity = '0';
+    setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, MOV_SALIDA_MS + 60);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Datos extra (2.5.1): delta, sensor (LibreLinkUp) y bomba/lazo (Nightscout)
+  // ---------------------------------------------------------------------------
+  /**
+   * Cambio respecto de la lectura anterior, llevado a 5 minutos (como lo muestra Nightscout).
+   * Solo si hay una lectura entre 2,5 y 10 min antes: con huecos más largos no se inventa.
+   */
+  function deltaDe(r) {
+    if (!r || r.mgdl == null || r.time == null || !r.history) return null;
+    var mejor = null, objetivo = r.time - 300;
+    for (var i = 0; i < r.history.length; i++) {
+      var p = r.history[i], dt = r.time - p.t;
+      if (dt < 150 || dt > 600 || typeof p.v !== 'number') continue;
+      if (!mejor || Math.abs(p.t - objetivo) < Math.abs(mejor.t - objetivo)) mejor = p;
+    }
+    if (!mejor) return null;
+    var d = (r.mgdl - mejor.v) * 300 / (r.time - mejor.t);
+    return Math.abs(d) > 100 ? null : d;
+  }
+  function textoDelta(d) {
+    if (d == null || isNaN(d)) return '';
+    var mmol = unidad() === 'mmol', v = mmol ? d / 18.0182 : Math.round(d);
+    var s = mmol ? Math.abs(v).toFixed(1).replace('.', ',') : String(Math.abs(v));
+    if (s === '0' || s === '0,0') return ' · \u00B10';
+    return ' · ' + (v > 0 ? '+' : '\u2212') + s;
+  }
+  /** Número con hasta `dec` decimales, sin ceros sobrantes y con coma decimal. */
+  function numCorto(v, dec) {
+    var s = v.toFixed(dec);
+    if (dec) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s.replace('.', ',').replace('-', '\u2212');
+  }
+  /** Chips del sensor y de la bomba. La bomba solo con un estado de hace menos de 30 min. */
+  function pintarDatos(r, t) {
+    var bombaOk = !!(r && typeof r.pumpAt === 'number' && t - r.pumpAt <= 1800 && t - r.pumpAt >= -600);
+    texto('chipIob', bombaOk && typeof r.iob === 'number' ? 'IOB ' + numCorto(r.iob, 2) + ' U' : '');
+    texto('chipCob', bombaOk && typeof r.cob === 'number' ? 'COB ' + Math.round(r.cob) + ' g' : '');
+    var b = [], avisoB = false;
+    if (bombaOk && typeof r.reservoir === 'number') { b.push('Reservorio ' + Math.round(r.reservoir) + ' U'); avisoB = r.reservoir < 20; }
+    if (bombaOk && typeof r.pumpBattery === 'number') { b.push('batería ' + Math.round(r.pumpBattery) + ' %'); avisoB = avisoB || r.pumpBattery <= 20; }
+    var cb = $('chipBomba');
+    cb.textContent = b.length ? (b.length === 1 && b[0].charAt(0) === 'b' ? 'Bomba: ' : '') + b.join(' · ') : '';
+    cb.className = 'chip chip-tonal chip-dato' + (avisoB ? ' chip-aviso' : '');
+    var cs = $('chipSensor'), txt = '', avisoS = false;
+    if (r && typeof r.sensorStart === 'number' && t >= r.sensorStart) {
+      var dia = Math.floor((t - r.sensorStart) / 86400) + 1;
+      avisoS = dia >= 14;
+      txt = 'Sensor día ' + dia + (avisoS ? ' · cambio pronto' : '');
+    }
+    cs.textContent = txt;
+    cs.className = 'chip chip-tonal chip-dato' + (avisoS ? ' chip-aviso' : '');
+    // Brisa: los mismos datos como tarjetas (una tarjeta sin dato no se muestra)
+    tarjetaDato('tIob', $('chipIob').textContent ? numCorto(r.iob, Math.abs(r.iob) >= 10 ? 1 : 2) : '', ' U', '', false);
+    tarjetaDato('tCob', $('chipCob').textContent ? String(Math.round(r.cob)) : '', ' g', '', false);
+    var res = bombaOk && typeof r.reservoir === 'number', bat = bombaOk && typeof r.pumpBattery === 'number';
+    $('tBomba').title = res ? 'Reservorio de la bomba' : 'Batería de la bomba';
+    tarjetaDato('tBomba', res ? String(Math.round(r.reservoir)) : (bat ? String(Math.round(r.pumpBattery)) : ''), res ? ' U' : ' %',
+      res && bat ? 'bat. ' + Math.round(r.pumpBattery) + ' %' : (bat ? 'batería' : ''), avisoB);
+    tarjetaDato('tSensor', txt ? String(dia) : '', '', avisoS ? 'cambiar' : '', avisoS);
+    var hay = !!($('tIobV').textContent || $('tCobV').textContent || $('tBombaV').textContent || txt);
+    if (hay !== !!E.conTiles) { E.conTiles = hay; aplicarClasesCuerpo(); ajustarValor(); }   // Brisa vertical: más alto para el gráfico
+  }
+  function tarjetaDato(id, valor, unidad, sub, aviso) {
+    texto(id + 'V', valor);
+    texto(id + 'U', valor ? unidad : '');
+    if ($(id + 'S')) texto(id + 'S', sub);
+    $(id).className = 'tile' + (valor ? '' : ' tile-vacia') + (aviso ? ' tile-aviso' : '');
+  }
+
+  /** Fundido cruzado del número: el anterior se va (achicándose y, donde se puede, desenfocado) y el nuevo llega ampliado. */
+  /**
+   * Cambia el texto y devuelve la función que inicia el fundido (o null): se llama después de
+   * ajustarValor, para medir el número sin la copia saliente ni la ampliación de entrada.
+   */
+  function cruzarValor(nuevo) {
+    var v = $('valor'), viejo = v.textContent;
+    if (viejo === nuevo) return null;
+    v.textContent = nuevo;
+    if (sinMovimiento() || !viejo || viejo === '---' || !v.offsetWidth) return null;
+    return function () { iniciarCruce(v, viejo); };
+  }
+  function iniciarCruce(v, viejo) {
+    var g = document.createElement('span');
+    g.className = 'valor valor-sale';
+    g.setAttribute('aria-hidden', 'true');
+    g.textContent = viejo;
+    v.parentNode.appendChild(g);
+    v.className = 'valor';
+    void v.offsetWidth;
+    v.className = 'valor valor-entra';
+    clearTimeout(cruzarValor.t);
+    cruzarValor.activo = true;
+    cruzarValor.t = setTimeout(function () {
+      var gs = document.querySelectorAll('.valor-sale');
+      for (var i = 0; i < gs.length; i++) gs[i].parentNode.removeChild(gs[i]);
+      v.className = 'valor';
+      cruzarValor.activo = false;
+      if (cruzarValor.remedir) { cruzarValor.remedir = false; ajustarValor(); }   // se midió durante el fundido
+    }, 520);
+  }
+
   function arriba() { return E.pila.length ? E.pila[E.pila.length - 1] : null; }
 
   /** Navegación espacial con flechas: el elemento más cercano en esa dirección, dentro del diálogo abierto. */
@@ -725,7 +1075,10 @@
       var p = prim + sec * 2.2;
       if (p < mejorP) { mejorP = p; mejor = e; }
     }
-    if (mejor) enfocar(mejor);
+    if (mejor) { enfocar(mejor); return; }
+    // Nada más hacia allá: en un diálogo largo (Novedades, Acerca de…) la flecha desplaza el contenido
+    var d = arriba() ? $(arriba()) : null;
+    if (d && (dir === 'aba' || dir === 'arr')) d.scrollTop += (dir === 'aba' ? 1 : -1) * Math.round(d.clientHeight * 0.4);
   }
 
   // ---------------------------------------------------------------------------
@@ -852,6 +1205,36 @@
   // ---------------------------------------------------------------------------
   // Primer uso
   // ---------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Novedades: una vez al abrir la app actualizada (y desde Acerca de)
+  // ---------------------------------------------------------------------------
+  /** Lo que cambió, en palabras de quien la usa. Al subir de versión, reescribir esta lista. */
+  var NOVEDADES = [
+    ['i-sol', 'Nuevas vistas en el menú', 'Resumen del día, Cómo fue la noche, Sensor y bomba, Familia y Modo velador.'],
+    ['i-reloj', 'Historial guardado (viene apagado)', 'Si lo enciendes en el menú, las lecturas de las últimas 50 horas se guardan cifradas solo en este equipo, para ver días y noches completos.'],
+    ['i-personas', 'Familia', 'Todas las personas que sigue tu cuenta de LibreLinkUp y hasta 4 más con su propio Nightscout, cada una del color de su rango.'],
+    ['i-paleta', 'Todo sigue tu estilo', 'El menú, Ajustes y las vistas toman el estilo elegido en Apariencia. Nuevo estilo Brisa noche: si no habías cambiado la apariencia, ya lo tienes; puedes volver a Material en Apariencia.'],
+    ['i-sensor', 'Más datos bajo el número', 'La variación en 5 minutos, el día del sensor y, con Nightscout, IOB, COB, reservorio y batería de la bomba.'],
+    ['i-mini', 'Widgets en el teléfono', 'Glucosa (2×2) y Glucosa con gráfico (4×2) para la pantalla de inicio.']
+  ];
+  function abrirNovedades() {
+    var h = '';
+    for (var i = 0; i < NOVEDADES.length; i++) {
+      var n = NOVEDADES[i];
+      h += '<li><svg class="nov-ico" aria-hidden="true"><use xlink:href="#' + n[0] + '"/></svg><span><b>' + esc(n[1]) + '</b><span class="tenue">' + esc(n[2]) + '</span></span></li>';
+    }
+    $('novLista').innerHTML = h;
+    texto('tNovedades', 'Lo nuevo en la ' + VERSION);
+    datos.guardarPrefLocal('novedadesVistas', VERSION);
+    abrir('dlgNovedades');
+    $('dlgNovedades').scrollTop = 0;   // el foco va al botón de abajo: que se lea desde el título
+  }
+  /** Solo al actualizar (no en una instalación nueva) y si no hay otro aviso en pantalla. */
+  function avisarNovedades() {
+    if (datos.prefLocal('novedadesVistas') === VERSION || E.pila.length || E.velador || E.compactoNativo) return;
+    abrirNovedades();
+  }
+
   function abrirAviso() {
     $('btnAvisoSalir').hidden = !E.plat.canExit;
     abrir('dlgAviso', $('btnAceptar'));
@@ -999,6 +1382,7 @@
     cerrarTodo();
     E.plat = datos.plataforma() || {};
     var android = E.plat.platform === 'android';
+    textoHistorial();
     $('itemMini').hidden = !android;
     texto('miniSub', textoMiniatura(E.plat));
     $('itemNotif').hidden = !E.plat.notifSupported;
@@ -1040,6 +1424,12 @@
     else if (a === 'actualizar') { cerrarTodo(); toast('Actualizando…', 1500); pedir(true); }
     else if (a === 'actualizaciones') abrirActualizaciones(false);
     else if (a === 'acerca') { texto('version', 'v' + VERSION); abrir('dlgAcerca'); }
+    else if (a === 'historial') abrirHistorial();
+    else if (a === 'dia') abrirDia();
+    else if (a === 'noche') abrirNoche();
+    else if (a === 'sensor') abrirSensor();
+    else if (a === 'familia') abrirFamilia();
+    else if (a === 'velador') entrarVelador();
     else if (a === 'salir') datos.salir();
   }
 
@@ -1070,8 +1460,13 @@
     sel.innerHTML = h;
   }
 
+  /** Minutos automáticos para el dato viejo según la fuente (igual que Settings.staleDefault). */
+  function viejoAuto(f) { return f === 'ns' ? 10 : 5; }
+
   function elegirFuenteAjustes(f) {
     E.ajFuente = f;
+    // Sin un valor elegido, el deslizador muestra el automático de la fuente marcada.
+    if (!E.ajViejoTocado && !cfg().staleMinSet) ponerDeslizador('ajViejo', viejoAuto(f));
     marcarSegmento($('segFuente'), 'data-fuente', f);
     camposFuente(f, $('ajCampos'), cfg(), false);
   }
@@ -1103,6 +1498,7 @@
   function abrirAjustes() {
     var c = cfg();
     E.plat = datos.plataforma() || {};
+    E.ajViejoTocado = false;
     elegirFuenteAjustes(c.source || 'llu');
     $('ajNombre').value = c.patientName || '';
     ponerDeslizador('ajViejo', num(c.staleMin, 5));
@@ -1117,6 +1513,7 @@
     $('ajAutoMini').hidden = E.plat.platform !== 'android';
     texto('ajAutoMiniSub', textoAutoMini(E.plat));
     ponerSwitch($('ajBoot'), !!c.openOnBoot);
+
     $('ajBoot').hidden = E.plat.platform !== 'android';
     texto('ajBootSub', textoArranque());
     ponerSwitch($('ajNocheSw'), c.nightMode === 'on' || c.nightMode === 'auto');
@@ -1159,7 +1556,7 @@
     var cambios = leerCampos($('ajCampos'));
     cambios.source = E.ajFuente;
     cambios.patientName = $('ajNombre').value;
-    cambios.staleMin = num($('ajViejo').value, c.staleMin);
+    if (E.ajViejoTocado) cambios.staleMin = num($('ajViejo').value, c.staleMin);
     cambios.urgLow = leerRango('ajUB');
     cambios.low = leerRango('ajB');
     cambios.high = leerRango('ajA');
@@ -1229,38 +1626,61 @@
     for (i = 0; i < pts.length; i++) if (pts[i].v + 20 > maxV) maxV = Math.min(450, pts[i].v + 20);
     function X(tt) { return L + ((tt - t0) / (horas * 3600)) * (W - L - R); }
     function Y(v) { return T + (1 - (Math.max(40, Math.min(maxV, v)) - 40) / (maxV - 40)) * (H - T - B); }
-    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico de glucosa">';
-    var bandas = [['ub', 40, c.urgLow], ['b', c.urgLow, c.low], ['ok', c.low, c.high], ['a', c.high, c.urgHigh], ['ua', c.urgHigh, maxV]];
-    for (i = 0; i < bandas.length; i++) {
-      h += '<rect class="r-' + bandas[i][0] + '" fill-opacity="0.13" stroke="none" x="' + L + '" width="' + (W - L - R) + '" y="' + Y(bandas[i][2]).toFixed(1) +
-        '" height="' + Math.max(0, Y(bandas[i][1]) - Y(bandas[i][2])).toFixed(1) + '"/>';
+    // Mismo lenguaje que el mini gráfico de cada estilo: banda tenue del rango, límites punteados,
+    // línea del color de acento y solo los puntos fuera de rango marcados. Curva suma el área bajo
+    // la línea; Brisa, las zonas fuera de rango achuradas y el halo.
+    var cls = cuerpo.className, brisa = cls.indexOf('d-brisa') >= 0, curva = cls.indexOf('d-curva') >= 0;
+    var ancho = W - L - R, yA = Y(c.high), yB = Y(c.low);
+    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico de glucosa"><defs>' +
+      '<linearGradient id="grafArea" class="acento" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".32"/>' +
+      '<stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>' +
+      '<pattern id="grafRaya" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<line class="graf-raya" x1="0" y1="0" x2="0" y2="12"/></pattern></defs>';
+    if (brisa) {
+      h += '<rect fill="url(#grafRaya)" x="' + L + '" width="' + ancho + '" y="' + T + '" height="' + Math.max(0, yA - T).toFixed(1) + '"/>' +
+        '<rect fill="url(#grafRaya)" x="' + L + '" width="' + ancho + '" y="' + yB.toFixed(1) + '" height="' + Math.max(0, H - B - yB).toFixed(1) + '"/>';
+    } else {
+      h += '<rect class="spark-banda graf-banda" x="' + L + '" width="' + ancho + '" y="' + yA.toFixed(1) + '" height="' + Math.max(0, yB - yA).toFixed(1) + '" rx="10"/>';
     }
-    var lims = [c.urgLow, c.low, c.high, c.urgHigh];
+    var lims = [[c.urgLow, ' graf-lim-urg'], [c.low, ''], [c.high, ''], [c.urgHigh, ' graf-lim-urg']];
     for (i = 0; i < lims.length; i++) {
-      h += '<line class="graf-rejilla" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(lims[i]).toFixed(1) + '" y2="' + Y(lims[i]).toFixed(1) + '"/>';
-      h += '<text class="graf-eje" x="' + (L - 10) + '" y="' + (Y(lims[i]) + 7).toFixed(1) + '" text-anchor="end">' + txtValor(lims[i]) + '</text>';
+      var yl = Y(lims[i][0]).toFixed(1);
+      h += '<line class="graf-rejilla graf-lim' + lims[i][1] + '" vector-effect="non-scaling-stroke" x1="' + L + '" x2="' + (W - R) + '" y1="' + yl + '" y2="' + yl + '"/>';
+      h += '<text class="graf-eje' + lims[i][1] + '" x="' + (L - 12) + '" y="' + (+yl + 7).toFixed(1) + '" text-anchor="end">' + txtValor(lims[i][0]) + '</text>';
     }
     var paso = horas <= 3 ? 1800 : (horas <= 6 ? 3600 : 7200);
     for (var x = Math.ceil(t0 / paso) * paso; x <= t; x += paso) {
-      h += '<line class="graf-rejilla" x1="' + X(x).toFixed(1) + '" x2="' + X(x).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '"/>';
       h += '<text class="graf-eje" x="' + X(x).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + horaTxt(new Date(x * 1000)) + '</text>';
     }
     if (!pts.length) {
       h += '<text class="graf-eje graf-vacio" x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle">Sin lecturas en este período</text>';
     } else {
-      var tramo = [], prev = null;
-      var salida = function () { if (tramo.length > 1) h += '<polyline class="graf-linea" points="' + tramo.join(' ') + '"/>'; tramo = []; };
+      var tramo = [], prev = null, capas = '', lineas = '';
+      var salida = function () {
+        if (tramo.length > 1) {
+          var pt = tramo.join(' ');
+          if (curva) capas += '<polygon class="acento" stroke="none" fill="url(#grafArea)" points="' + tramo[0].split(',')[0] + ',' + (H - B) + ' ' + pt + ' ' + tramo[tramo.length - 1].split(',')[0] + ',' + (H - B) + '"/>';
+          if (brisa) capas += '<polyline class="acento graf-halo" vector-effect="non-scaling-stroke" points="' + pt + '"/>';
+          lineas += '<polyline class="spark-curva graf-curva" vector-effect="non-scaling-stroke" points="' + pt + '"/>';
+        }
+        tramo = [];
+      };
       for (i = 0; i < pts.length; i++) {
         if (prev && pts[i].t - prev.t > 25 * 60) salida();
         tramo.push(X(pts[i].t).toFixed(1) + ',' + Y(pts[i].v).toFixed(1));
         prev = pts[i];
       }
       salida();
-      var rad = horas <= 3 ? 6 : (horas <= 6 ? 4.5 : 3.5);
-      for (i = 0; i < pts.length; i++) {
-        h += '<circle class="r-' + clasificar(pts[i].v, c) + '" stroke="none" cx="' + X(pts[i].t).toFixed(1) + '" cy="' + Y(pts[i].v).toFixed(1) +
-          '" r="' + (i === pts.length - 1 ? rad * 1.8 : rad) + '"/>';
+      h += capas + lineas;
+      // Fuera de rango: cada lectura con el color de su rango, para ver de un vistazo cuándo estuvo baja o alta
+      var rad = horas <= 3 ? 5 : (horas <= 6 ? 4 : 3.2);
+      for (i = 0; i < pts.length - 1; i++) {
+        var k = clasificar(pts[i].v, c);
+        if (k !== 'ok') h += '<circle class="r-' + k + ' graf-punto" cx="' + X(pts[i].t).toFixed(1) + '" cy="' + Y(pts[i].v).toFixed(1) + '" r="' + rad + '"/>';
       }
+      var u = pts[pts.length - 1], ux = X(u.t).toFixed(1), uy = Y(u.v).toFixed(1);
+      h += '<circle class="acento graf-anillo" cx="' + ux + '" cy="' + uy + '" r="16"/>' +
+        '<circle class="r-' + clasificar(u.v, c) + ' graf-ultimo" cx="' + ux + '" cy="' + uy + '" r="8"/>';
     }
     caja.innerHTML = h + '</svg>';
 
@@ -1278,6 +1698,496 @@
     var sh = '';
     for (i = 0; i < tiles.length; i++) sh += '<div class="stat"><b>' + tiles[i][1] + '</b><span class="tenue">' + esc(tiles[i][0]) + '</span></div>';
     st.innerHTML = sh;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Vistas: resumen del día, cómo fue la noche, sensor y bomba, familia y velador.
+  // Los cálculos son de logica.js (probados en tests/resumen); aquí solo se pintan.
+  // ---------------------------------------------------------------------------
+  var NOMBRES_TRAMO = { ua: 'Urgente alta', a: 'Alta', ok: 'En rango', b: 'Baja', ub: 'Urgente baja' };
+  var DIAS_SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  /** Historial local (hasta 50 h) unido al de la última lectura, entre desde y hasta. */
+  function puntosEntre(desde, hasta) {
+    var h = datos.historial ? datos.historial(Math.min(50, Math.ceil((ahora() - desde) / 3600) + 1)) : null;
+    return GVL.unirHistorial(h && h.glu, E.lectura && E.lectura.history, desde, hasta);
+  }
+  function durTxt(min) {
+    min = Math.round(min);
+    if (min < 60) return min + ' min';
+    var h = Math.floor(min / 60), r = min % 60;
+    return h + ' h' + (r ? ' ' + dos(r) : '');
+  }
+  function mismoDia(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  /** «hoy», «mañana», «el miércoles» o «el 3 de enero». */
+  function diaTxt(t) {
+    var d = new Date(t * 1000), h = new Date(), m = new Date(h.getFullYear(), h.getMonth(), h.getDate() + 1);
+    if (mismoDia(d, h)) return 'hoy';
+    if (mismoDia(d, m)) return 'mañana';
+    var ay = new Date(h.getFullYear(), h.getMonth(), h.getDate() - 1);
+    if (mismoDia(d, ay)) return 'ayer';
+    if (Math.abs(t - ahora()) < 6 * 86400) return 'el ' + DIAS_SEM[d.getDay()];
+    return 'el ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+  }
+  function cuandoTxt(t) { return diaTxt(t) + ' a las ' + horaTxt(new Date(t * 1000)); }
+  /** «el miércoles por la tarde», «mañana en la noche»… */
+  function parteDiaTxt(t) {
+    var hh = new Date(t * 1000).getHours();
+    var p = hh < 6 ? 'de madrugada' : (hh < 12 ? 'en la mañana' : (hh < 20 ? 'en la tarde' : 'en la noche'));
+    return diaTxt(t) + ' ' + p;
+  }
+  function primerNombre() {
+    var n = cfg().patientName || (E.lectura && E.lectura.patient) || '';
+    return n ? n.split(' ')[0] : '';
+  }
+  function mayus(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  /** Color de un rango para las vistas (fondo oscuro fijo del diseño), con la paleta elegida. */
+  function colR(k) {
+    if (GVL.ESTADOS.indexOf(k) < 0) return esOscuroAhora() ? '#8C96A3' : '#6B7480';
+    return colRango(k, esOscuroAhora(), !!ap().highContrast);
+  }
+  /** Color primario del tema (con el rango actual) y su texto encima: botones y la curva de la noche. */
+  function colPrim() {
+    var i = GVL.ESTADOS.indexOf(E.tema), a = ap(), s = GVL.semillasDe(a), osc = esOscuroAhora();
+    var e = GVL.esquemaAcento(i < 0 ? GVL.NEUTRA : s.semillas[i], i < 0 ? 12 : s.croma, osc, !!a.highContrast);
+    return { c: e.primary, on: e.onPrimary };
+  }
+  function rgba(hex, al) {
+    var n = GVL.hexARgb(hex);
+    if (n == null) return 'rgba(255,255,255,' + al + ')';
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + al + ')';
+  }
+  /** Las vistas y el velador se dibujan en «px del diseño»: 1 em = 16 px × la escala de esta pantalla. */
+  function escalarVistas() {
+    var w = window.innerWidth, h = window.innerHeight, hor = w > h;
+    var s = hor ? Math.min(w / 844, h / 390) : Math.min(w / 390, h / 844);
+    var px = (16 * Math.max(.6, s)).toFixed(2) + 'px';
+    var vs = document.querySelectorAll('.pv, .velador');
+    for (var i = 0; i < vs.length; i++) vs[i].style.fontSize = px;
+  }
+  function esHorizontal() { return window.innerWidth > window.innerHeight; }
+  function htmlTiles(lista) {
+    var h = '<div class="v-tiles">';
+    for (var i = 0; i < lista.length; i++) {
+      h += '<div class="v-tile"><div class="v-tile-et">' + esc(lista[i][0]) + '</div><div class="v-tile-val"' +
+        (lista[i][2] ? ' style="color:' + lista[i][2] + '"' : '') + '>' + esc(lista[i][1]) + '</div></div>';
+    }
+    return h + '</div>';
+  }
+  /** Minigráfico de una lista {t, v}: línea del color dado, sin ejes. */
+  function svgSpark(hist, t1, horas, color, grosor, sinPunto) {
+    var pts = [], i, t0 = t1 - horas * 3600;
+    for (i = 0; hist && i < hist.length; i++) if (hist[i].t >= t0 && typeof hist[i].v === 'number') pts.push(hist[i]);
+    if (pts.length < 2) return '';
+    var mn = 1e9, mx = -1e9;
+    for (i = 0; i < pts.length; i++) { mn = Math.min(mn, pts[i].v); mx = Math.max(mx, pts[i].v); }
+    if (mx - mn < 40) { var m = (mx + mn) / 2; mn = m - 20; mx = m + 20; }
+    var W = 120, H = 50, d = '';
+    for (i = 0; i < pts.length; i++) {
+      var x = 3 + (pts[i].t - t0) / (t1 - t0) * (W - 6), y = 5 + (1 - (pts[i].v - mn) / (mx - mn)) * (H - 10);
+      d += (i ? ' L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + color +
+      '" stroke-width="' + (grosor || 3) + '" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+
+  /** Aviso si el historial no cubre todo el período (la app guarda lo que va viendo). */
+  function htmlCobertura(pts, desde) {
+    var apagado = !(datos.estadoHistorial() || {}).activo, h = '';
+    if (pts.length && pts[0].t - desde >= 45 * 60) {
+      h = '<p class="v-ayuda">Hay datos desde las ' + horaTxt(new Date(pts[0].t * 1000)) + '. LibreLinkUp y Nightscout entregan solo las últimas 12 horas' +
+        (apagado ? '.' : '; GlucoVista guarda las lecturas que va viendo mientras está abierta.') + '</p>';
+    }
+    if (apagado) h += htmlOfertaHistorial();
+    return h;
+  }
+  /** Con el historial apagado (como viene): explicar y ofrecer encenderlo, nunca encenderlo solo. */
+  function htmlOfertaHistorial() {
+    return '<div class="res-oferta"><p>Para ver días y noches completos, GlucoVista puede guardar en este equipo las lecturas de las últimas 50 horas, cifradas. ' +
+      'Nunca salen del equipo y puedes borrarlas cuando quieras. Viene apagado.</p>' +
+      '<button class="v-btn-borde" type="button" data-hist-on="1">Guardar el historial en este equipo</button></div>';
+  }
+
+  // ---- Resumen del día (diseño «Hoy hasta ahora»)
+  function abrirDia() {
+    escalarVistas();
+    abrir('dlgDia');
+    pintarDia();
+  }
+  function pintarDia() {
+    var c = cfg(), t = ahora(), desde = GVL.inicioDia(t), i;
+    var pts = puntosEntre(desde, t), r = GVL.resumir(pts, c, t);
+    texto('diaSub', '00:00 – ' + horaTxt(new Date(t * 1000)) + ' · ' + r.n + ' lecturas');
+    if (!pts.length) {
+      $('diaCuerpo').innerHTML = '<div class="v-vacio"><p>Todavía no hay lecturas de hoy.</p></div>' + htmlCobertura(pts, desde);
+      return;
+    }
+    var orden = ['ua', 'a', 'ok', 'b', 'ub'], barra = '', ley = '', etBarra = [];
+    for (i = 0; i < orden.length; i++) {
+      var k = orden[i], p = GVL.pct(r.min[k], r.total), w = r.total > 0 ? r.min[k] / r.total * 100 : 0;
+      if (w > 0) barra += '<i style="width:' + w.toFixed(2) + '%;background-color:' + colR(k) + '"></i>';
+      var dur = k !== 'ok' && r.min[k] >= 1 ? ' · ' + durTxt(r.min[k]) : '';
+      ley += '<li><span class="d-ley-n"><b style="color:' + colR(k) + '">■</b> ' + NOMBRES_TRAMO[k] + '</span><span class="d-ley-v">' + p + ' %' + dur + '</span></li>';
+      etBarra.push(NOMBRES_TRAMO[k].toLowerCase() + ' ' + p + ' %');
+    }
+    var bajas = 0;
+    for (i = 0; i < r.episodios.length; i++) if (r.episodios[i].tipo === 'baja') bajas++;
+    // El día por horas: promedio de cada hora, del color de su rango
+    var nh = Math.max(1, Math.min(24, Math.floor((t - desde) / 3600) + 1)), suma = [], cuenta = [], barras = '', ejes = '';
+    for (i = 0; i < nh; i++) { suma[i] = 0; cuenta[i] = 0; }
+    for (i = 0; i < pts.length; i++) {
+      var hh = Math.floor((pts[i].t - desde) / 3600);
+      if (hh >= 0 && hh < nh) { suma[hh] += pts[i].v; cuenta[hh]++; }
+    }
+    for (i = 0; i < nh; i++) {
+      if (cuenta[i]) {
+        var prom = suma[i] / cuenta[i], alto = Math.max(6, Math.min(100, prom / 270 * 100));
+        barras += '<i style="height:' + alto.toFixed(0) + '%;background-color:' + colR(clasificar(prom, c)) + '"></i>';
+      } else barras += '<i class="d-hueco"></i>';
+      ejes += '<span>' + (i % 6 === 0 ? dos(i) : '') + '</span>';
+    }
+    $('diaCuerpo').innerHTML =
+      '<div class="d-fila">' +
+        '<div class="v-card d-tir">' +
+          '<div class="d-tir-cab"><span class="d-tir-pct" style="color:' + colR('ok') + '">' + GVL.pct(r.min.ok, r.total) + '%</span>' +
+          '<span class="d-tir-et">del tiempo en rango<br>(' + txtValor(c.low) + '–' + txtValor(c.high) + ' ' + GVL.nombreUnidad(unidad()) + ')</span></div>' +
+          '<div class="d-barra" role="img" aria-label="' + esc(mayus(etBarra.join(', '))) + '">' + barra + '</div>' +
+          '<ul class="d-ley">' + ley + '</ul>' +
+        '</div>' +
+        '<div class="d-der">' +
+          htmlTiles([['Promedio', txtValor(r.prom)], ['Mín · máx', txtValor(r.minimo) + ' · ' + txtValor(r.maximo)], ['Bajas', String(bajas)]]) +
+          '<section class="v-panel d-horas"><h2 class="v-h2">El día por horas</h2>' +
+            '<div class="d-barras" role="img" aria-label="Barras por hora del color del rango promedio">' + barras + '</div>' +
+            '<div class="d-ejes" aria-hidden="true">' + ejes + '</div></section>' +
+        '</div>' +
+      '</div>' +
+      htmlCobertura(pts, desde) +
+      '<p class="v-nota">Resumen informativo. No reemplaza los informes de tu equipo de salud.</p>';
+  }
+
+  // ---- Cómo fue la noche (diseño «Buenos días»)
+  function ventanaDeNoche() {
+    var c = cfg();
+    return GVL.ventanaNoche(Math.floor(ahora()), minDe(c.nightFrom, 22 * 60), minDe(c.nightTo, 7 * 60));
+  }
+  function abrirNoche() {
+    escalarVistas();
+    abrir('dlgNoche');
+    pintarNoche();
+  }
+  function pintarNoche() {
+    var c = cfg(), t = ahora(), v = ventanaDeNoche(), hasta = Math.min(t, v.fin);
+    var pts = puntosEntre(v.ini, hasta), r = GVL.resumir(pts, c, hasta), i;
+    var hh = new Date(t * 1000).getHours();
+    var kicker = v.enCurso ? 'NOCHE EN CURSO' : (hh >= 5 && hh < 13 ? 'BUENOS DÍAS' : 'ANOCHE');
+    var nombre = primerNombre(), bajas = [], altas = [];
+    for (i = 0; i < r.episodios.length; i++) (r.episodios[i].tipo === 'baja' ? bajas : altas).push(r.episodios[i]);
+    var frase;
+    if (!pts.length) frase = 'Sin lecturas de la noche';
+    else if (bajas.length) frase = (nombre ? nombre + ' tuvo ' : 'Hubo ') + (bajas.length === 1 ? 'una baja' : bajas.length + ' bajas') + (v.enCurso ? ' esta noche' : ' en la noche');
+    else if (altas.length) frase = (nombre ? nombre + ' estuvo' : 'Estuvo') + ' alta parte de la noche';
+    else frase = (nombre ? nombre + ' ' : '') + (v.enCurso ? 'va con una noche tranquila' : 'pasó una noche tranquila');
+    var dIni = new Date(v.ini * 1000), dFin = new Date(v.fin * 1000), horas = Math.round((v.fin - v.ini) / 360) / 10;
+    var sub = horaTxt(dIni) + ' – ' + horaTxt(dFin) + ' · ' + String(horas).replace('.', ',') + ' horas' + (v.enCurso ? ' · en curso' : '');
+    var tiles = pts.length ?
+      [['En rango', GVL.pct(r.min.ok, r.total) + '%', colR('ok')], ['Más baja', txtValor(r.minimo), colR(clasificar(r.minimo, c))], ['Bajas', String(bajas.length)]] :
+      [['En rango', '—'], ['Más baja', '—'], ['Bajas', '—']];
+    // Lo que pasó: primero las bajas, después las altas
+    var evs = bajas.concat(altas), max = esHorizontal() ? 2 : 3, lista = '', uni = GVL.nombreUnidad(unidad());
+    for (i = 0; i < evs.length && i < max; i++) {
+      var e = evs[i], baja = e.tipo === 'baja', col = colR(baja ? (e.urgente ? 'ub' : 'b') : (e.urgente ? 'ua' : 'a'));
+      var txt = baja ? (e.urgente ? 'Urgente baja: llegó a ' : 'Baja a ') + txtValor(e.extremo) + ' ' + uni + ' a las ' + horaTxt(new Date(e.tExtremo * 1000)) + ', durante ' + durTxt(e.dur) + '.'
+        : 'Subió hasta ' + txtValor(e.extremo) + (e.urgente ? ' (urgente alta)' : '') + ' a las ' + horaTxt(new Date(e.tExtremo * 1000)) + '; estuvo alta ' + durTxt(e.dur) + '.';
+      lista += '<div class="n-ev"' + (baja ? ' style="background-color:' + rgba(col, .1) + ';border-color:' + rgba(col, .35) + '"' : '') + '>' +
+        '<span class="n-ev-hora"' + (baja ? ' style="color:' + col + '"' : '') + '>' + horaTxt(new Date(e.ini * 1000)) + '</span><span class="n-ev-txt">' + esc(txt) + '</span></div>';
+    }
+    if (evs.length > max) lista += '<p class="n-mas">y ' + (evs.length - max) + ' más</p>';
+    if (pts.length && !evs.length) lista = '<div class="n-ev"><span class="n-ev-txt">Sin bajas ni altas largas: nada que revisar.</span></div>';
+    if (!pts.length) lista = '<div class="n-ev"><span class="n-ev-txt">No hay lecturas de esa noche.</span></div>';
+    var pr = colPrim(), btn = 'type="button" style="background-color:' + pr.c + ';color:' + pr.on + '" data-cerrar>Ver pantalla de ahora</button>';
+    $('nocheCuerpo').innerHTML =
+      '<div class="n-izq">' +
+        '<div class="n-cab"><span class="v-kicker">' + kicker + '</span><h1 class="n-tit" id="tNoche">' + esc(mayus(frase)) + '</h1><span class="v-sub">' + sub + '</span>' +
+          '<button class="v-x" type="button" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+        htmlTiles(tiles) +
+        '<button class="v-btn-lleno n-btn-h" ' + btn +
+      '</div>' +
+      '<div class="n-der">' +
+        '<section class="v-panel n-graf-card"><h2 class="v-h2">La noche completa</h2><div class="n-graf" id="nocheGraf"></div></section>' +
+        '<section class="n-eventos"><h2 class="v-h2">Lo que pasó</h2>' + lista + htmlCobertura(pts, v.ini) + '</section>' +
+      '</div>' +
+      '<button class="v-btn-lleno n-btn-v" ' + btn;
+    dibujarNoche($('nocheGraf'), pts, v.ini, v.fin, bajas, r);
+  }
+  /** Gráfico de la noche como el diseño: banda del rango, tramos de baja sombreados, línea azul y punto en la más baja. */
+  function dibujarNoche(caja, pts, t0, t1, bajas, r) {
+    var c = cfg(), W = Math.max(200, caja.clientWidth || 320), H = Math.max(90, caja.clientHeight || 160), i;
+    var fs = parseFloat(window.getComputedStyle ? window.getComputedStyle(caja).fontSize : 16) || 16;
+    var et = fs * .75, B = et * 1.7, minV = 40, maxV = 250;
+    for (i = 0; i < pts.length; i++) if (pts[i].v + 15 > maxV) maxV = Math.min(400, pts[i].v + 15);
+    function X(t) { return (t - t0) / Math.max(1, t1 - t0) * W; }
+    function Y(v) { return 4 + (1 - (Math.max(minV, Math.min(maxV, v)) - minV) / (maxV - minV)) * (H - 4 - B); }
+    var yA = Y(c.high), yB = Y(c.low), cb = colR('b');
+    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Glucosa de la noche">' +
+      '<rect x="0" y="' + yA.toFixed(1) + '" width="' + W + '" height="' + Math.max(0, yB - yA).toFixed(1) + '" rx="6" fill="' + rgba(colR('ok'), .08) + '"/>';
+    for (i = 0; i < bajas.length; i++) {
+      var xa = X(bajas[i].ini), xb = Math.max(xa + fs * .4, X(bajas[i].ini + bajas[i].dur * 60));
+      h += '<rect x="' + xa.toFixed(1) + '" y="0" width="' + (xb - xa).toFixed(1) + '" height="' + (H - B + 2).toFixed(1) + '" fill="' + rgba(cb, .14) + '"/>';
+    }
+    if (pts.length) {
+      var d = '', tramo = [];
+      var cerrarTramo = function () {        // curva suave: cuadráticas por los puntos medios
+        var n = tramo.length, j, f = function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); };
+        if (!n) return;
+        d += ' M' + f(tramo[0]);
+        for (j = 1; j < n - 1; j++) d += ' Q' + f(tramo[j]) + ' ' + f([(tramo[j][0] + tramo[j + 1][0]) / 2, (tramo[j][1] + tramo[j + 1][1]) / 2]);
+        if (n > 1) d += ' L' + f(tramo[n - 1]);
+        tramo = [];
+      };
+      for (i = 0; i < pts.length; i++) {
+        if (i && pts[i].t - pts[i - 1].t > 25 * 60) cerrarTramo();
+        tramo.push([X(pts[i].t), Y(pts[i].v)]);
+      }
+      cerrarTramo();
+      h += '<path d="' + d + '" fill="none" stroke="' + colPrim().c + '" stroke-width="' + (fs * .22).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      if (r.minimo < c.low) {
+        for (i = 0; i < pts.length; i++) if (pts[i].v === r.minimo) break;
+        if (i < pts.length) h += '<circle cx="' + X(pts[i].t).toFixed(1) + '" cy="' + Y(pts[i].v).toFixed(1) + '" r="' + (fs * .375).toFixed(1) + '" fill="' + colR(clasificar(r.minimo, c)) + '" stroke="' + '#fff' + '" stroke-width="2"/>';
+      }
+    } else {
+      h += '<text x="' + (W / 2) + '" y="' + ((H - B) / 2) + '" text-anchor="middle" fill="currentColor" opacity=".72" font-size="' + (fs * .85).toFixed(1) + '">Sin lecturas en este período</text>';
+    }
+    var paso = (t1 - t0) > 6 * 3600 ? 3 * 3600 : 3600;
+    for (var x = t0; x <= t1 + 1; x += paso) {
+      var anc = x === t0 ? 'start' : (x + paso > t1 + 1 ? 'end' : 'middle');
+      h += '<text x="' + Math.min(W, X(x)).toFixed(1) + '" y="' + (H - 3).toFixed(1) + '" text-anchor="' + anc + '" fill="currentColor" opacity=".72" font-family="Roboto Mono, DejaVu Sans Mono, monospace" font-size="' + et.toFixed(1) + '">' + horaTxt(new Date(x * 1000)) + '</text>';
+    }
+    caja.innerHTML = h + '</svg>';
+  }
+
+  // ---- Sensor y bomba (diseño «Próximos cambios»)
+  function abrirSensor() {
+    escalarVistas();
+    abrir('dlgSensor');
+    pintarSensor();
+  }
+  function diasSensor() { return datos.prefLocal('sensorDias') === '15' ? 15 : 14; }
+  function htmlSCard(tit, dato, cuerpo, txt, aviso, extra) {
+    var ca = colR('a');
+    return '<div class="s-card' + (aviso ? ' s-aviso' : '') + '"' + (aviso ? ' style="background-color:' + rgba(ca, .1) + ';border-color:' + rgba(ca, .4) + ';color:' + ca + '"' : '') + '>' +
+      '<div class="s-cab"><h2 class="s-tit">' + tit + '</h2>' + (dato ? '<span class="s-dato"' + (aviso ? ' style="color:' + ca + '"' : '') + '>' + dato + '</span>' : '') + '</div>' +
+      (cuerpo || '') + '<p class="s-txt">' + esc(txt) + '</p>' + (extra || '') + '</div>';
+  }
+  function htmlBarraS(pct, col) {
+    return '<div class="s-barra"><i style="width:' + Math.max(0, Math.min(100, pct)).toFixed(0) + '%;background-color:' + col + '"></i></div>';
+  }
+  function pintarSensor() {
+    var r = E.lectura, t = ahora(), h = '';
+    var s = GVL.infoSensor(r && r.sensorStart, t, diasSensor());
+    if (s) {
+      var txt, aviso = false, dia = Math.min(s.dia, s.dias), segs = '', ca = colR('a');
+      if (s.quedanH <= 0) { txt = 'Ya cumplió sus ' + s.dias + ' días: cámbialo.'; aviso = true; }
+      else if (s.quedanH <= 36) { txt = 'Vence ' + cuandoTxt(s.vence) + '. Ten uno nuevo a mano' + (s.quedanH <= 24 && new Date(t * 1000).getHours() >= 12 ? ' esta noche.' : '.'); aviso = true; }
+      else txt = 'Vence ' + cuandoTxt(s.vence) + '.';
+      for (var i = 0; i < s.dias; i++) segs += '<i' + (i < dia ? ' style="background-color:' + (aviso ? ca : colR('ok')) + '"' : '') + '></i>';
+      var otro = s.dias === 14 ? 15 : 14;
+      h += htmlSCard('Sensor', '<b>día ' + dia + '</b> <small>de ' + s.dias + '</small>',
+        '<div class="s-segs" role="img" aria-label="' + dia + ' de ' + s.dias + ' días usados">' + segs + '</div>', txt, aviso,
+        '<button type="button" class="s-dur" data-sd="' + otro + '">Mi sensor dura ' + otro + ' días</button>');
+    } else {
+      h += htmlSCard('Sensor', '', '', 'Sin datos del sensor. LibreLinkUp informa cuándo se puso; Nightscout no.', false);
+    }
+    var bombaOk = !!(r && typeof r.pumpAt === 'number' && t - r.pumpAt <= 1800 && t - r.pumpAt >= -600);
+    if (bombaOk && typeof r.reservoir === 'number') {
+      var hist = datos.historial ? datos.historial(72) : null;
+      var res = hist && hist.res ? hist.res.slice() : [];
+      res.push([r.pumpAt, r.reservoir]);
+      var co = GVL.consumoReservorio(res, t), rtxt, ravi = r.reservoir < 20;
+      if (co) {
+        var fin = t + r.reservoir / co.porDia * 86400, dias = Math.max(1, Math.round(co.horas / 24));
+        rtxt = 'Al ritmo ' + (co.horas >= 36 ? 'de los últimos ' + dias + ' días' : 'de las últimas ' + Math.round(co.horas) + ' horas') + ' (≈ ' + Math.round(co.porDia) + ' U/día) alcanza hasta ' + parteDiaTxt(fin) + '.';
+        if (fin - t < 24 * 3600) ravi = true;
+      } else {
+        rtxt = (datos.estadoHistorial() || {}).activo ? 'Calculando el consumo: hacen falta unas horas de datos de la bomba.' :
+          'Para estimar hasta cuándo alcanza, enciende Menú → Historial guardado.';
+      }
+      h += htmlSCard('Reservorio', '<b>' + Math.round(r.reservoir) + '</b> <small>U</small>', htmlBarraS(r.reservoir / Math.max(200, r.reservoir) * 100, ravi ? colR('a') : colR('ok')), rtxt, ravi);
+    }
+    if (bombaOk && typeof r.pumpBattery === 'number') {
+      var b = Math.round(r.pumpBattery), btxt = b <= 20 ? 'Cámbiala o cárgala pronto.' : (b <= 35 ? 'Conviene tener una de repuesto a mano.' : 'Sin apuro.');
+      h += htmlSCard('Batería de la bomba', '<b>' + b + '</b> <small>%</small>', htmlBarraS(b, b <= 20 ? colR('a') : colR('ok')), btxt, b <= 20);
+    }
+    if (!bombaOk) h += htmlSCard('Bomba', '', '', 'Sin datos de la bomba. Llegan desde Nightscout cuando la bomba o el lazo (Loop, AAPS, Medtronic) los suben.', false);
+    $('sensorCuerpo').innerHTML = '<div class="s-cards">' + h + '</div>';
+  }
+
+  // ---- Familia
+  function abrirFamilia() {
+    escalarVistas();
+    abrir('dlgFamilia');
+    texto('famReloj', horaTxt(new Date()));
+    if (!$('famLista').innerHTML) $('famLista').innerHTML = '<div class="v-vacio"><p>Cargando…</p></div>';
+    leerFamilia();
+  }
+  function leerFamilia() {
+    clearTimeout(E.famT);
+    if (!datos.familia) { $('famLista').innerHTML = '<div class="v-vacio"><p>No disponible en esta versión.</p></div>'; return; }
+    datos.familia(function (res) {
+      if (arriba() !== 'dlgFamilia' && arriba() !== 'dlgFamAgregar') return;
+      pintarFamilia(res || {});
+      E.famT = setTimeout(function () { if (arriba() === 'dlgFamilia') leerFamilia(); }, 60000);
+    });
+  }
+  function pintarFamilia(res) {
+    var c = cfg(), t = ahora(), ps = res.personas || [], h = '', i;
+    var llu = c.source === 'llu';
+    texto('famReloj', horaTxt(new Date()));
+    for (i = 0; i < ps.length; i++) {
+      var p = ps[i], ok = p.ok && p.mgdl != null, viejo = !ok || p.stale;
+      var k = ok ? clasificar(p.mgdl, c) : 'viejo', col = viejo ? '#8C96A3' : colR(k);
+      var fuente = p.source === 'llu' ? 'LibreLinkUp' : (p.source === 'demo' ? 'DEMO' : 'Nightscout');
+      var mins = p.time != null ? Math.max(0, Math.floor((t - p.time) / 60)) : null;
+      var cab, sub = [];
+      if (!viejo) {
+        cab = fuente + (mins != null ? ' · ' + (mins <= 0 ? 'ahora' : mins + ' min') : '');
+        sub.push(NOMBRES_RANGO[k].toLowerCase());
+        var dl = textoDelta(deltaDe(p));
+        if (dl) sub.push(dl.replace(/^ · /, ''));
+        var si = GVL.infoSensor(p.sensorStart, t, diasSensor());
+        if (si) sub.push('sensor día ' + si.dia);
+        if (typeof p.iob === 'number' && typeof p.pumpAt === 'number' && t - p.pumpAt <= 1800) sub.push('IOB ' + numCorto(p.iob, 2) + ' U');
+        if (typeof p.cob === 'number' && typeof p.pumpAt === 'number' && t - p.pumpAt <= 1800) sub.push('COB ' + Math.round(p.cob) + ' g');
+      } else {
+        cab = ok || mins != null ? 'sin datos ' + textoEdad(mins) : fuente;
+        sub.push(p.error && !ok ? p.error : 'revisar sensor o teléfono');
+      }
+      var cabV = viejo ? '<span class="f-solo-v"> · ' + esc(sub.join(' · ')) + '</span>' : '';
+      var elegible = p.id && !p.principal;
+      var fondo = viejo ? 'rgba(128,128,128,.1)' : rgba(col, .1), borde = viejo ? 'rgba(128,128,128,.25)' : rgba(col, .35);
+      h += '<article class="f-card' + (viejo ? ' f-viejo' : '') + (p.principal ? ' f-principal' : '') + (p.extra != null ? ' f-con-quitar' : '') + '" style="background-color:' + fondo + ';border-color:' + borde + '">' +
+        '<button type="button" class="f-btn"' + (elegible ? ' data-fam="' + esc(p.id) + '"' : ' data-fam-cerrar="1"') +
+          ' aria-label="' + esc((p.patient || 'Sin nombre') + ', ' + (p.mgdl != null ? txtValor(p.mgdl) : 'sin dato') + ', ' + sub.join(', ') + (elegible ? '. Tocar para verla en la pantalla principal' : '')) + '">' +
+          '<span class="f-in">' +
+          '<span class="f-txts"><span class="f-cab"><span class="f-nombre fam-nombre">' + esc(p.patient || 'Sin nombre') + '</span><span class="f-fuente">' + esc(cab) + cabV + '</span></span></span>' +
+          '<span class="f-medio"><span class="f-valor' + (viejo && p.mgdl != null ? ' f-valor-tachado' : '') + '" style="color:' + col + '">' + (p.mgdl != null ? txtValor(p.mgdl) : '---') + '</span>' +
+            (!viejo && p.trend != null ? '<span class="f-flecha" style="color:' + col + '">' + svgFlecha(p.trend) + '</span>' : '') +
+            '<span class="f-spark">' + svgSpark(p.history, p.time || t, 2, col, 3) + '</span></span>' +
+          '<span class="f-sub">' + esc(sub.join(' · ')) + '</span>' +
+        '</span></button>' +
+        (p.extra != null ? '<button type="button" class="f-quitar" data-fam-quitar="' + p.extra + '" aria-label="Quitar a ' + esc(p.patient || 'esta persona') + '">Quitar</button>' : '') +
+        '</article>';
+    }
+    if (!ps.length) h = '<div class="v-vacio"><p>' + esc(res.error || 'Todavía no hay personas.') + '</p></div>';
+    $('famLista').innerHTML = h;
+    var ay = res.aviso ? res.aviso + ' ' : '';
+    ay += 'Cada tarjeta lleva el color de su rango y un dato viejo se ve tachado.';
+    ay += llu ? ' Tocar a alguien que sigue tu cuenta de LibreLinkUp lo pone en la pantalla principal.' : '';
+    texto('famAyuda', ay);
+  }
+  function clickFamilia(e) {
+    var q = ancestro(e.target, 'data-fam-quitar');
+    if (q) {
+      var lista = datos.listaFamilia ? datos.listaFamilia() : [];
+      var i = parseInt(q.getAttribute('data-fam-quitar'), 10), nom = lista[i] ? lista[i].nombre : 'esta persona';
+      datos.quitarFamilia(i);
+      toast('Se quitó a ' + nom);
+      leerFamilia();
+      return;
+    }
+    var b = ancestro(e.target, 'data-fam');
+    if (b) {
+      if (E.eligiendo) return;
+      E.eligiendo = true;
+      var nombre = (b.querySelector('.fam-nombre') || {}).textContent || '';
+      toast('Cambiando a ' + nombre + '…', 2000);
+      datos.elegirFamilia(b.getAttribute('data-fam'), function (r) {
+        E.eligiendo = false;
+        if (!r || r.ok === false) { toast((r && r.error) || 'No se pudo elegir.'); return; }
+        E.config = datos.leerConfig() || E.config;      // el «Nombre a mostrar» era de la persona anterior
+        cerrarTodo();
+        E.lectura = null;
+        render();
+        toast('En la pantalla principal: ' + nombre);
+        pedir(true);
+      });
+      return;
+    }
+    if (ancestro(e.target, 'data-fam-cerrar')) cerrarTodo();
+  }
+  function abrirAgregarFamilia() {
+    $('famNombre').value = ''; $('famUrl').value = ''; $('famToken').value = '';
+    $('famError').hidden = true;
+    abrir('dlgFamAgregar', $('famNombre'));
+  }
+  function guardarFamilia() {
+    var r = datos.agregarFamilia($('famNombre').value, $('famUrl').value, $('famToken').value);
+    if (!r || !r.ok) { texto('famError', (r && r.error) || 'No se pudo agregar.'); $('famError').hidden = false; return; }
+    $('famToken').value = '';
+    cerrar();
+    toast('Persona agregada');
+    $('famLista').innerHTML = '<div class="v-vacio"><p>Cargando…</p></div>';
+    leerFamilia();
+  }
+
+  // ---- Historial guardado (apagado por defecto)
+  function abrirHistorial() {
+    ponerSwitch($('ajHist'), !!(datos.estadoHistorial() || {}).activo);
+    E.borrarHistPend = false;
+    texto('btnBorrarHist', 'Borrar el historial guardado');
+    abrir('dlgHistorial', $('ajHist'));
+  }
+  function textoHistorial() {
+    texto('histSub', (datos.estadoHistorial() || {}).activo ? 'Encendido: lecturas cifradas solo en este equipo' : 'Apagado: no se guarda nada en este equipo');
+  }
+
+  // ---- Modo velador (diseño: negro, luz cálida y tenue)
+  function entrarVelador() {
+    cerrarTodo();
+    E.velador = true;
+    datos.guardarPrefLocal('velador', '1');
+    escalarVistas();
+    $('velador').hidden = false;
+    E.velAyuda = true;
+    pintarVelador();
+    clearTimeout(E.velAyudaT);
+    E.velAyudaT = setTimeout(function () { E.velAyuda = false; pintarVelador(); }, 6000);
+  }
+  function salirVelador() {
+    E.velador = false;
+    datos.guardarPrefLocal('velador', null);
+    $('velador').hidden = true;
+    render();
+  }
+  function pintarVelador() {
+    if (!E.velador) return;
+    var c = cfg(), r = E.lectura, t = ahora(), est = E.estado;
+    var normal = NOMBRES_RANGO[est] != null, m = edadMin(r, t);
+    var nombre = c.patientName || (r && r.patient) || '', hora = horaTxt(new Date());
+    texto('velNombre', nombre); texto('velNombreH', nombre);
+    $('velSep').style.display = nombre ? '' : 'none';
+    texto('velHora', hora); texto('velHoraH', hora);
+    texto('velValor', r && r.mgdl != null ? txtValor(r.mgdl) : '---');
+    $('velFlecha').innerHTML = normal ? svgFlecha(r.trend) : '';
+    var al = E.alerta && E.alerta.activa;
+    var sub = normal ? ((r.trendText || NOMBRES_RANGO[est].toLowerCase()) + ' · ' + textoEdad(m)) : (est === 'viejo' ? 'Sin datos recientes · ' + textoEdad(m) : 'Esperando lecturas…');
+    if (al) sub = (E.alerta.nombre || 'Alerta') + ' · toca para verla';
+    texto('velSub', sub);
+    var bajo = normal && (est === 'b' || est === 'ub'), alerta = bajo || (al && al !== 'a' && al !== 'ua');
+    $('velador').className = 'velador' + (alerta ? ' vel-alerta' : '') + (est === 'viejo' ? ' vel-viejo' : '');
+    $('velSpark').innerHTML = r ? svgSpark(r.history, r.time || t, 3, alerta ? 'rgba(26,10,0,.45)' : '#5C4030', 3) : '';
+    $('velPie').innerHTML = '<span class="vel-pie-1">' + (E.velAyuda ? 'Toca la pantalla o pulsa Atrás para salir.' : 'Luz cálida y tenue para el dormitorio.') + '<br></span>' +
+      'Si baja de ' + esc(txtValor(c.low)) + ' la pantalla se enciende en naranja.';
+    // Contra el desgaste de la pantalla: el contenido se mueve un poco cada minuto
+    if (c.burnIn !== false) {
+      var min = Math.floor(t / 60);
+      if (min !== E.velMin) {
+        E.velMin = min;
+        var dx = (Math.random() * 2 - 1) * 1.5, dy = (Math.random() * 2 - 1) * 1.5;
+        $('velCaja').style.webkitTransform = $('velCaja').style.transform = 'translate(' + dx.toFixed(1) + 'vw,' + dy.toFixed(1) + 'vh)';
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1584,10 +2494,13 @@
     E.apExtra = null;
     E.estadoPrev = null;
     // Desde Ajustes se vuelve a Ajustes; desde el menú, a la pantalla principal para ver el cambio
-    if (E.pila.indexOf('dlgAjustes') >= 0) { cerrar(); ponerRangos(); } else cerrarTodo();
+    var previa = rectVisible(document.querySelector('#dlgApariencia .hero-mini'));
+    var aPrincipal = E.pila.indexOf('dlgAjustes') < 0;
+    if (!aPrincipal) { cerrar(); ponerRangos(); } else cerrarTodo();
     aplicarClasesCuerpo();
     aplicarNoche();
     render();
+    if (aPrincipal) crecerDesde($('hero'), previa, null);   // elemento compartido: la vista previa pasa a ser la tarjeta
     var n = nocheEfectiva();
     toast(n.activo ? 'Apariencia guardada. La pantalla sigue atenuada al ' + n.nivel + ' %: se quita en Ajustes → Atenuar la pantalla' : 'Apariencia guardada', n.activo ? 5000 : 2500);
   }
@@ -1615,6 +2528,7 @@
   // ---------------------------------------------------------------------------
   window.GV = {
     back: function () {
+      if (E.velador && cuerpo.className.indexOf('compacto') < 0) { salirVelador(); return true; }
       var top = arriba();
       if (!top || cuerpo.className.indexOf('compacto') >= 0) return false;
       if (top === 'dlgAviso' || top === 'dlgSinWeb') return false;
@@ -1653,13 +2567,53 @@
   // ---------------------------------------------------------------------------
   function enlazar() {
     on($('btnMenu'), 'click', function (e) { e.stopPropagation(); abrirMenu(); });
+    on($('famLista'), 'click', clickFamilia);
+    function ofertaHist(e) {
+      if (!ancestro(e.target, 'data-hist-on')) return;
+      datos.activarHistorial(true);
+      textoHistorial();
+      toast('Listo: las lecturas se guardarán en este equipo');
+      if (arriba() === 'dlgDia') pintarDia(); else if (arriba() === 'dlgNoche') pintarNoche();
+    }
+    on($('diaCuerpo'), 'click', ofertaHist);
+    on($('nocheCuerpo'), 'click', ofertaHist);
+    on($('btnFamAgregar'), 'click', abrirAgregarFamilia);
+    on($('btnFamAgregarH'), 'click', abrirAgregarFamilia);
+    on($('btnFamGuardar'), 'click', guardarFamilia);
+    on($('velador'), 'click', function (e) {
+      e.stopPropagation();
+      salirVelador();
+      if (!$('alerta').hidden) enfocar($('btnEntendido'));
+    });
+    on($('sensorCuerpo'), 'click', function (e) {
+      var b = ancestro(e.target, 'data-sd');
+      if (!b) return;
+      datos.guardarPrefLocal('sensorDias', b.getAttribute('data-sd'));
+      pintarSensor();
+      enfocar(document.querySelector('#sensorCuerpo .s-dur'));
+    });
+    // Tocar el mini gráfico abre el gráfico grande, que crece desde la tarjeta (elemento compartido)
+    var tarjetaSpark = document.querySelector('.card-spark');
+    on(tarjetaSpark, 'click', function (e) {
+      if (arriba() || !E.lectura) return;
+      e.stopPropagation();
+      abrir('dlgGrafico', document.querySelector('#segHoras [data-horas="' + E.horas + '"]'), tarjetaSpark);
+      dibujarGrafico();
+    });
+    on($('segSpark'), 'click', function (e) {
+      e.stopPropagation();   // no abrir el gráfico grande
+      var b = ancestro(e.target, 'data-sh');
+      if (b) elegirHoras(parseInt(b.getAttribute('data-sh'), 10));
+    });
     on($('vista'), 'click', function () { if (!arriba()) abrirMenu(); });
     on($('btnAceptar'), 'click', function () {
       datos.guardarPrefLocal('avisoAceptado', VERSION);
+      datos.guardarPrefLocal('novedadesVistas', VERSION);   // instalación nueva: todo es nuevo, no hace falta la lista
       cerrar();
       if (!cfg().configured) abrirAsistente(); else empezar();
     });
     on($('btnAvisoSalir'), 'click', function () { datos.salir(); });
+    on($('btnVerNovedades'), 'click', abrirNovedades);
     on($('btnNotifSi'), 'click', function () { cerrar(); datos.primerUsoTerminado(true); });
     on($('chipAct'), 'click', function (e) { e.stopPropagation(); abrirActualizaciones(false); });
     on($('btnBuscarAct'), 'click', function () { abrirActualizaciones(true); });
@@ -1713,7 +2667,7 @@
     });
     on($('segHoras'), 'click', function (e) {
       var b = ancestro(e.target, 'data-horas');
-      if (b) { E.horas = parseInt(b.getAttribute('data-horas'), 10); dibujarGrafico(); }
+      if (b) { elegirHoras(parseInt(b.getAttribute('data-horas'), 10)); dibujarGrafico(); }
     });
     var sws = ['ajBurn', 'ajAutoMini', 'ajBoot', 'ajNocheSw'];
     for (var i = 0; i < sws.length; i++) {
@@ -1724,8 +2678,31 @@
       on(desl[i], 'input', function () { actualizarDeslizador(this); });
       on(desl[i], 'change', function () { actualizarDeslizador(this); });
     }
+    on($('ajViejo'), 'input', function () { E.ajViejoTocado = true; });
+    on($('ajViejo'), 'change', function () { E.ajViejoTocado = true; });
     on($('btnGuardar'), 'click', guardarAjustes);
     on($('btnOlvidar'), 'click', olvidarCuenta);
+    on($('ajHist'), 'click', function () {
+      var si = !leerSwitch(this);
+      ponerSwitch(this, si);
+      datos.activarHistorial(si);          // al instante: apagar borra lo guardado
+      textoHistorial();
+      toast(si ? 'El historial se guardará en este equipo' : 'Historial apagado y borrado');
+    });
+    on($('btnBorrarHist'), 'click', function () {
+      if (!E.borrarHistPend) {
+        E.borrarHistPend = true;
+        texto('btnBorrarHist', 'Pulsa otra vez para borrar');
+        clearTimeout(E.tBorrarHist);
+        E.tBorrarHist = setTimeout(function () { E.borrarHistPend = false; texto('btnBorrarHist', 'Borrar el historial guardado'); }, 6000);
+        return;
+      }
+      clearTimeout(E.tBorrarHist);
+      E.borrarHistPend = false;
+      datos.borrarHistorial();
+      texto('btnBorrarHist', 'Borrar el historial guardado');
+      toast('Historial borrado');
+    });
     var camposUrl = [$('ajCampos'), $('asisCampos')];
     for (var cu = 0; cu < camposUrl.length; cu++) {
       on(camposUrl[cu], 'input', function (e) {
@@ -1819,7 +2796,11 @@
     document.addEventListener('mousedown', puntero, true);
     document.addEventListener('touchstart', puntero, true);
     document.addEventListener('keydown', teclas, true);
-    on(window, 'resize', function () { ajustarEscala(); aplicarClasesCuerpo(); render(); });
+    on(window, 'resize', function () {
+      ajustarEscala(); aplicarClasesCuerpo(); render();
+      var v = arriba();                       // al girar, las vistas cambian de composición
+      if (v === 'dlgDia') pintarDia(); else if (v === 'dlgNoche') pintarNoche(); else if (v === 'dlgSensor') pintarSensor();
+    });
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && E.polling) pedir(false);
     }, false);
@@ -1833,6 +2814,7 @@
     if (E.puntero) { E.puntero = false; aplicarClasesCuerpo(); }
     if (cuerpo.className.indexOf('compacto') >= 0) return;
     var kc = e.keyCode || e.which, t = e.target || {};
+    if (E.velador) { e.preventDefault(); salirVelador(); if (!$('alerta').hidden) enfocar($('btnEntendido')); return; }   // cualquier tecla sale del velador
     var tag = t.tagName || '';
     var tipo = (t.type || '').toLowerCase();
     var enTexto = tag === 'TEXTAREA' || (tag === 'INPUT' && tipo !== 'range' && tipo !== 'button' && tipo !== 'checkbox');
@@ -1847,7 +2829,9 @@
     if (dir) {
       if (usaHorizontal && (dir === 'izq' || dir === 'der')) return;
       e.preventDefault();
-      if (!arriba() && document.activeElement !== $('btnMenu')) { enfocar($('btnMenu')); return; }
+      // Pantalla principal: las flechas recorren lo que se puede pulsar (menú, horas del gráfico…);
+      // si el foco no está en nada de eso, primero va al menú.
+      if (!arriba() && enfocables($('vista')).indexOf(document.activeElement) < 0) { enfocar($('btnMenu')); return; }
       moverFoco(dir);
       return;
     }
@@ -1994,6 +2978,7 @@
     E.plat = datos.plataforma() || {};
     E.sistemaOscuro = E.plat.systemDark === true || E.plat.systemDark === false ? E.plat.systemDark : null;
     if (E.plat.inPip) E.compactoNativo = true;
+    E.horas = horasGuardadas();
     render();
     if (!datos.disponible) {
       E.consultado = true;
@@ -2008,11 +2993,13 @@
     if (!datos.prefLocal('avisoAceptado')) abrirAviso();
     else if (!cfg().configured) abrirAsistente();
     else {
+      if (datos.prefLocal('velador') === '1') entrarVelador();   // seguía en velador al cerrarse la app
       empezar();
       actualizarAlerta();
       if (E.plat.secretsLost || cfg().secretLost) abrir('dlgClave', $('btnIrAjustes'));
       else if (E.plat.pipCerrada) ofrecerSinMiniatura();
       avisarMiniApagada();
+      avisarNovedades();
     }
   }
 

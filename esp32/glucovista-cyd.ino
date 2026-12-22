@@ -2,7 +2,8 @@
  * GlucoVista para ESP32 "Cheap Yellow Display" (ESP32-2432S028R)
  * -----------------------------------------------------------------
  * Monitor de glucosa de velador: lee LibreLinkUp o Nightscout por WiFi
- * y muestra el valor gigante, la flecha de tendencia y la antigüedad.
+ * y muestra el valor gigante, la flecha de tendencia, el delta y la antigüedad; además el día
+ * del sensor (LibreLinkUp) y el IOB, COB, reservorio y batería de la bomba (Nightscout).
  *
  * - Primera vez: crea la red WiFi "GlucoVista-XXXX" con una clave propia de
  *   cada placa (se genera al primer arranque y se muestra en la pantalla).
@@ -277,6 +278,24 @@ bool parseIntField(const char* s, int mn, int mx, int* out) {
   return true;
 }
 
+// Minutos automáticos para el dato viejo, como la app: Nightscout suele recibir un dato cada 5 min
+// y tarda en subirlo (con 5 el valor se pondría gris antes de cada lectura nueva); LibreLinkUp, uno por minuto.
+int staleDefault(bool ns) { return ns ? 10 : 5; }
+
+// Valor guardado (0 = automático) -> minutos efectivos.
+int staleEffective(int saved, bool ns) { return (saved >= 1 && saved <= 60) ? saved : staleDefault(ns); }
+
+// Campo del portal -> valor a guardar. Vacío = 0 (automático); un número elegido se respeta tal cual. false si no es válido.
+bool parseStaleField(const char* s, int* out) {
+  if (!s) return false;
+  while (*s == ' ') s++;
+  if (!*s) { *out = 0; return true; }
+  int v;
+  if (!parseIntField(s, 1, 60, &v)) return false;
+  *out = v;
+  return true;
+}
+
 // Nightscout: índice de la entrada más nueva con valor válido y fecha confiable
 // (no más de 10 min en el futuro si el reloj es válido). -1 si ninguna.
 int pickNewestNs(const double* dateMs, const double* sgv, int n, time_t now, bool timeOk) {
@@ -296,6 +315,104 @@ void makeApPassword(uint32_t (*rnd)(void), char* out) {
   for (int i = 0; i < 10; i++) out[i] = A[rnd() % 32];
   out[10] = 0;
 }
+
+// ---- Datos extra (mismas reglas que la app) ----
+#define SENSOR_MAX_S (30L * 86400L)   // un sensor no dura más de 30 días
+#define PUMP_MAX_S   1800             // estado de la bomba: solo de los últimos 30 min
+
+// En [mn, mx] (NaN da false: comparación en positivo).
+bool inRangeD(double v, double mn, double mx) { return v >= mn && v <= mx; }
+
+// Delta en mg/dL cada 5 min: contra la lectura de hace 2,5 a 10 min más cercana a 5 min.
+// tS = epoch en segundos, mg = valores (NaN o <= 0 se ignoran). false si no hay con qué comparar
+// o si el cambio no es creíble (más de 100 mg/dL en 5 min).
+bool deltaFrom(const double* tS, const double* mg, int n, double t0, double mg0, int* out) {
+  int best = -1;
+  double target = t0 - 300;
+  for (int i = 0; i < n; i++) {
+    double dt = t0 - tS[i];
+    if (!(dt >= 150 && dt <= 600) || !validGlucose(mg[i])) continue;
+    if (best < 0 || fabs(tS[i] - target) < fabs(tS[best] - target)) best = i;
+  }
+  if (best < 0 || !validGlucose(mg0)) return false;
+  double d = (mg0 - mg[best]) * 300.0 / (t0 - tS[best]);
+  if (!(fabs(d) <= 100)) return false;
+  *out = (int)lround(d);
+  return true;
+}
+
+// Inicio del sensor de LibreLinkUp (sensor.a, en segundos; por si acaso también en ms).
+// 0 si falta, está más de 10 min en el futuro o tiene más de 30 días.
+time_t sensorStartValid(double a, time_t now) {
+  if (!(a > 0)) return 0;
+  if (a > 100000000000.0) a /= 1000.0;
+  long long t = (long long)a;
+  if (t > (long long)now + FUTURE_TOL_S || (long long)now - t > SENSOR_MAX_S) return 0;
+  return (time_t)t;
+}
+
+// Día del sensor (1 = primer día). 0 si no hay inicio o el reloj no lo alcanza.
+int sensorDay(time_t start, time_t now) {
+  if (start <= 0 || now < start) return 0;
+  return (int)((now - start) / 86400) + 1;
+}
+
+// Estado de la bomba vigente: de los últimos 30 min y no más de 10 min en el futuro.
+bool pumpFresh(time_t at, time_t now) {
+  if (at <= 0) return false;
+  long long d = (long long)now - (long long)at;
+  return d >= -FUTURE_TOL_S && d <= PUMP_MAX_S;
+}
+
+static bool digitsAt(const char* s, int n, int* out) {
+  int v = 0;
+  for (int i = 0; i < n; i++) {
+    if (s[i] < '0' || s[i] > '9') return false;
+    v = v * 10 + (s[i] - '0');
+  }
+  *out = v;
+  return true;
+}
+
+// ISO 8601 de Nightscout ("2026-11-19T23:05:00.000Z" o con desfase ±hh:mm / ±hhmm) a epoch UTC.
+// Sin zona se toma como UTC. 0 si no se puede leer.
+time_t isoUtc(const char* s) {
+  if (!s) return 0;
+  int y, mo, d, h, mi, se;
+  if (strlen(s) < 19 || s[4] != '-' || s[7] != '-' || s[10] != 'T' || s[13] != ':' || s[16] != ':') return 0;
+  if (!digitsAt(s, 4, &y) || !digitsAt(s + 5, 2, &mo) || !digitsAt(s + 8, 2, &d) ||
+      !digitsAt(s + 11, 2, &h) || !digitsAt(s + 14, 2, &mi) || !digitsAt(s + 17, 2, &se)) return 0;
+  if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo) || h > 23 || mi > 59 || se > 59) return 0;
+  const char* p = s + 19;
+  if (*p == '.') { p++; if (*p < '0' || *p > '9') return 0; while (*p >= '0' && *p <= '9') p++; }
+  long off = 0;
+  if (*p == 'Z') p++;
+  else if (*p == '+' || *p == '-') {
+    int oh, om;
+    const char* q = p + 1;
+    if (!digitsAt(q, 2, &oh)) return 0;
+    q += 2;
+    if (*q == ':') q++;
+    if (!digitsAt(q, 2, &om)) return 0;
+    off = (oh * 3600L + om * 60L) * (*p == '+' ? 1 : -1);
+    p = q + 2;
+  }
+  if (*p) return 0;
+  return (time_t)(daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + se - off);
+}
+
+// Número con hasta `dec` decimales, sin ceros sobrantes y con coma decimal ("1,35", "2", "-0,5").
+void numShort(double v, int dec, char* out, size_t cap) {
+  snprintf(out, cap, "%.*f", dec, v);
+  char* dot = strchr(out, '.');
+  if (dot) {
+    char* e = out + strlen(out) - 1;
+    while (e > dot && *e == '0') *e-- = 0;
+    if (e == dot) *e = 0;
+    else *dot = ',';
+  }
+  if (!strcmp(out, "-0")) strcpy(out, "0");
+}
 // <<< PURAS
 
 // ---------------------------------------------------------------
@@ -308,7 +425,9 @@ struct Config {
   String nsurl, nstoken;
   String name, tz;
   String appass;         // clave del punto de acceso del portal (propia de cada placa)
-  int ulow, low, high, uhigh, stale;
+  int ulow, low, high, uhigh;
+  int staleCfg;          // minutos elegidos para dato viejo; 0 = automático según la fuente
+  int stale;             // minutos efectivos (staleEffective)
   bool invert, swapRB, flip, night, beep;
 } cfg;
 
@@ -342,7 +461,10 @@ void loadConfig() {
   cfg.low     = prefs.getInt("low", 70);
   cfg.high    = prefs.getInt("high", 180);
   cfg.uhigh   = prefs.getInt("uhigh", 250);
-  cfg.stale   = prefs.getInt("stale", 5);
+  // "stale2" (0 = automático). Un "stale" guardado hasta la 2.5.0 se respeta tal cual (también un 5);
+  // solo una placa sin nada guardado queda en automático.
+  if (prefs.isKey("stale2")) cfg.staleCfg = prefs.getInt("stale2", 0);
+  else cfg.staleCfg = prefs.getInt("stale", 0);
   cfg.invert  = prefs.getBool("invert", false);
   cfg.swapRB  = prefs.getBool("swaprb", false);
   cfg.flip    = prefs.getBool("flip", false);
@@ -361,7 +483,8 @@ void loadConfig() {
   if (!inList(cfg.tz.c_str(), TZS, N_TZS)) cfg.tz = TZS[0];
   if (cfg.src != "ns") cfg.src = "llu";
   if (!rangesOk(cfg.ulow, cfg.low, cfg.high, cfg.uhigh)) { cfg.ulow = 55; cfg.low = 70; cfg.high = 180; cfg.uhigh = 250; }
-  if (cfg.stale < 1 || cfg.stale > 60) cfg.stale = 5;
+  if (cfg.staleCfg < 1 || cfg.staleCfg > 60) cfg.staleCfg = 0;
+  cfg.stale = staleEffective(cfg.staleCfg, cfg.src == "ns");
 }
 
 void saveNight() {
@@ -381,6 +504,13 @@ struct Reading {
   time_t ts = 0;
   String patient;
   String error;
+  // Datos extra (NaN / 0 / -1 = no hay)
+  bool   hasDelta = false;
+  int    delta = 0;               // mg/dL cada 5 min
+  time_t sensorStart = 0;         // LibreLinkUp: inicio del sensor
+  float  iob = NAN, cob = NAN, reservoir = NAN;   // Nightscout (bomba / lazo)
+  int    pumpBattery = -1;
+  time_t pumpAt = 0;              // hora del estado de bomba más nuevo usado
 };
 Reading rd;                     // lo que se muestra (protegido por rdLock)
 Reading rn;                     // copia de trabajo de la tarea de red
@@ -690,6 +820,26 @@ bool lluSessionOk() {
   return lluExpires - 300 > (long long)time(nullptr);
 }
 
+// Últimas lecturas vistas de LibreLinkUp (connections trae solo la actual): para el delta.
+#define LLU_HIST 12
+double lluHistT[LLU_HIST], lluHistV[LLU_HIST];   // 0 = vacío
+String lluHistOwner;
+
+void lluRemember(time_t ts, int mg) {
+  String owner = cfg.email + "|" + cfg.region;
+  if (owner != lluHistOwner) {                     // otra cuenta: no mezclar historiales
+    for (int i = 0; i < LLU_HIST; i++) lluHistT[i] = lluHistV[i] = 0;
+    lluHistOwner = owner;
+  }
+  int slot = 0;
+  for (int i = 0; i < LLU_HIST; i++) {
+    if (lluHistT[i] == (double)ts) return;        // ya está
+    if (lluHistT[i] < lluHistT[slot]) slot = i;    // el más viejo (o vacío) se reemplaza
+  }
+  lluHistT[slot] = (double)ts;
+  lluHistV[slot] = mg;
+}
+
 // 1 = lectura ok, 0 = error (rn.error), -1 = sesión rechazada (401/403)
 int lluReadConnections() {
   JsonDocument filter;
@@ -697,6 +847,7 @@ int lluReadConnections() {
   JsonObject f0 = filter["data"][0].to<JsonObject>();
   f0["firstName"] = true;
   f0["lastName"] = true;
+  f0["sensor"]["a"] = true;
   JsonObject gm = f0["glucoseMeasurement"].to<JsonObject>();
   gm["ValueInMgPerDl"] = true;
   gm["Value"] = true;
@@ -733,6 +884,9 @@ int lluReadConnections() {
   rn.mgdl = mg;
   rn.trend = lluTrend(m["TrendArrow"] | 0);
   rn.ts = ts;
+  rn.sensorStart = sensorStartValid(jsonNum(chosen["sensor"]["a"]), time(nullptr));
+  lluRemember(ts, mg);
+  rn.hasDelta = deltaFrom(lluHistT, lluHistV, LLU_HIST, (double)ts, mg, &rn.delta);
   String fn = chosen["firstName"] | "", ln = chosen["lastName"] | "";
   rn.patient = fn + " " + ln;
   rn.patient.trim();
@@ -760,6 +914,78 @@ bool fetchLLU() {
 }
 
 #define NS_COUNT 10
+#define DS_COUNT 6
+
+static float dsNum(JsonVariant v, double mn, double mx) {
+  double d = jsonNum(v);
+  return inRangeD(d, mn, mx) ? (float)d : NAN;
+}
+
+// Estado de la bomba y del lazo (Loop, AAPS/OpenAPS, Medtronic por CareLink): IOB, COB, reservorio
+// y batería, del registro más nuevo al más viejo, el primero que traiga cada dato. Mismas reglas
+// que la app. openaps.iob en forma de lista (rigs OpenAPS antiguos) no se lee: ocuparía mucha memoria.
+void fetchDeviceStatus(const char* base) {
+  rn.iob = rn.cob = rn.reservoir = NAN;
+  rn.pumpBattery = -1;
+  rn.pumpAt = 0;
+  if (!timeValid()) return;           // sin hora no se puede saber si el estado es reciente
+  String url = String(base) + "/api/v1/devicestatus.json?count=" + String(DS_COUNT);
+  if (cfg.nstoken.length()) url += "&token=" + urlEncode(cfg.nstoken);
+  JsonDocument filter;
+  JsonObject f = filter[0].to<JsonObject>();
+  f["created_at"] = true;
+  f["date"] = true;
+  f["mills"] = true;
+  f["loop"]["iob"]["iob"] = true;
+  f["loop"]["cob"]["cob"] = true;
+  f["openaps"]["iob"]["iob"] = true;
+  f["openaps"]["suggested"]["COB"] = true;
+  f["openaps"]["enacted"]["COB"] = true;
+  f["pump"]["iob"]["bolusiob"] = true;
+  f["pump"]["iob"]["iob"] = true;
+  f["pump"]["reservoir"] = true;
+  f["pump"]["battery"]["percent"] = true;
+  JsonDocument doc;
+  String err;
+  if (httpJson("GET", url, "", 0, doc, filter, err) != 200) return;
+  JsonArray list = doc.as<JsonArray>();
+  if (list.isNull()) return;
+  time_t now = time(nullptr);
+  for (JsonObject e : list) {
+    time_t t = isoUtc(e["created_at"] | "");
+    if (!t) {
+      double ms = jsonNum(e["date"]);
+      if (!(ms > 0)) ms = jsonNum(e["mills"]);
+      if (ms >= 1e11) t = (time_t)(ms / 1000.0);
+    }
+    if (!t || !pumpFresh(t, now)) continue;
+    bool any = false;
+    if (isnan(rn.iob)) {
+      double v = jsonNum(e["loop"]["iob"]["iob"]);
+      if (isnan(v)) v = jsonNum(e["openaps"]["iob"]["iob"]);
+      if (isnan(v)) v = jsonNum(e["pump"]["iob"]["bolusiob"]);
+      if (isnan(v)) v = jsonNum(e["pump"]["iob"]["iob"]);
+      rn.iob = inRangeD(v, -10, 60) ? (float)v : NAN;
+      any |= !isnan(rn.iob);
+    }
+    if (isnan(rn.cob)) {
+      double v = jsonNum(e["loop"]["cob"]["cob"]);
+      if (isnan(v)) v = jsonNum(e["openaps"]["suggested"]["COB"]);
+      if (isnan(v)) v = jsonNum(e["openaps"]["enacted"]["COB"]);
+      rn.cob = inRangeD(v, 0, 600) ? (float)v : NAN;
+      any |= !isnan(rn.cob);
+    }
+    if (isnan(rn.reservoir)) {
+      rn.reservoir = dsNum(e["pump"]["reservoir"], 0, 1000);
+      any |= !isnan(rn.reservoir);
+    }
+    if (rn.pumpBattery < 0) {
+      float b = dsNum(e["pump"]["battery"]["percent"], 0, 100);
+      if (!isnan(b)) { rn.pumpBattery = (int)lroundf(b); any = true; }
+    }
+    if (any && t > rn.pumpAt) rn.pumpAt = t;
+  }
+}
 
 bool fetchNS() {
   char base[256];
@@ -795,6 +1021,11 @@ bool fetchNS() {
   rn.ts = (time_t)(dates[i] / 1000.0);
   rn.patient = "";
   rn.error = "";
+  double secs[NS_COUNT];
+  for (int k = 0; k < n; k++) secs[k] = dates[k] / 1000.0;
+  rn.hasDelta = deltaFrom(secs, sgvs, n, dates[i] / 1000.0, sgvs[i], &rn.delta);
+  rn.sensorStart = 0;
+  fetchDeviceStatus(base);           // opcional: si falla, la glucosa se muestra igual
   return true;
 }
 
@@ -951,6 +1182,51 @@ String clockText() {
   return String(b);
 }
 
+// Línea de datos extra bajo el valor (IOB, COB, reservorio, batería, día del sensor), cada uno
+// con su color: ámbar si conviene atenderlo. Los de la bomba solo si son de los últimos 30 min.
+// false si no hay ninguno.
+#define EXTRA_MAX 5
+bool drawExtras(const Reading& r, int y, uint16_t bg) {
+  String txt[EXTRA_MAX];
+  bool warn[EXTRA_MAX];
+  int n = 0;
+  char b[16];
+  time_t now = time(nullptr);
+  bool pump = timeValid() && pumpFresh(r.pumpAt, now);
+  if (pump && !isnan(r.iob)) { numShort(r.iob, 2, b, sizeof(b)); txt[n] = String("IOB ") + b + "U"; warn[n++] = false; }
+  if (pump && !isnan(r.cob)) { txt[n] = "COB " + String((int)lroundf(r.cob)) + "g"; warn[n++] = false; }
+  if (pump && !isnan(r.reservoir)) { txt[n] = "Res " + String((int)lroundf(r.reservoir)) + "U"; warn[n++] = r.reservoir < 20; }
+  if (pump && r.pumpBattery >= 0) {
+    txt[n] = String(isnan(r.reservoir) ? "Bomba " : "Bat ") + r.pumpBattery + "%";
+    warn[n++] = r.pumpBattery <= 20;
+  }
+  int day = timeValid() ? sensorDay(r.sensorStart, now) : 0;
+  if (day > 0) { txt[n] = "Sensor dia " + String(day); warn[n++] = day >= 14; }
+  if (!n) return false;
+  // Fuente 2 si cabe; si no, la 1; si aún no cabe, se quita el COB (lo menos urgente).
+  int font = 2, gap = 12, total = 0;
+  for (int pass = 0; pass < 3; pass++) {
+    tft.setTextFont(font);
+    total = 0;
+    for (int i = 0; i < n; i++) total += tft.textWidth(txt[i]) + (i ? gap : 0);
+    if (total <= tft.width() - 8) break;
+    if (font == 2) { font = 1; gap = 8; continue; }
+    for (int i = 0; i < n; i++) if (txt[i].startsWith("COB")) {
+      for (int k = i; k + 1 < n; k++) { txt[k] = txt[k + 1]; warn[k] = warn[k + 1]; }
+      n--;
+      break;
+    }
+  }
+  int x = (tft.width() - total) / 2;
+  tft.setTextDatum(TL_DATUM);
+  for (int i = 0; i < n; i++) {
+    tft.setTextColor(warn[i] ? rgb(255, 216, 107) : C_MUTED(), bg);
+    tft.drawString(txt[i], x, y);
+    x += tft.textWidth(txt[i]) + gap;
+  }
+  return true;
+}
+
 void drawReadingScreen() {
   Reading r = snapshot();
   long ago = minutesAgoOf(r);
@@ -977,11 +1253,19 @@ void drawReadingScreen() {
   String val = hadValue ? String(r.mgdl) : String("---");
   int vw = textWidth7(val);
   bool showArrow = fresh && r.trend != 99;
-  int total = vw + (showArrow ? DIG_GAP + ARROW_W : 0);
+  bool showDelta = fresh && r.hasDelta;      // bajo la flecha, como en la app
+  int total = vw + ((showArrow || showDelta) ? DIG_GAP + ARROW_W : 0);
   int x = (tft.width() - total) / 2;
   int y = 46;
   draw7(val, x, y, fg);
-  if (showArrow) drawTrend(x + vw + DIG_GAP + ARROW_W / 2, y + DIG_H / 2, r.trend, fg, bg);
+  int acx = x + vw + DIG_GAP + ARROW_W / 2;
+  if (showArrow) drawTrend(acx, showDelta ? y + DIG_H / 2 - 14 : y + DIG_H / 2, r.trend, fg, bg);
+  if (showDelta) {
+    tft.setTextFont(4);
+    tft.setTextColor(fg, bg);
+    tft.setTextDatum(BC_DATUM);
+    tft.drawString(String(r.delta < 0 ? "-" : "+") + String(abs(r.delta)), acx, y + DIG_H);
+  }
   if (!fresh && hadValue) {
     // tachado diagonal sobre el valor viejo
     tft.drawWideLine(x - 6, y + DIG_H + 4, x + vw + 6, y - 4, 8, C_TEXT(), bg);
@@ -1004,7 +1288,7 @@ void drawReadingScreen() {
   }
   centerText(bottom, 192, 4, fresh ? fg : C_TEXT(), bg);
   if (!fresh && r.error.length() && hadValue) centerText(r.error, 222, 1, muted, bg);
-  else centerText(fresh ? "mg/dL" : "", 222, 1, muted, bg);
+  else if (!drawExtras(r, 222, bg)) centerText(fresh ? "mg/dL" : "", 222, 1, muted, bg);
 
   lastDrawnMinute = (int)(time(nullptr) / 60);
   lastDrawnFresh = fresh ? 1 : 0;
@@ -1127,9 +1411,9 @@ void handleRoot() {
   h += cfg.high;
   h += F("></div><div><label>Urgente alta</label><input name=uhigh type=number min=120 max=500 required value=");
   h += cfg.uhigh;
-  h += F("></div></div><label>Minutos sin datos para marcar la lectura como antigua</label><input name=stale type=number min=1 max=60 required value=");
-  h += cfg.stale;
-  h += F("><div class=chk><input type=checkbox name=flip id=flip");
+  h += F("></div></div><label>Minutos sin datos para marcar la lectura como antigua</label><input name=stale type=number min=1 max=60 placeholder='Automático' value=\"");
+  if (cfg.staleCfg) h += cfg.staleCfg;
+  h += F("\"><small>Vacío = automático: 5 con LibreLinkUp y 10 con Nightscout (recibe un dato cada 5 min y tarda en subirlo).</small><div class=chk><input type=checkbox name=flip id=flip");
   h += cfg.flip ? " checked" : "";
   h += F("><label for=flip>Girar pantalla 180°</label></div><div class=chk><input type=checkbox name=invert id=invert");
   h += cfg.invert ? " checked" : "";
@@ -1178,14 +1462,14 @@ void handleSave() {
   if (!inList(region.c_str(), REGIONS, N_REGIONS)) return sendError("Región de LibreLinkUp desconocida.");
   if (!inList(tz.c_str(), TZS, N_TZS)) return sendError("Zona horaria desconocida.");
 
-  int ulow = cfg.ulow, low = cfg.low, high = cfg.high, uhigh = cfg.uhigh, stale = cfg.stale;
+  int ulow = cfg.ulow, low = cfg.low, high = cfg.high, uhigh = cfg.uhigh, staleCfg = 0;
   // Vacío o no numérico: error (nunca se toma el mínimo por accidente).
   if (!parseIntField(server.arg("ulow").c_str(), 30, 150, &ulow) || !parseIntField(server.arg("low").c_str(), 40, 200, &low) ||
       !parseIntField(server.arg("high").c_str(), 100, 400, &high) || !parseIntField(server.arg("uhigh").c_str(), 120, 500, &uhigh)) {
     return sendError("Revisa los rangos: deben ser números enteros (urgente baja 30-150, baja 40-200, alta 100-400, urgente alta 120-500).");
   }
   if (!rangesOk(ulow, low, high, uhigh)) return sendError("Los rangos deben cumplir: urgente baja < baja < alta < urgente alta.");
-  if (!parseIntField(server.arg("stale").c_str(), 1, 60, &stale)) return sendError("Los minutos para dato antiguo deben ser un número de 1 a 60.");
+  if (!parseStaleField(server.arg("stale").c_str(), &staleCfg)) return sendError("Los minutos para dato antiguo deben ser un número de 1 a 60, o vacío para el automático.");
 
   // Secretos: nunca se reutilizan para un destino distinto.
   String newWpass = wpass.length() ? wpass : (ssid == cfg.ssid ? cfg.wpass : String(""));   // red nueva sin clave = red abierta
@@ -1232,7 +1516,8 @@ void handleSave() {
   prefs.putInt("low", low);
   prefs.putInt("high", high);
   prefs.putInt("uhigh", uhigh);
-  prefs.putInt("stale", stale);
+  prefs.putInt("stale2", staleCfg);
+  prefs.remove("stale");
   prefs.putBool("flip", server.hasArg("flip"));
   prefs.putBool("invert", server.hasArg("invert"));
   prefs.putBool("swaprb", server.hasArg("swaprb"));

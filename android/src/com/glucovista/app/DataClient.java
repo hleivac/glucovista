@@ -1,6 +1,7 @@
 package com.glucovista.app;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.TimeZone;
 
 /**
@@ -27,6 +28,13 @@ public final class DataClient {
     private long cacheAt;
     private Reading lastGood;
     private String lastGoodKey;
+    /** Historial local para los resúmenes (opcional). */
+    private Historial historial;
+    /** Aviso después de cada consulta real (los widgets se repintan). Corre en el hilo de la consulta. */
+    public interface Escucha { void nueva(Reading r); }
+    private volatile Escucha escucha;
+    /** Última lectura válida, sin esperar el candado (lo usan los widgets desde el hilo principal). */
+    private volatile Reading ultimaBuena;
     /** Cantidad de consultas reales hechas (para pruebas). */
     public int realFetches;
 
@@ -39,6 +47,11 @@ public final class DataClient {
     }
 
     public long now() { return clock.now(); }
+
+    public void setHistorial(Historial h) { historial = h; }
+    public void setEscucha(Escucha e) { escucha = e; }
+    public Reading ultima() { Reading u = ultimaBuena; return u == null ? null : u.copy(); }
+    public Historial historial() { return historial; }
 
     public synchronized Reading read(Settings cfg, boolean force) {
         long now = clock.now();
@@ -55,6 +68,9 @@ public final class DataClient {
         if (r.ok) {
             lastGood = r;
             lastGoodKey = key;
+            if (historial != null) {
+                try { historial.agregar(identidadHistorial(cfg), r, now); } catch (RuntimeException ignorada) { }   // nunca impide mostrar la lectura
+            }
         } else if (lastGood != null && key.equals(lastGoodKey)) {
             Reading m = lastGood.copy();
             m.ok = false;
@@ -65,6 +81,11 @@ public final class DataClient {
         cache = r;
         cacheKey = key;
         cacheAt = now;
+        if (r.ok) ultimaBuena = r;
+        Escucha e = escucha;
+        if (e != null) {
+            try { e.nueva(r.copy()); } catch (RuntimeException ignorada) { }
+        }
         return r.copy();
     }
 
@@ -80,8 +101,32 @@ public final class DataClient {
         return r.copy();
     }
 
+    /** Cuenta y, con LibreLinkUp, la persona mostrada: si LibreLinkUp cambia de persona, el historial empieza de cero. */
+    public String identidadHistorial(Settings cfg) {
+        String id = cfg.identidad();
+        return "llu".equals(cfg.source) ? id + "|" + sessionStore.get("llu.patient", "") : id;
+    }
+
+    /** Lee otra fuente (una persona de Familia) sin tocar la caché ni el historial de la principal. */
+    public Reading leerOtra(Settings cfg) {
+        return fetchNow(cfg, clock.now());
+    }
+
+    /** Personas que sigue la cuenta de LibreLinkUp, con su última lectura. */
+    public synchronized List<LibreLinkUp.Persona> familiaLlu(Settings cfg) throws GlucoException, IOException {
+        return new LibreLinkUp(conPlazo(http), sessionStore).family(cfg, clock.now(), zoneOf(cfg));
+    }
+
+    /** Elige qué persona de LibreLinkUp se ve en la pantalla principal. */
+    public synchronized void elegirLlu(String pid) throws GlucoException {
+        LibreLinkUp.elegir(sessionStore, pid, clock.now());   // llega por un hilo propio (nunca el de la interfaz)
+        olvidar();
+        if (historial != null) historial.borrar();          // el historial era de la otra persona
+    }
+
     /** Olvida caché y última lectura (al cambiar de cuenta o de fuente). */
     public synchronized void olvidar() {
+        ultimaBuena = null;
         cache = null;
         cacheKey = null;
         lastGood = null;
@@ -102,7 +147,12 @@ public final class DataClient {
             realFetches++;
             if ("demo".equals(src)) r = Demo.generate(cfg.demoScenario, now);
             else if ("llu".equals(src)) r = new LibreLinkUp(conPlazo(http), sessionStore).fetch(cfg, now, zoneOf(cfg));
-            else r = new Nightscout(conPlazo(http)).fetch(cfg, now);
+            else {
+                Nightscout ns = new Nightscout(conPlazo(http));
+                r = ns.fetch(cfg, now);
+                // Bomba y lazo: opcionales. Si fallan, la glucosa se muestra igual y sin esos datos.
+                try { ns.fetchDeviceStatus(cfg, r, now); } catch (Exception ignorada) { r.iob = r.cob = r.reservoir = null; r.pumpBattery = null; r.pumpAt = null; }
+            }
         } catch (GlucoException e) {
             r = Reading.failure(src, e.getMessage(), now);
         } catch (java.net.UnknownHostException e) {

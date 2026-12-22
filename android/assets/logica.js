@@ -421,7 +421,7 @@
   //   GV1-<estilo M|I><modo O|C|A><paleta E|D|P|X><contraste 0|1><tamaño A|G|E><unidad G|M>[-<5 colores hex>]-<control>
   // ===========================================================================
   var COD = {
-    style: { material: 'M', ios: 'I', aurora: 'R', instrumento: 'N', capas: 'K', curva: 'V' }, appearanceMode: { oscuro: 'O', claro: 'C', auto: 'A' },
+    style: { material: 'M', ios: 'I', aurora: 'R', instrumento: 'N', capas: 'K', curva: 'V', brisa: 'B' }, appearanceMode: { oscuro: 'O', claro: 'C', auto: 'A' },
     palette: { estandar: 'E', daltonismo: 'D', pastel: 'P', personalizada: 'X' },
     highContrast: { 'false': '0', 'true': '1' }, numberSize: { auto: 'A', grande: 'G', enorme: 'E' }, units: { mgdl: 'G', mmol: 'M' }
   };
@@ -444,7 +444,7 @@
   }
   function importarTema(codigo) {
     var c = String(codigo || '').replace(/\s+/g, '').toUpperCase();
-    var m = /^GV1-([MIRNKV])([OCA])([EDPX])([01])([AGE])([GM])(?:-([0-9A-F]{30}))?-([0-9A-Z]{2})$/.exec(c);
+    var m = /^GV1-([MIRNKVB])([OCA])([EDPX])([01])([AGE])([GM])(?:-([0-9A-F]{30}))?-([0-9A-Z]{2})$/.exec(c);
     if (!m) return { ok: false, error: 'El código no tiene el formato de un tema de GlucoVista (GV1-…).' };
     var cuerpo = c.substring(0, c.length - 3);
     if (control(cuerpo) !== m[8]) return { ok: false, error: 'El código está incompleto o tiene un error de tipeo (no coincide el control).' };
@@ -673,8 +673,133 @@
     { id: 'instrumento', nombre: 'Instrumento', ap: { style: 'instrumento', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
     { id: 'capas', nombre: 'Capas', ap: { style: 'capas', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
     { id: 'curva', nombre: 'Curva', ap: { style: 'curva', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
+    { id: 'brisa', nombre: 'Brisa', ap: { style: 'brisa', appearanceMode: 'claro', palette: 'estandar', highContrast: false } },
+    { id: 'brisaNoche', nombre: 'Brisa noche', ap: { style: 'brisa', appearanceMode: 'oscuro', palette: 'estandar', highContrast: false } },
     { id: 'velador', nombre: 'Velador', ap: { style: 'material', appearanceMode: 'oscuro', palette: 'pastel', highContrast: false, nightMode: 'on', nightLevel: 75 } }
   ];
+
+  // ---------------------------------------------------------------------------
+  // Resúmenes (día, noche, sensor y bomba). Puros: los prueba tests/resumen/probar.js.
+  // ---------------------------------------------------------------------------
+  /** Un punto cubre a lo más 15 min (un hueco más largo no cuenta como tiempo en ningún rango). */
+  var PASO_MAX_S = 900;
+  /** Un hueco de más de 25 min corta una baja o alta en dos (LibreLinkUp entrega puntos cada ~15 min). */
+  var EP_HUECO_S = 1500;
+
+  /** Une el historial local [[t,v]] y el de la lectura [{t,v}] entre desde y hasta: ordenado y sin puntos a menos de 4 min. */
+  function unirHistorial(local, lectura, desde, hasta) {
+    var todos = [], i;
+    for (i = 0; local && i < local.length; i++) if (local[i]) todos.push({ t: +local[i][0], v: +local[i][1] });
+    for (i = 0; lectura && i < lectura.length; i++) if (lectura[i]) todos.push({ t: +lectura[i].t, v: +lectura[i].v });
+    todos.sort(function (a, b) { return a.t - b.t; });
+    var out = [];
+    for (i = 0; i < todos.length; i++) {
+      var p = todos[i];
+      if (!(p.t >= desde && p.t <= hasta) || !(p.v >= 10 && p.v <= 700)) continue;
+      if (out.length && p.t - out[out.length - 1].t < 240) continue;
+      out.push(p);
+    }
+    return out;
+  }
+
+  function rangoDe(v, c) {
+    if (v <= c.urgLow) return 'ub';
+    if (v < c.low) return 'b';
+    if (v >= c.urgHigh) return 'ua';
+    if (v > c.high) return 'a';
+    return 'ok';
+  }
+
+  /**
+   * Estadísticas de un período: minutos en cada rango, promedio, extremos y episodios
+   * (bajas o altas de 15 min o más, o que llegaron a urgente).
+   */
+  function resumir(pts, c, hasta) {
+    var r = { n: pts.length, min: { ub: 0, b: 0, ok: 0, a: 0, ua: 0 }, total: 0, prom: null,
+      minimo: null, tMin: null, maximo: null, tMax: null, episodios: [] };
+    if (!pts.length) return r;
+    var suma = 0, ep = null;
+    function cerrar() {
+      if (!ep) return;
+      ep.dur = Math.round((ep.hastaT - ep.ini) / 60);
+      if (ep.dur >= 15 || ep.urgente) r.episodios.push(ep);
+      ep = null;
+    }
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i], sig = i + 1 < pts.length ? pts[i + 1].t : Math.min(hasta, p.t + 300);
+      var dur = Math.max(0, Math.min(sig - p.t, PASO_MAX_S));
+      var k = rangoDe(p.v, c);
+      r.min[k] += dur / 60; r.total += dur / 60; suma += p.v;
+      if (r.minimo === null || p.v < r.minimo) { r.minimo = p.v; r.tMin = p.t; }
+      if (r.maximo === null || p.v > r.maximo) { r.maximo = p.v; r.tMax = p.t; }
+      var tipo = k === 'ub' || k === 'b' ? 'baja' : (k === 'a' || k === 'ua' ? 'alta' : null);
+      if (ep && (tipo !== ep.tipo || p.t - ep.ultimo > EP_HUECO_S)) cerrar();
+      if (tipo) {
+        if (!ep) ep = { tipo: tipo, ini: p.t, extremo: p.v, tExtremo: p.t, urgente: false };
+        if (tipo === 'baja' ? p.v < ep.extremo : p.v > ep.extremo) { ep.extremo = p.v; ep.tExtremo = p.t; }
+        if (k === 'ub' || k === 'ua') ep.urgente = true;
+        ep.ultimo = p.t;
+        ep.hastaT = p.t + Math.max(dur, 60);
+      }
+    }
+    cerrar();
+    r.prom = Math.round(suma / pts.length);
+    return r;
+  }
+
+  /** Porcentaje entero de `min` sobre el total (0 si no hay datos). */
+  function pct(min, total) { return total > 0 ? Math.round(min / total * 100) : 0; }
+
+  /**
+   * Ventana de la noche (desde/hasta en minutos del día, en la hora local de `ahora`):
+   * la noche en curso o, si ya terminó, la última. { ini, fin, enCurso } en epoch s.
+   */
+  function ventanaNoche(ahoraS, desdeMin, hastaMin) {
+    var ahora = new Date(ahoraS * 1000);
+    var m = ahora.getHours() * 60 + ahora.getMinutes();
+    function en(diasAtras, min) {
+      var d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - diasAtras, Math.floor(min / 60), min % 60, 0, 0);
+      return Math.floor(d.getTime() / 1000);
+    }
+    var cruza = desdeMin > hastaMin, ini, fin;
+    if (cruza) {
+      if (m >= desdeMin) { ini = en(0, desdeMin); fin = en(-1, hastaMin); }
+      else if (m < hastaMin) { ini = en(1, desdeMin); fin = en(0, hastaMin); }
+      else { ini = en(1, desdeMin); fin = en(0, hastaMin); }
+    } else {
+      if (m >= desdeMin) { ini = en(0, desdeMin); fin = en(0, hastaMin); }
+      else { ini = en(1, desdeMin); fin = en(1, hastaMin); }
+    }
+    return { ini: ini, fin: fin, enCurso: ahoraS < fin };
+  }
+
+  /** Inicio del día local de `ahora` (epoch s). */
+  function inicioDia(ahoraS) {
+    var d = new Date(ahoraS * 1000);
+    return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 1000);
+  }
+
+  /**
+   * Consumo del reservorio (U/día) con los puntos [[t, U]] de los últimos días: suma lo que baja
+   * e ignora las recargas. null si hay menos de 6 h de datos o no bajó nada.
+   */
+  function consumoReservorio(res, ahoraS) {
+    var desde = ahoraS - 3 * 86400, pts = [], i;
+    for (i = 0; res && i < res.length; i++) if (res[i] && res[i][0] >= desde && res[i][0] <= ahoraS + 600) pts.push(res[i]);
+    if (pts.length < 2) return null;
+    var usado = 0;
+    for (i = 1; i < pts.length; i++) { var d = pts[i][1] - pts[i - 1][1]; if (d < 0) usado -= d; }
+    var lapso = pts[pts.length - 1][0] - pts[0][0];
+    if (lapso < 6 * 3600 || usado <= 0) return null;
+    return { porDia: usado / lapso * 86400, horas: lapso / 3600 };
+  }
+
+  /** Sensor: día en curso (1 = primer día), vencimiento y horas que quedan. null si el inicio no es creíble. */
+  function infoSensor(inicio, ahoraS, dias) {
+    if (typeof inicio !== 'number' || !(ahoraS >= inicio) || ahoraS - inicio > 30 * 86400) return null;
+    var vence = inicio + dias * 86400;
+    return { dia: Math.floor((ahoraS - inicio) / 86400) + 1, dias: dias, vence: vence, quedanH: (vence - ahoraS) / 3600 };
+  }
 
   var GVL = {
     hexARgb: hexARgb, rgbAHex: rgbAHex, lch: lch, tono: tono, contraste: contraste, luminancia: luminancia, deltaE: deltaE,
@@ -684,7 +809,9 @@
     aMmol: aMmol, deMmol: deMmol, textoValor: textoValor, nombreUnidad: nombreUnidad, rangoAMgdl: rangoAMgdl,
     esOscuro: esOscuro, minutosDe: minutosDe, exportarTema: exportarTema, importarTema: importarTema, PRESETS: PRESETS,
     VF: VF, coloresVentana: coloresVentana, componerColor: componer, contrastePeor: contrastePeor, margenesVentana: margenesVentana,
-    escalaVentana: escalaVentana, opacidadVentana: opacidadVentana, desplAuto: desplAuto, colocarVentana: colocarVentana, lineasVentana: lineasVentana, dibujarVentana: dibujarVentana
+    escalaVentana: escalaVentana, opacidadVentana: opacidadVentana, desplAuto: desplAuto, colocarVentana: colocarVentana, lineasVentana: lineasVentana, dibujarVentana: dibujarVentana,
+    unirHistorial: unirHistorial, rangoDe: rangoDe, resumir: resumir, pct: pct, ventanaNoche: ventanaNoche, inicioDia: inicioDia,
+    consumoReservorio: consumoReservorio, infoSensor: infoSensor
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = GVL;
   else raiz.GVLogica = GVL;

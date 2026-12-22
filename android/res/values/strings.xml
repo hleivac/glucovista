@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GlucoVista</string>
+    <string name="widget_chico">Glucosa</string>
+    <string name="widget_grafico">Glucosa con gráfico</string>
+    <string name="widget_chico_desc">Glucosa, flecha y delta. Toca para abrir GlucoVista.</string>
+    <string name="widget_grafico_desc">Glucosa con las últimas 3 horas. Toca para abrir GlucoVista.</string>
+    <string name="widget_cargando">GlucoVista…</string>
+    <string name="widget_muestra_nombre">Trini · 18:57</string>
+    <string name="widget_muestra_valor">112 →</string>
+    <string name="widget_muestra_pie">En rango · −4</string>
 </resources>

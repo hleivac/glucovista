@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prueba en el host (g++) las funciones puras del firmware: fechas de LibreLinkUp, antigüedad,
-# validaciones del portal, red local, selección de Nightscout y flechas.
+# validaciones del portal, red local, selección de Nightscout, flechas y datos extra (delta, sensor, bomba, fechas ISO).
 # Las copia del .ino tal cual (bloque «PURAS» + lluTrend/nsTrend), para probar exactamente el mismo código.
 # Incluye como casos de regresión las pruebas de concepto de la revisión de seguridad (H-02, H-03, H-08,
 # H-14, H-15, H-17, I-02, I-03).
@@ -136,6 +136,20 @@ int main() {
   no(parseIntField("10", 30, 150, &v), "H-08: fuera de rango");
   si(parseIntField(" 60 ", 30, 150, &v), "número válido");
   eq(v, 60, "valor leído");
+  // Dato viejo automático por fuente
+  eq(staleDefault(false), 5, "automático LibreLinkUp = 5");
+  eq(staleDefault(true), 10, "automático Nightscout = 10");
+  eq(staleEffective(0, true), 10, "0 = automático (Nightscout)");
+  eq(staleEffective(0, false), 5, "0 = automático (LibreLinkUp)");
+  eq(staleEffective(15, true), 15, "valor elegido se respeta");
+  eq(staleEffective(99, false), 5, "valor inválido = automático");
+  si(parseStaleField("", &v) && v == 0, "campo vacío = automático");
+  si(parseStaleField("  ", &v) && v == 0, "solo espacios = automático");
+  si(parseStaleField("10", &v) && v == 10, "10 elegido se guarda tal cual");
+  si(parseStaleField("5", &v) && v == 5, "5 elegido se guarda tal cual");
+  no(parseStaleField("0", &v), "0 no es válido");
+  no(parseStaleField("61", &v), "61 no es válido");
+  no(parseStaleField("abc", &v), "no numérico");
   // H-03: clave del punto de acceso
   char p1[11], p2[11];
   makeApPassword(rndFijo, p1); makeApPassword(rndFijo, p2);
@@ -145,6 +159,60 @@ int main() {
   bool amb = false;
   for (const char* q = p1; *q; q++) if (strchr("0O1lI", *q)) amb = true;
   no(amb, "sin caracteres ambiguos");
+  // Datos extra: delta
+  {
+    double t[] = {1000, 1060, 1300, 1500, 0}, m[] = {100, 102, 110, 999, NAN};
+    int d = 77;
+    si(deltaFrom(t, m, 5, 1600, 120, &d), "delta con lectura de hace 5 min");
+    eq(d, 10, "delta = +10 (contra la de hace 300 s)");
+    double t2[] = {1500}, m2[] = {100};
+    no(deltaFrom(t2, m2, 1, 1600, 120, &d), "sin lectura de hace 2,5 a 10 min: sin delta");
+    double t3[] = {1000}, m3[] = {100};
+    no(deltaFrom(t3, m3, 1, 1700, 120, &d), "lectura de hace más de 10 min: sin delta");
+    double t4[] = {1400}, m4[] = {100};
+    si(deltaFrom(t4, m4, 1, 1600, 96, &d), "delta normalizado a 5 min");
+    eq(d, -6, "delta = -4 en 200 s -> -6 cada 5 min");
+    double t5[] = {1300}, m5[] = {40};
+    no(deltaFrom(t5, m5, 1, 1600, 300, &d), "cambio no creíble (> 100 en 5 min): sin delta");
+    double t6[] = {1300}, m6[] = {NAN};
+    no(deltaFrom(t6, m6, 1, 1600, 120, &d), "valor anterior NaN: sin delta");
+  }
+  // Datos extra: sensor
+  eq(sensorStartValid(NOW - 86400, NOW), NOW - 86400, "inicio del sensor en segundos");
+  eq(sensorStartValid((NOW - 86400) * 1000.0, NOW), NOW - 86400, "inicio del sensor en ms");
+  eq(sensorStartValid(NOW + 3600, NOW), 0, "inicio en el futuro: no");
+  eq(sensorStartValid(NOW - 31 * 86400.0, NOW), 0, "más de 30 días: no");
+  eq(sensorStartValid(NAN, NOW), 0, "sin inicio: no");
+  eq(sensorStartValid(0, NOW), 0, "inicio 0: no");
+  eq(sensorDay(NOW - 10, NOW), 1, "día 1");
+  eq(sensorDay(NOW - 13 * 86400 - 5, NOW), 14, "día 14");
+  eq(sensorDay(0, NOW), 0, "sin sensor: día 0");
+  eq(sensorDay(NOW + 100, NOW), 0, "inicio después de ahora: día 0");
+  // Datos extra: bomba
+  si(pumpFresh(NOW - 1800, NOW), "bomba de hace 30 min: vigente");
+  no(pumpFresh(NOW - 1801, NOW), "bomba de hace más de 30 min: no");
+  no(pumpFresh(NOW + 601, NOW), "bomba del futuro: no");
+  no(pumpFresh(0, NOW), "sin hora de bomba: no");
+  si(inRangeD(5, 0, 10), "en rango"); no(inRangeD(NAN, 0, 10), "NaN no está en rango"); no(inRangeD(11, 0, 10), "fuera de rango");
+  // Fechas ISO de Nightscout
+  eq(isoUtc("2026-11-19T23:05:00.000Z"), 1795129500LL, "ISO con Z y milisegundos");
+  eq(isoUtc("2026-11-19T23:05:00Z"), 1795129500LL, "ISO con Z");
+  eq(isoUtc("2026-11-19T20:05:00-03:00"), 1795129500LL, "ISO con desfase -03:00");
+  eq(isoUtc("2026-11-20T00:05:00+0100"), 1795129500LL, "ISO con desfase +0100");
+  eq(isoUtc("2026-11-19T23:05:00"), 1795129500LL, "ISO sin zona = UTC");
+  eq(isoUtc("2026-02-30T10:00:00Z"), 0, "ISO 30 de febrero: no");
+  eq(isoUtc("2026-11-19 23:05:00Z"), 0, "ISO sin T: no");
+  eq(isoUtc("2026-11-19T23:05:00Zbasura"), 0, "ISO con basura: no");
+  eq(isoUtc("2026-11-19T23:05:00."), 0, "ISO con punto sin decimales: no");
+  eq(isoUtc(""), 0, "ISO vacío: no");
+  eq(isoUtc(nullptr), 0, "ISO nulo: no");
+  // Números cortos
+  char nb[16];
+  numShort(1.35, 2, nb, sizeof nb); streq(nb, "1,35", "1,35");
+  numShort(2.0, 2, nb, sizeof nb); streq(nb, "2", "2 sin decimales");
+  numShort(0.5, 2, nb, sizeof nb); streq(nb, "0,5", "0,5 sin cero sobrante");
+  numShort(-0.001, 2, nb, sizeof nb); streq(nb, "0", "-0 se muestra 0");
+  numShort(-1.25, 2, nb, sizeof nb); streq(nb, "-1,25", "negativo");
   // Flechas
   eq(lluTrend(1), -2, "LLU 1"); eq(lluTrend(3), 0, "LLU 3"); eq(lluTrend(5), 2, "LLU 5"); eq(lluTrend(0), 99, "LLU 0");
   eq(nsTrend("DoubleUp"), 3, "NS DoubleUp"); eq(nsTrend("DoubleDown"), -3, "NS DoubleDown");

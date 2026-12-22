@@ -16,7 +16,7 @@ public final class Settings {
     public static final List<String> SCENARIOS = Arrays.asList("rango", "baja", "urgbaja", "alta", "urgalta", "sindatos", "ciclo");
     public static final List<String> NIGHT = Arrays.asList("off", "on", "auto");
     public static final List<String> MODES = Arrays.asList("oscuro", "claro", "auto");
-    public static final List<String> STYLES = Arrays.asList("material", "ios", "aurora", "instrumento", "capas", "curva");
+    public static final List<String> STYLES = Arrays.asList("material", "ios", "aurora", "instrumento", "capas", "curva", "brisa");
     public static final List<String> PALETTES = Arrays.asList("estandar", "daltonismo", "pastel", "personalizada");
     public static final List<String> SIZES = Arrays.asList("auto", "grande", "enorme");
     public static final List<String> FLOAT_SIZES = Arrays.asList(VentanaFlotante.TAMANOS);
@@ -24,12 +24,31 @@ public final class Settings {
     public static final List<String> UNITS = Arrays.asList("mgdl", "mmol");
     public static final String DEFAULT_CUSTOM = "#FF4D6A,#FF9F45,#3DDC97,#FFD84D,#C48BFF";
 
+    /**
+     * 2.5.1, una sola vez: hasta la 2.5.0 se guardaba la apariencia completa aunque nadie la tocara
+     * («Material» oscuro de fábrica). Si lo guardado es exactamente eso, pasa a Brisa noche (el nuevo
+     * tema de partida). Cualquier otra cosa (otro estilo, modo, paleta, contraste o tamaño) se respeta.
+     */
+    public static boolean pasarABrisaNoche(KeyValue kv) {
+        return "material".equals(kv.get("style", null))
+                && igualOVacio(kv.get("appearanceMode", null), "oscuro")
+                && igualOVacio(kv.get("palette", null), "estandar")
+                && igualOVacio(kv.get("highContrast", null), "0")
+                && igualOVacio(kv.get("numberSize", null), "auto")
+                && igualOVacio(kv.get("customColors", null), DEFAULT_CUSTOM);
+    }
+
+    private static boolean igualOVacio(String v, String defecto) { return v == null || v.equals(defecto); }
+
     public String source = "";
     public String lluEmail = "", lluPassword = "", lluRegion = "auto";
     public String nsUrl = "", nsToken = "";
     public String patientName = "";
     public int urgLow = 55, low = 70, high = 180, urgHigh = 250;
+    /** Minutos para considerar viejo el dato. Si el usuario no lo eligió, depende de la fuente (staleDefault). */
     public int staleMin = 5;
+    /** El usuario eligió staleMin: se respeta tal cual y ya no sigue a la fuente. */
+    public boolean staleMinSet;
     public String nightMode = "off", nightFrom = "22:00", nightTo = "07:00";
     public int nightLevel = 60;
     public String demoScenario = "rango";
@@ -38,7 +57,8 @@ public final class Settings {
     public boolean openOnBoot = false;   // abrir GlucoVista al encender el equipo
     // Apariencia
     public String appearanceMode = "oscuro", lightFrom = "07:00", lightTo = "20:00";
-    public String style = "material", palette = "estandar", customColors = DEFAULT_CUSTOM;
+    /** Instalación nueva: Brisa oscuro. Un estilo ya guardado (cualquiera) se respeta. */
+    public String style = "brisa", palette = "estandar", customColors = DEFAULT_CUSTOM;
     public boolean highContrast = false;
     public String numberSize = "auto", units = "mgdl";
     /** Ventana flotante: tamaño, opacidad del fondo (40–100 %) y esquina. */
@@ -71,7 +91,12 @@ public final class Settings {
         s.low = intOf(kv.get("low", null), 70);
         s.high = intOf(kv.get("high", null), 180);
         s.urgHigh = intOf(kv.get("urgHigh", null), 250);
-        s.staleMin = intOf(kv.get("staleMin", null), 5);
+        // Hasta la 2.5.0 se guardaba staleMin sin la marca: lo que ya había se respeta tal cual (también un 5),
+        // y solo una instalación nueva queda en automático.
+        String sm = kv.get("staleMin", null), smSet = kv.get("staleMinSet", null);
+        s.staleMin = Math.max(1, Math.min(60, intOf(sm, 5)));
+        s.staleMinSet = smSet != null ? "true".equals(smSet) : sm != null;
+        if (!s.staleMinSet) s.staleMin = staleDefault(s.source);
         s.nightMode = kv.get("nightMode", "off");
         s.nightFrom = kv.get("nightFrom", "22:00");
         s.nightTo = kv.get("nightTo", "07:00");
@@ -83,7 +108,7 @@ public final class Settings {
         s.appearanceMode = oneOf(kv.get("appearanceMode", null), MODES, "oscuro");
         s.lightFrom = kv.get("lightFrom", "07:00");
         s.lightTo = kv.get("lightTo", "20:00");
-        s.style = oneOf(kv.get("style", null), STYLES, "material");
+        s.style = oneOf(kv.get("style", null), STYLES, "brisa");
         s.palette = oneOf(kv.get("palette", null), PALETTES, "estandar");
         String cc = Apariencia.normalizarColores(kv.get("customColors", DEFAULT_CUSTOM));
         s.customColors = cc != null ? cc : DEFAULT_CUSTOM;
@@ -125,6 +150,7 @@ public final class Settings {
         kv.put("high", String.valueOf(high));
         kv.put("urgHigh", String.valueOf(urgHigh));
         kv.put("staleMin", String.valueOf(staleMin));
+        kv.put("staleMinSet", String.valueOf(staleMinSet));
         kv.put("nightMode", nightMode);
         kv.put("nightFrom", nightFrom);
         kv.put("nightTo", nightTo);
@@ -168,6 +194,7 @@ public final class Settings {
         s.source = source; s.lluEmail = lluEmail; s.lluPassword = lluPassword; s.lluRegion = lluRegion;
         s.nsUrl = nsUrl; s.nsToken = nsToken; s.patientName = patientName;
         s.urgLow = urgLow; s.low = low; s.high = high; s.urgHigh = urgHigh; s.staleMin = staleMin;
+        s.staleMinSet = staleMinSet;
         s.nightMode = nightMode; s.nightFrom = nightFrom; s.nightTo = nightTo; s.nightLevel = nightLevel;
         s.demoScenario = demoScenario; s.timezone = timezone;
         s.burnIn = burnIn; s.openOnBoot = openOnBoot;
@@ -203,6 +230,7 @@ public final class Settings {
         m.put("high", high);
         m.put("urgHigh", urgHigh);
         m.put("staleMin", staleMin);
+        m.put("staleMinSet", staleMinSet);
         m.put("nightMode", nightMode);
         m.put("nightFrom", nightFrom);
         m.put("nightTo", nightTo);
@@ -292,7 +320,12 @@ public final class Settings {
         if (!(s.urgLow < s.low && s.low < s.high && s.high < s.urgHigh)) {
             throw new GlucoException("Los rangos deben cumplir: urgente baja < baja < alta < urgente alta");
         }
-        s.staleMin = clampIn(in, "staleMin", s.staleMin, 1, 60);
+        // Un valor elegido se respeta siempre (aunque coincida con el automático); sin elección, sigue a la fuente.
+        if (in.containsKey("staleMin") && Json.num(in, "staleMin") != null) {
+            s.staleMin = clampIn(in, "staleMin", s.staleMin, 1, 60);
+            s.staleMinSet = true;
+        }
+        if (!s.staleMinSet) s.staleMin = staleDefault(s.source);
         if (in.containsKey("nightMode")) {
             String v = trim(Json.str(in, "nightMode"));
             if (NIGHT.contains(v)) s.nightMode = v;
@@ -345,6 +378,13 @@ public final class Settings {
         return s;
     }
 
+    /**
+     * Minutos automáticos para el dato viejo: Nightscout suele recibir un dato cada 5 min y tarda en
+     * subirlo, así que con 5 el valor se pondría gris antes de cada lectura nueva. LibreLinkUp entrega
+     * un dato por minuto.
+     */
+    public static int staleDefault(String source) { return "ns".equals(source) ? 10 : 5; }
+
     /** ¿Misma dirección de Nightscout? Compara la forma normalizada (sin barra final, minúsculas en el host). */
     static boolean mismoDestinoNs(String a, String b) {
         String na = Nightscout.normalizeUrl(a), nb = Nightscout.normalizeUrl(b);
@@ -366,6 +406,11 @@ public final class Settings {
             return "Elige una fuente de datos";
         }
         return null;
+    }
+
+    /** Identifica la cuenta sin secretos (para el historial local): cambiar la clave no lo borra. */
+    public String identidad() {
+        return Hash.sha256Hex(source + "|" + lluEmail.toLowerCase() + "|" + lluRegion + "|" + nsUrl + "|" + ("demo".equals(source) ? demoScenario : ""));
     }
 
     /** Identifica la cuenta/fuente, para no mezclar cachés al cambiar de configuración. */

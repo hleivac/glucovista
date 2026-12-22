@@ -41,24 +41,81 @@ public final class LibreLinkUp {
         return "https://api-" + region + ".libreview.io";
     }
 
-    public Reading fetch(Settings cfg, long now, TimeZone localTz) throws GlucoException, IOException {
+    public Reading fetch(Settings cfg, final long now, final TimeZone localTz) throws GlucoException, IOException {
+        return conSesion(cfg, now, new Paso<Reading>() {
+            @Override public Reading run() throws GlucoException, IOException, AuthExpired { return readPatient(now, localTz); }
+        });
+    }
+
+    /** Una persona que sigue la cuenta: id de LibreLinkUp y su lectura (ok=false si no tiene lecturas). */
+    public static final class Persona {
+        public final String id;
+        public final Reading r;
+        Persona(String id, Reading r) { this.id = id; this.r = r; }
+    }
+
+    /** Todas las personas que sigue la cuenta, con su última lectura (una sola consulta). */
+    public List<Persona> family(Settings cfg, final long now, final TimeZone localTz) throws GlucoException, IOException {
+        return conSesion(cfg, now, new Paso<List<Persona>>() {
+            @Override public List<Persona> run() throws GlucoException, IOException, AuthExpired { return readFamily(now, localTz); }
+        });
+    }
+
+    /** La persona que se muestra en la pantalla principal (queda guardada en la sesión de esta cuenta). */
+    public static void elegir(KeyValue store, String pid, long now) throws GlucoException {
+        if (pid == null || !pid.matches("^[A-Za-z0-9-]{1,80}$")) throw new GlucoException("Identificador de paciente inválido.");
+        store.put("llu.elegido", pid);
+        store.put("llu.patient", pid);
+        store.put("llu.patientAt", String.valueOf(now));
+        store.put("llu.patientName", "");
+    }
+
+    interface Paso<T> { T run() throws GlucoException, IOException, AuthExpired; }
+
+    /** Ingresa si hace falta y, si el servidor rechaza el token, vuelve a ingresar una sola vez. */
+    private <T> T conSesion(Settings cfg, long now, Paso<T> paso) throws GlucoException, IOException {
         if (cfg.lluEmail.length() == 0 || cfg.lluPassword.length() == 0) throw new GlucoException("Falta el correo o la contraseña de LibreLinkUp");
         String owner = owner(cfg);
         boolean fromStore = sessionValid(owner, now);
         if (!fromStore) login(cfg, owner, now);
         try {
-            return readPatient(now, localTz);
+            return paso.run();
         } catch (AuthExpired e) {
-            // Volver a ingresar una sola vez.
             clearToken();
             login(cfg, owner, now);
             try {
-                return readPatient(now, localTz);
+                return paso.run();
             } catch (AuthExpired e2) {
                 clearToken();
                 throw new GlucoException("LibreLinkUp rechazó la sesión; revisa la cuenta.");
             }
         }
+    }
+
+    List<Persona> readFamily(long now, TimeZone tz) throws GlucoException, IOException, AuthExpired {
+        List<Object> list = Json.arr(getJson("/llu/connections"), "data");
+        if (list == null || list.isEmpty()) throw new GlucoException(MSG_NO_PATIENT);
+        List<Persona> out = new java.util.ArrayList<Persona>();
+        for (Object o : list) {
+            Map<String, Object> c = Json.obj(o);
+            String pid = Json.str(c, "patientId");
+            if (c == null || pid == null || !pid.matches("^[A-Za-z0-9-]{1,80}$")) continue;
+            Reading r = new Reading();
+            r.source = "llu";
+            r.patient = fullName(c);
+            r.fetchedAt = now;
+            Map<String, Object> meas = Json.obj(c, "glucoseMeasurement");
+            r.mgdl = Reading.mgdlFrom(meas);
+            r.trend = Trend.fromLibre(Json.num(meas, "TrendArrow"));
+            r.time = timeOf(meas, tz, now);
+            r.sensorStart = sensorStartOf(null, c, now);
+            r.ok = r.mgdl != null;
+            if (!r.ok) r.error = "Sin lecturas todavía.";
+            out.add(new Persona(pid, r));
+            if (out.size() >= 20) break;
+        }
+        if (out.isEmpty()) throw new GlucoException(MSG_NO_PATIENT);
+        return out;
     }
 
     // ------------------------------------------------------------------
@@ -196,7 +253,13 @@ public final class LibreLinkUp {
             List<Object> list = Json.arr(conns, "data");
             if (list == null || list.isEmpty()) throw new GlucoException(MSG_NO_PATIENT);
             Map<String, Object> chosen = null;
+            String elegido = store.get("llu.elegido", "");
+            for (Object o : list) {                    // la persona elegida en Familia, si la cuenta todavía la sigue
+                Map<String, Object> c = Json.obj(o);
+                if (c != null && elegido.length() > 0 && elegido.equals(Json.str(c, "patientId"))) { chosen = c; break; }
+            }
             for (Object o : list) {
+                if (chosen != null) break;
                 Map<String, Object> c = Json.obj(o);
                 if (c != null && Json.obj(c, "glucoseMeasurement") != null) { chosen = c; break; }
             }
@@ -236,6 +299,7 @@ public final class LibreLinkUp {
         r.mgdl = Reading.mgdlFrom(meas);
         if (r.mgdl == null) throw new GlucoException("La lectura de LibreLinkUp no trae un valor válido.");
         r.trend = Trend.fromLibre(Json.num(meas, "TrendArrow"));
+        r.sensorStart = sensorStartOf(data, conn, now);
         r.time = timeOf(meas, tz, now);
         if (r.time != null) r.history.add(new long[]{r.time, r.mgdl});
         r.normalizeHistory();
@@ -276,6 +340,23 @@ public final class LibreLinkUp {
         Long t = LluTime.parse(loc, tz == null ? TimeZone.getDefault() : tz);
         if (t == null || t > now) return null;
         return t;
+    }
+
+    /**
+     * Inicio del sensor: connection.sensor.a (epoch s). Respaldo: el más nuevo de activeSensors[].sensor.a.
+     * null si no viene o no es creíble.
+     */
+    public static Long sensorStartOf(Map<String, Object> data, Map<String, Object> conn, long now) {
+        Long t = Reading.sensorStartValido(Json.num(Json.obj(conn, "sensor"), "a"), now);
+        if (t != null) return t;
+        List<Object> act = Json.arr(data, "activeSensors");
+        if (act == null) return null;
+        Long mejor = null;
+        for (Object o : act) {
+            Long a = Reading.sensorStartValido(Json.num(Json.obj(Json.obj(o), "sensor"), "a"), now);
+            if (a != null && (mejor == null || a > mejor)) mejor = a;
+        }
+        return mejor;
     }
 
     static String fullName(Map<String, Object> c) {

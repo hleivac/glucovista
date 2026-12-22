@@ -63,6 +63,10 @@ var casos = [
   { style: 'ios', appearanceMode: 'auto', palette: 'personalizada', highContrast: false, numberSize: 'grande', units: 'mgdl',
     customColors: '#FF4D6A,#E69F00,#009E73,#F0E442,#0072B2' }
 ];
+// Cada estilo de COD.style debe volver por su código (la 2.5.1 agregó Brisa = 'B')
+['material', 'ios', 'aurora', 'instrumento', 'capas', 'curva', 'brisa'].forEach(function (st) {
+  casos.push({ style: st, appearanceMode: 'claro', palette: 'estandar', highContrast: false, numberSize: 'auto', units: 'mgdl' });
+});
 casos.forEach(function (ap, i) {
   var cod = L.exportarTema(ap);
   check(cod.length <= 50, 'código corto (' + cod.length + ' caracteres): ' + cod);

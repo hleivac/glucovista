@@ -31,6 +31,9 @@ public class CoreTest {
         FakeHttp on(String frag, int code, String body) { script.add(new String[]{frag, String.valueOf(code), body}); return this; }
         @Override public synchronized Response send(String method, String url, Map<String, String> headers, String body) throws IOException {
             calls.add(new Call(method, url, new LinkedHashMap<String, String>(headers), body));
+            // devicestatus es opcional: si la prueba no lo programó, responde como un Nightscout sin esa colección
+            boolean ds = url.contains("/api/v1/devicestatus.json");
+            if (ds && (script.isEmpty() || !script.get(0)[0].contains("devicestatus"))) return new Response(404, "Not found");
             if (script.isEmpty()) throw new AssertionError("Petición inesperada: " + method + " " + url);
             String[] s = script.remove(0);
             if (!url.contains(s[0])) throw new AssertionError("Se esperaba " + s[0] + " y llegó " + url);
@@ -71,7 +74,7 @@ public class CoreTest {
         String[] names = {"json", "trends", "times", "values", "lluRedirect", "lluMinVersion", "lluStatus4", "lluBadLogin",
                 "lluNoPatients", "lluSessionReuse", "lluReauth", "lluLoop", "lluBadTime", "nightscout", "nsNoDate",
                 "staleRules", "cache", "concurrent", "transientError", "settingsMask", "ranges", "demo", "contract",
-                "miniPolicy", "startPolicy", "tonal", "apariencia", "settingsNew",
+                "miniPolicy", "startPolicy", "tonal", "apariencia", "settingsNew", "staleAuto", "nsBomba", "lluSensor", "historial", "familia", "lluFamilia", "widgetTexto", "brisaNoche251",
                 "secretos", "secretosClavePerdida", "alertasEpisodios", "alertasRepeticion", "alertasSilencio", "alertasEntendido", "miniAuto250", "alertasSinDatos", "alertasCaida", "alertasAjustes", "sonidos",
                 // Regresión de la revisión de seguridad (casos tomados de las pruebas de concepto)
                 "regH04NaN", "regH05Anidado", "regH10Futuro", "regI05Numeros", "regH18Colores", "regH12Destino",
@@ -151,6 +154,178 @@ public class CoreTest {
         eq(null, Reading.mgdlFrom(m), "sin valor");
     }
 
+    /** Historial local: guarda 50 h sin duplicados, se reinicia con otra cuenta y estima el reservorio. */
+    static void historial() throws Exception {
+        KeyValue kv = new KeyValue.Memory();
+        Historial h = new Historial(kv);
+        // Viene apagado: no guarda nada hasta que se enciende
+        Reading r0 = new Reading(); r0.ok = true; r0.time = NOW; r0.mgdl = 100;
+        check(!h.activo(), "historial: viene apagado");
+        h.agregar("a", r0, NOW);
+        check(kv.get("hist.glu", null) == null && Json.arr(h.mapa(0).get("glu")).isEmpty(), "historial: apagado no guarda nada");
+        // Lo guardado antes (versión de prueba que lo traía encendido) se borra si sigue apagado
+        kv.put("hist.glu", NOW + ",120"); kv.put("hist.id", "a");
+        check(Json.arr(h.mapa(0).get("glu")).isEmpty() && kv.get("hist.glu", null) == null, "historial: lo guardado sin permiso se borra");
+        h.activar(true);
+        long t = NOW;
+        Reading r = new Reading();
+        r.ok = true; r.time = t; r.mgdl = 120;
+        for (int i = 1; i <= 150; i++) r.history.add(new long[]{t - i * 300L, 100 + i % 50});   // 12,5 h cada 5 min
+        h.agregar("a", r, t);
+        java.util.List<Object> glu = Json.arr(h.mapa(0).get("glu"));
+        eq(151, glu.size(), "historial: 150 puntos + la lectura actual");
+        // la misma lectura otra vez y una de 1 min después no duplican
+        Reading r2 = new Reading(); r2.ok = true; r2.time = t + 60; r2.mgdl = 121;
+        h.agregar("a", r, t); h.agregar("a", r2, t + 60);
+        eq(151, Json.arr(h.mapa(0).get("glu")).size(), "historial: sin duplicados (un punto cada 4 min)");
+        Reading r3 = new Reading(); r3.ok = true; r3.time = t + 300; r3.mgdl = 125;
+        h.agregar("a", r3, t + 300);
+        eq(152, Json.arr(h.mapa(0).get("glu")).size(), "historial: 5 min después sí se agrega");
+        // 60 h después solo queda lo de las últimas 50 h
+        Reading r4 = new Reading(); r4.ok = true; r4.time = t + 60 * 3600; r4.mgdl = 130;
+        h.agregar("a", r4, t + 60 * 3600);
+        eq(1, Json.arr(h.mapa(0).get("glu")).size(), "historial: se recorta a 50 h");
+        // valores imposibles o del futuro no entran
+        Reading r5 = new Reading(); r5.ok = true; r5.time = t + 61 * 3600; r5.mgdl = 5;
+        r5.history.add(new long[]{t + 70 * 3600, 150});
+        h.agregar("a", r5, t + 61 * 3600);
+        eq(1, Json.arr(h.mapa(0).get("glu")).size(), "historial: sin valores imposibles ni del futuro");
+        // otra cuenta: se empieza de cero
+        Reading r6 = new Reading(); r6.ok = true; r6.time = t + 62 * 3600; r6.mgdl = 140;
+        h.agregar("b", r6, t + 62 * 3600);
+        java.util.List<Object> otra = Json.arr(h.mapa(0).get("glu"));
+        check(otra.size() == 1 && ((Number) ((java.util.List<?>) otra.get(0)).get(1)).intValue() == 140, "historial: otra cuenta empieza de cero");
+        // lectura fallida no agrega
+        h.agregar("b", Reading.failure("llu", "x", t), t + 62 * 3600);
+        eq(1, Json.arr(h.mapa(0).get("glu")).size(), "historial: una lectura fallida no agrega");
+        // reservorio: un punto cada 30 min y la recarga al tiro
+        Historial hr = new Historial(new KeyValue.Memory());
+        hr.activar(true);
+        long b = NOW;
+        double[] u = {100, 99.5, 99, 90, 200};
+        long[] dt = {0, 600, 1800, 3600, 3700};
+        for (int i = 0; i < u.length; i++) {
+            Reading x = new Reading(); x.ok = true; x.time = b + dt[i]; x.mgdl = 110; x.reservoir = u[i]; x.pumpAt = b + dt[i];
+            hr.agregar("p", x, b + dt[i]);
+        }
+        java.util.List<Object> res = Json.arr(hr.mapa(0).get("res"));
+        eq(4, res.size(), "reservorio: cada 30 min más la recarga");
+        check(((Number) ((java.util.List<?>) res.get(3)).get(1)).doubleValue() == 200.0, "reservorio: la recarga se anota");
+        // olvidar
+        hr.borrar();
+        eq(0, Json.arr(hr.mapa(0).get("res")).size(), "historial: borrar");
+        // Apagado: borra lo guardado y no vuelve a guardar hasta encenderlo
+        Historial ho = new Historial(new KeyValue.Memory());
+        ho.activar(true);
+        Reading g = new Reading(); g.ok = true; g.time = NOW; g.mgdl = 110;
+        ho.agregar("p", g, NOW);
+        ho.activar(false);
+        check(!ho.activo() && Json.arr(ho.mapa(0).get("glu")).isEmpty(), "historial: apagar borra");
+        ho.agregar("p", g, NOW);
+        eq(0, Json.arr(ho.mapa(0).get("glu")).size(), "historial: apagado no guarda");
+        ho.activar(true);
+        ho.agregar("p", g, NOW);
+        eq(1, Json.arr(ho.mapa(0).get("glu")).size(), "historial: encendido vuelve a guardar");
+        // Reservorio con su propia ventana
+        eq(0, Json.arr(hr.mapa(NOW, NOW + 999999).get("res")).size(), "historial: ventana propia del reservorio");
+        // Cifrado: con SecretKeyValue la glucosa no queda en texto plano
+        KeyValue base = new KeyValue.Memory();
+        Historial hc = new Historial(new SecretKeyValue(base, new FakeBox(), Historial.SECRETOS));
+        hc.activar(true);
+        hc.agregar("p", g, NOW);
+        String crudo = base.get("hist.glu", "");
+        check(crudo.startsWith(SecretKeyValue.PREFIJO) && !crudo.contains(NOW + ",110"), "historial: cifrado en el equipo");
+        eq(1, Json.arr(hc.mapa(0).get("glu")).size(), "historial: se lee descifrado");
+        Settings s1 = new Settings(); s1.source = "llu"; s1.lluEmail = "A@b.cl"; s1.lluPassword = "x";
+        Settings s2 = s1.copy(); s2.lluPassword = "otra";
+        check(s1.identidad().equals(s2.identidad()), "cambiar la clave no borra el historial");
+        Settings s3 = s1.copy(); s3.lluEmail = "c@d.cl";
+        check(!s1.identidad().equals(s3.identidad()), "otra cuenta tiene otro historial");
+    }
+
+    /** Nightscout: IOB, COB, reservorio y batería desde devicestatus (Loop, AAPS y Medtronic), solo si son recientes. */
+    static void nsBomba() throws Exception {
+        long t = NOW;
+        String loop = "[{\"created_at\":\"" + iso(t - 120) + "\",\"loop\":{\"iob\":{\"iob\":1.35},\"cob\":{\"cob\":22}}},"
+                + "{\"created_at\":\"" + iso(t - 200) + "\",\"pump\":{\"reservoir\":84.5,\"battery\":{\"percent\":40}}}]";
+        Reading r = new Reading();
+        Nightscout.parseDeviceStatus(loop, r, t);
+        check(r.iob != null && Math.abs(r.iob - 1.35) < 1e-9, "Loop: IOB");
+        check(r.cob != null && r.cob == 22, "Loop: COB");
+        check(r.reservoir != null && r.reservoir == 84.5, "reservorio de otro registro");
+        eq(40, r.pumpBattery, "batería de la bomba");
+        eq(t - 120, r.pumpAt, "hora del estado = el registro más nuevo usado");
+
+        String aaps = "[{\"created_at\":\"" + iso(t - 60) + "\",\"openaps\":{\"iob\":[{\"iob\":-0.4}],\"suggested\":{\"COB\":5}}}]";
+        Reading a = new Reading();
+        Nightscout.parseDeviceStatus(aaps, a, t);
+        check(a.iob != null && a.iob == -0.4, "AAPS: IOB en arreglo (puede ser negativa)");
+        check(a.cob != null && a.cob == 5, "AAPS: COB de suggested");
+
+        String mdt = "[{\"created_at\":\"" + iso(t - 300) + "\",\"pump\":{\"iob\":{\"bolusiob\":2.1},\"reservoir\":120,\"battery\":{\"percent\":75}}}]";
+        Reading m = new Reading();
+        Nightscout.parseDeviceStatus(mdt, m, t);
+        check(m.iob != null && m.iob == 2.1 && m.reservoir == 120 && m.pumpBattery == 75, "Medtronic (CareLink): bolusiob, reservorio y batería");
+        check(m.cob == null, "Medtronic: sin COB");
+
+        Reading v = new Reading();
+        Nightscout.parseDeviceStatus("[{\"created_at\":\"" + iso(t - 3600) + "\",\"loop\":{\"iob\":{\"iob\":3}}}]", v, t);
+        check(v.iob == null && v.pumpAt == null, "estado de hace 1 h: no se muestra");
+        Reading f = new Reading();
+        Nightscout.parseDeviceStatus("[{\"created_at\":\"" + iso(t + 3600) + "\",\"loop\":{\"iob\":{\"iob\":3}}}]", f, t);
+        check(f.iob == null, "estado del futuro: no se muestra");
+        Reading x = new Reading();
+        Nightscout.parseDeviceStatus("[{\"created_at\":\"" + iso(t) + "\",\"loop\":{\"iob\":{\"iob\":\"NaN\"},\"cob\":{\"cob\":-4}},\"pump\":{\"battery\":{\"percent\":250},\"reservoir\":\"50+\"}}]", x, t);
+        check(x.iob == null && x.cob == null && x.pumpBattery == null && x.reservoir == null, "valores imposibles o no numéricos: se descartan");
+        Reading b = new Reading();
+        Nightscout.parseDeviceStatus("<html>no</html>", b, t);
+        check(b.iob == null, "respuesta no JSON: sin datos y sin error");
+
+        eq(1795129620L - 0, Nightscout.isoUtc("2026-11-19T23:07:00Z"), "ISO con Z");
+        eq(1795129620L, Nightscout.isoUtc("2026-11-19T20:07:00.123-03:00"), "ISO con desfase y milisegundos");
+        eq(null, Nightscout.isoUtc("2026-13-40T99:00:00Z"), "ISO imposible");
+
+        // Flujo completo: la glucosa llega aunque devicestatus falle, y los datos llegan al contrato JSON
+        Settings s = new Settings();
+        s.source = "ns"; s.nsUrl = "mi.ns.cl"; s.nsToken = "t0k";
+        FakeHttp h = new FakeHttp().on("sgv.json", 200, fx("ns_entries.json")).on("devicestatus.json?count=6&token=t0k", 200, loop);
+        Reading ok = new DataClient(h, new KeyValue.Memory(), new FakeClock()).read(s, false);
+        check(ok.ok && ok.iob != null && ok.reservoir != null, "lectura con datos de bomba");
+        Map<String, Object> mp = ok.toMap(NOW, 10);
+        check(mp.containsKey("iob") && mp.containsKey("cob") && mp.containsKey("reservoir") && mp.containsKey("pumpBattery"), "contrato con datos de bomba");
+        FakeHttp h2 = new FakeHttp().on("sgv.json", 200, fx("ns_entries.json")).on("devicestatus", 0, "!io");
+        Reading sin = new DataClient(h2, new KeyValue.Memory(), new FakeClock()).read(s, false);
+        check(sin.ok && sin.mgdl != null && sin.iob == null, "devicestatus caído: glucosa igual, sin bomba");
+        FakeHttp h3 = new FakeHttp().on("sgv.json", 200, fx("ns_entries.json")).on("devicestatus", 401, "{}");
+        Reading prohibido = new DataClient(h3, new KeyValue.Memory(), new FakeClock()).read(s, false);
+        check(prohibido.ok && prohibido.iob == null, "token sin permiso para devicestatus: glucosa igual");
+    }
+
+    static String iso(long t) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.ROOT);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return f.format(new java.util.Date(t * 1000));
+    }
+
+    /** LibreLinkUp: inicio del sensor desde connection.sensor.a o activeSensors, validado. */
+    static void lluSensor() throws Exception {
+        long t = NOW;
+        Map<String, Object> data = Json.obj(Json.parse("{\"connection\":{\"sensor\":{\"sn\":\"X\",\"a\":" + (t - 9 * 86400) + "}}}"));
+        eq(t - 9 * 86400, LibreLinkUp.sensorStartOf(data, Json.obj(data, "connection"), t), "sensor.a en la conexión");
+        data = Json.obj(Json.parse("{\"connection\":{},\"activeSensors\":[{\"sensor\":{\"a\":" + (t - 20 * 86400) + "}},{\"sensor\":{\"a\":" + (t - 3 * 86400) + "}}]}"));
+        eq(t - 3 * 86400, LibreLinkUp.sensorStartOf(data, Json.obj(data, "connection"), t), "respaldo: el más nuevo de activeSensors");
+        data = Json.obj(Json.parse("{\"connection\":{\"sensor\":{\"a\":" + (t - 40 * 86400) + "}}}"));
+        eq(null, LibreLinkUp.sensorStartOf(data, Json.obj(data, "connection"), t), "más de 30 días: no creíble");
+        data = Json.obj(Json.parse("{\"connection\":{\"sensor\":{\"a\":" + (t + 86400) + "}}}"));
+        eq(null, LibreLinkUp.sensorStartOf(data, Json.obj(data, "connection"), t), "en el futuro: no creíble");
+        eq(t - 86400, Reading.sensorStartValido((double) (t - 86400) * 1000, t), "en milisegundos");
+        eq(null, LibreLinkUp.sensorStartOf(null, null, t), "sin datos");
+        Reading r = new Reading();
+        r.sensorStart = t - 86400;
+        eq(t - 86400, r.copy().sensorStart, "copy conserva el sensor");
+        eq(t - 86400, r.toMap(t, 5).get("sensorStart"), "contrato con el sensor");
+    }
+
     static void lluRedirect() throws Exception {
         FakeHttp h = new FakeHttp()
                 .on("https://api.libreview.io/llu/auth/login", 200, fx("llu_login_redirect.json"))
@@ -222,6 +397,136 @@ public class CoreTest {
                 .on("/llu/connections", 200, fx("llu_connections_empty.json"));
         Reading r = new DataClient(h, new KeyValue.Memory(), new FakeClock()).read(llu(), false);
         eq(LibreLinkUp.MSG_NO_PATIENT, r.error, "sin pacientes");
+    }
+
+    /** Familia: todas las personas de la cuenta y elegir cuál se ve en la pantalla principal. */
+    static void lluFamilia() throws Exception {
+        FakeHttp h = new FakeHttp()
+                .on("/llu/auth/login", 200, fx("llu_login_ok.json"))
+                .on("/llu/connections", 200, fx("llu_connections.json"));
+        KeyValue kv = new KeyValue.Memory();
+        FakeClock clk = new FakeClock();
+        DataClient dc = new DataClient(h, kv, clk);
+        java.util.List<LibreLinkUp.Persona> fam = dc.familiaLlu(llu());
+        eq(2, fam.size(), "familia: dos personas");
+        check(!fam.get(0).r.ok && "Sin Sensor".equals(fam.get(0).r.patient), "familia: persona sin lecturas");
+        check(fam.get(1).r.ok && fam.get(1).r.mgdl == 139 && "Ana Rojas".equals(fam.get(1).r.patient), "familia: lectura de Ana");
+        eq("aaaa1111-0000-4000-8000-000000000001", fam.get(0).id, "familia: id");
+        // Elegir a la persona sin sensor: la consulta principal la respeta aunque no tenga lecturas en la lista
+        String idAntes = dc.identidadHistorial(llu());
+        dc.elegirLlu("aaaa1111-0000-4000-8000-000000000001");
+        check(!idAntes.equals(dc.identidadHistorial(llu())), "otra persona de LibreLinkUp tiene otro historial (no se mezclan)");
+        eq("aaaa1111-0000-4000-8000-000000000001", kv.get("llu.patient", ""), "elegir: queda como principal");
+        clk.t += 2 * 3600;   // fuerza a releer la lista de conexiones
+        FakeHttp h2 = new FakeHttp()
+                .on("/llu/connections", 200, fx("llu_connections.json"))
+                .on("/llu/connections/aaaa1111-0000-4000-8000-000000000001/graph", 200, fx("llu_graph.json"));
+        new DataClient(h2, kv, clk).read(llu(), false);
+        check(h2.calls.get(1).url.contains("aaaa1111"), "elegir: se mantiene al releer la lista");
+        boolean malo = false;
+        try { dc.elegirLlu("../x"); } catch (GlucoException e) { malo = true; }
+        check(malo, "elegir: id inválido rechazado");
+    }
+
+    /** Widgets: delta de 5 min (mismo criterio que la interfaz), textos y aviso al repintar. */
+    /** 2.5.1: solo la apariencia de fábrica antigua (Material oscuro, todo lo demás de fábrica) pasa a Brisa noche. */
+    static void brisaNoche251() throws Exception {
+        KeyValue kv = new KeyValue.Memory();
+        Settings viejo = new Settings();                  // lo que guardaba la 2.5.0 sin que nadie tocara Apariencia
+        viejo.style = "material"; viejo.appearanceMode = "oscuro";
+        viejo.save(kv);
+        check(Settings.pasarABrisaNoche(kv), "apariencia de fábrica antigua: pasa a Brisa noche");
+        KeyValue soloEstilo = new KeyValue.Memory(); soloEstilo.put("style", "material");
+        check(Settings.pasarABrisaNoche(soloEstilo), "solo el estilo guardado (resto de fábrica): pasa");
+        String[][] elegidos = {{"appearanceMode", "claro"}, {"appearanceMode", "auto"}, {"palette", "daltonismo"}, {"highContrast", "1"},
+                {"numberSize", "grande"}, {"customColors", "#000000,#111111,#222222,#333333,#444444"}};
+        for (String[] e : elegidos) {
+            KeyValue k = new KeyValue.Memory();
+            viejo.save(k);
+            k.put(e[0], e[1]);
+            check(!Settings.pasarABrisaNoche(k), "se respeta lo elegido: " + e[0] + "=" + e[1]);
+        }
+        for (String st : new String[]{"ios", "aurora", "instrumento", "capas", "curva", "brisa"}) {
+            KeyValue k = new KeyValue.Memory(); k.put("style", st);
+            check(!Settings.pasarABrisaNoche(k), "se respeta el estilo " + st);
+        }
+        check(!Settings.pasarABrisaNoche(new KeyValue.Memory()), "instalación nueva: nada que migrar (ya parte en Brisa noche)");
+    }
+
+        static void widgetTexto() throws Exception {
+        long t = NOW;
+        Reading r = new Reading();
+        r.ok = true; r.mgdl = 112; r.time = t; r.trend = 0;
+        r.history.add(new long[]{t - 600, 120});
+        r.history.add(new long[]{t - 300, 116});
+        r.history.add(new long[]{t, 112});
+        eq(-4.0, WidgetTexto.delta5(r), "delta de 5 min");
+        eq("\u22124", WidgetTexto.textoDelta(WidgetTexto.delta5(r), "mgdl"), "delta en mg/dL");
+        eq("+0,2", WidgetTexto.textoDelta(4.0, "mmol"), "delta en mmol/L");
+        eq("\u00B10", WidgetTexto.textoDelta(0.3, "mgdl"), "delta cero");
+        eq("", WidgetTexto.textoDelta(null, "mgdl"), "sin delta");
+        Reading sin = new Reading(); sin.ok = true; sin.mgdl = 100; sin.time = t; sin.history.add(new long[]{t - 1200, 90});
+        eq(null, WidgetTexto.delta5(sin), "sin lectura de hace ~5 min no hay delta");
+        Settings s = new Settings();
+        int st = Ranges.stateOf(r, s, t);
+        eq("\u22124 \u00B7 en rango", WidgetTexto.pie(r, st, t, "mgdl", false), "pie chico: delta y rango (como el diseño)");
+        eq("mg/dL \u00B7 \u22124", WidgetTexto.pie(r, st, t, "mgdl", true), "pie con gráfico: unidad y delta");
+        eq("hace 24 min", WidgetTexto.pie(r, Ranges.STALE, t + 24 * 60, "mgdl", false), "pie de dato viejo");
+        eq("\u22124 \u00B7 ahora", WidgetTexto.pie(r, Ranges.URG_LOW, t, "mgdl", false), "pie urgente: delta y edad");
+        String[] cab = WidgetTexto.cabecera(r, st, t + 60, "Trini", "18:57", false);
+        eq("Trini", cab[0], "cabecera chica: nombre"); eq("1 min", cab[1], "cabecera chica: edad corta");
+        eq("Trini \u00B7 18:57", WidgetTexto.cabecera(r, st, t, "Trini", "18:57", true)[0], "cabecera con gráfico: nombre y hora");
+        eq("URGENTE BAJA", WidgetTexto.cabecera(r, Ranges.URG_LOW, t, "Trini", "18:57", false)[0], "cabecera urgente: el rango");
+        eq("Sin datos", WidgetTexto.cabecera(r, Ranges.STALE, t, "Trini", "18:57", false)[0], "cabecera de dato viejo");
+        eq("Trinidad", WidgetTexto.primerNombre(" Trinidad Rojas "), "primer nombre");
+        eq("", WidgetTexto.primerNombre(null), "sin nombre");
+        // El cliente avisa después de cada consulta real (no con la caché) y guarda la última buena
+        final java.util.List<Reading> avisos = new java.util.ArrayList<Reading>();
+        FakeClock clk = new FakeClock();
+        DataClient dc = new DataClient(new FakeHttp(), new KeyValue.Memory(), clk);
+        dc.setEscucha(new DataClient.Escucha() { @Override public void nueva(Reading x) { avisos.add(x); } });
+        Settings demo = new Settings(); demo.source = "demo";
+        dc.read(demo, false);
+        dc.read(demo, false);
+        eq(1, avisos.size(), "aviso solo con consulta real");
+        check(dc.ultima() != null && dc.ultima().ok, "última lectura buena disponible sin candado");
+        dc.olvidar();
+        eq(null, dc.ultima(), "olvidar borra la última lectura");
+    }
+
+    /** Personas extra de Nightscout: validación, máximo y quitar. */
+    static void familia() throws Exception {
+        KeyValue kv = new KeyValue.Memory();
+        Familia f = new Familia(kv);
+        f.agregar("Tomás", "tomas.ejemplo.cl/", "tok-1");
+        eq(1, f.lista().size(), "familia: agregada");
+        eq("https://tomas.ejemplo.cl", f.lista().get(0).url, "familia: dirección normalizada");
+        eq("tok-1", kv.get("f0.token", ""), "familia: token guardado (cifrado por SecretKeyValue en el equipo)");
+        String[] malos = {"", "no es url", "http://publico.ejemplo.cl"};
+        for (String u : malos) {
+            boolean e = false;
+            try { f.agregar("X", u, u.startsWith("http://") ? "tok" : ""); } catch (GlucoException x) { e = true; }
+            check(e, "familia: rechaza «" + u + "»");
+        }
+        boolean dup = false;
+        try { f.agregar("Otra", "https://TOMAS.ejemplo.cl", ""); } catch (GlucoException x) { dup = true; }
+        check(dup, "familia: sin duplicados");
+        boolean sinNombre = false;
+        try { f.agregar("  ", "https://a.cl", ""); } catch (GlucoException x) { sinNombre = true; }
+        check(sinNombre, "familia: nombre obligatorio");
+        f.agregar("Rosa", "http://192.168.1.5:1337", "tok-local");
+        f.agregar("C", "https://c.cl", "");
+        f.agregar("D", "https://d.cl", "");
+        boolean lleno = false;
+        try { f.agregar("E", "https://e.cl", ""); } catch (GlucoException x) { lleno = true; }
+        check(lleno, "familia: máximo 4");
+        f.quitar(0);
+        eq(3, f.lista().size(), "familia: quitar");
+        eq("Rosa", f.lista().get(0).nombre, "familia: las demás suben");
+        eq("tok-local", kv.get("f0.token", ""), "familia: el token sube con su persona");
+        eq("", kv.get("f3.url", ""), "familia: el último lugar queda libre");
+        f.borrarTodo();
+        check(f.lista().isEmpty() && kv.get("f0.token", null) == null, "familia: borrar todo (con tokens)");
     }
 
     static void lluSessionReuse() throws Exception {
@@ -574,8 +879,11 @@ public class CoreTest {
         check("ios".equals(m.style) && "auto".equals(m.appearanceMode) && "daltonismo".equals(m.palette) && m.highContrast
                 && "enorme".equals(m.numberSize) && "mmol".equals(m.units) && "06:30".equals(m.lightFrom), "ajustes de apariencia");
         Settings m2 = new Settings().merged(Json.obj(Json.parse("{\"style\":\"windows\",\"units\":\"kg\"}")));
-        check("material".equals(m2.style) && "mgdl".equals(m2.units), "valores desconocidos se ignoran");
-        for (String d : new String[]{"aurora", "instrumento", "capas", "curva"})
+        check("brisa".equals(m2.style) && "mgdl".equals(m2.units), "valores desconocidos se ignoran");
+        check("brisa".equals(Settings.load(new KeyValue.Memory()).style) && "oscuro".equals(Settings.load(new KeyValue.Memory()).appearanceMode), "instalación nueva: Brisa oscuro");
+        KeyValue viejo = new KeyValue.Memory(); viejo.put("style", "material");
+        check("material".equals(Settings.load(viejo).style), "estilo guardado (material) se respeta al actualizar");
+        for (String d : new String[]{"aurora", "instrumento", "capas", "curva", "brisa"})
             check(d.equals(new Settings().merged(Json.obj(Json.parse("{\"style\":\"" + d + "\"}"))).style), "estilo " + d + " aceptado");
         boolean err = false;
         try { new Settings().merged(Json.obj(Json.parse("{\"customColors\":\"#FFF\"}"))); } catch (GlucoException e) { err = true; }
@@ -584,6 +892,49 @@ public class CoreTest {
         m.save(kv);
         Settings l = Settings.load(kv);
         check("ios".equals(l.style) && l.highContrast && "mmol".equals(l.units), "guardar/cargar apariencia");
+    }
+
+    static void staleAuto() throws Exception {
+        eq(5, Settings.staleDefault("llu"), "automático LibreLinkUp = 5");
+        eq(10, Settings.staleDefault("ns"), "automático Nightscout = 10");
+        eq(5, Settings.staleDefault("demo"), "automático DEMO = 5");
+        Settings llu = new Settings().merged(Json.obj(Json.parse("{\"source\":\"llu\"}")));
+        eq(5, llu.staleMin, "sin elegir: LibreLinkUp 5");
+        Settings ns = llu.merged(Json.obj(Json.parse("{\"source\":\"ns\"}")));
+        eq(10, ns.staleMin, "sin elegir: al pasar a Nightscout sigue la fuente (10)");
+        check(!ns.staleMinSet, "sin elegir no queda fijo");
+        Settings fijo = ns.merged(Json.obj(Json.parse("{\"staleMin\":15}")));
+        check(fijo.staleMinSet && fijo.staleMin == 15, "elegido 15 queda fijo");
+        eq(15, fijo.merged(Json.obj(Json.parse("{\"source\":\"llu\"}"))).staleMin, "elegido: no cambia con la fuente");
+        Settings vuelta = fijo.merged(Json.obj(Json.parse("{\"staleMin\":10}")));
+        check(vuelta.staleMinSet && vuelta.staleMin == 10, "elegir 10 queda fijo aunque coincida con el automático");
+        eq(10, vuelta.merged(Json.obj(Json.parse("{\"source\":\"llu\"}"))).staleMin, "10 elegido no cambia al pasar a LibreLinkUp");
+        Settings ns5 = ns.merged(Json.obj(Json.parse("{\"staleMin\":5}")));
+        check(ns5.staleMinSet && ns5.staleMin == 5, "Nightscout con 5 elegido explícitamente");
+        KeyValue kv = new KeyValue.Memory();
+        ns5.save(kv);
+        eq(5, Settings.load(kv).staleMin, "5 elegido sobrevive a guardar/cargar");
+        eq(Boolean.TRUE, Settings.load(kv).toPublicMap().get("staleMinSet"), "contrato expone staleMinSet");
+        KeyValue kv2 = new KeyValue.Memory();
+        ns.save(kv2);
+        Settings l2 = Settings.load(kv2);
+        check(!l2.staleMinSet && l2.staleMin == 10, "automático sobrevive a guardar/cargar");
+        // Migración desde la 2.5.0: staleMin guardado sin marca.
+        KeyValue v = new KeyValue.Memory();
+        v.put("source", "ns"); v.put("staleMin", "5");
+        Settings l5 = Settings.load(v);
+        check(l5.staleMinSet && l5.staleMin == 5, "2.5.0: Nightscout con 5 guardado se respeta (no se sobrescribe)");
+        eq(5, l5.merged(Json.obj(Json.parse("{\"source\":\"llu\"}"))).merged(Json.obj(Json.parse("{\"source\":\"ns\"}"))).staleMin, "2.5.0: el 5 heredado no cambia al cambiar de fuente");
+        KeyValue nuevo = new KeyValue.Memory();
+        nuevo.put("source", "ns");
+        Settings ln = Settings.load(nuevo);
+        check(!ln.staleMinSet && ln.staleMin == 10, "instalación nueva con Nightscout: automático 10");
+        v.put("staleMin", "20");
+        Settings l20 = Settings.load(v);
+        check(l20.staleMinSet && l20.staleMin == 20, "2.5.0: valor distinto de 5 se respeta");
+        KeyValue w = new KeyValue.Memory();
+        w.put("source", "llu"); w.put("staleMin", "5");
+        eq(5, Settings.load(w).staleMin, "2.5.0: LibreLinkUp sigue en 5");
     }
 
     static void settingsNew() throws Exception {

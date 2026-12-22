@@ -44,6 +44,7 @@ public final class MainActivity extends Activity {
         Gluco.ensureChannels(this);
         Gluco.migrar232(this);               // conserva el comportamiento de instalaciones anteriores
         Gluco.migrar250(this);               // teléfonos con notificación: sin miniatura automática
+        Gluco.migrar251(this);               // apariencia de fábrica antigua (Material oscuro) → Brisa noche
         actual = new java.lang.ref.WeakReference<MainActivity>(this);
         final android.content.Context app = getApplicationContext();
         new Thread(new Runnable() {          // cifra credenciales en texto plano de versiones anteriores

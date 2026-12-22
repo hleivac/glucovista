@@ -9,6 +9,7 @@ Todo se ve en **vista previa en vivo** antes de guardar (se puede previsualizar 
   - **Instrumento**: el número va dentro de un dial de 270° con los cinco rangos y un marcador en el valor actual (reemplaza la tarjeta «Rango»).
   - **Capas**: paneles translúcidos sobre un degradado que toma el color del rango.
   - **Curva**: la curva de las últimas 3 horas ocupa el fondo, detrás del número (sin columna lateral).
+  - **Brisa** (el estilo con que parte una instalación nueva, en modo oscuro: «Brisa noche»): claro y despejado. Degradado suave del color del rango, número grande alineado a la izquierda y del color del rango, píldora «● En rango» arriba, tarjetas con los datos extra (IOB, COB, bomba y día del sensor, cuando la fuente los entrega), el delta bajo la flecha y un gráfico amplio con su selector de 3, 6 o 12 horas, con las zonas fuera de rango achuradas, los límites con su valor y las horas. Pensado primero para el modo claro; también tiene versión oscura.
 
   Los cuatro funcionan en modo claro y oscuro, con todas las paletas y en mg/dL o mmol/L. Con **alto contraste** se muestra el estilo Material normal, porque ahí manda la legibilidad. En la **miniatura** (Picture-in-Picture) cada diseño tiene una versión reducida: Instrumento cambia el dial por una barra del color del rango. La ventana flotante no cambia.
 - **Alto contraste** (se combina con cualquier estilo y modo): fondo negro o blanco puro, textos sin grises, bordes gruesos y foco aún más marcado; todos los textos superan 7:1. El dato viejo se sigue distinguiendo sin el rayado: tachado grueso, borde punteado y letrero.
@@ -19,7 +20,7 @@ Todo se ve en **vista previa en vivo** antes de guardar (se puede previsualizar 
   - *Propia*: un color por rango desde muestras o un código #RRGGBB. Avisa si un color tiene poco contraste con el fondo o se parece demasiado a otro rango, y ajusta solo el tono del texto y de las tarjetas para que siempre se lea.
 
   El color dinámico de Material You se deriva de la paleta elegida.
-- **Temas predefinidos** (un toque): Noche Material, Día Material, iPhone oscuro, iPhone claro, Aurora, Instrumento, Capas, Curva, Alto contraste, Daltonismo y Velador (pastel y pantalla muy atenuada).
+- **Temas predefinidos** (un toque): Noche Material, Día Material, iPhone oscuro, iPhone claro, Aurora, Instrumento, Capas, Curva, Brisa, Brisa noche, Alto contraste, Daltonismo y Velador (pastel y pantalla muy atenuada).
 - Si la pantalla principal está atenuada (Velador o **Ajustes → Atenuar la pantalla**), Apariencia lo avisa arriba con un botón **Quitar la atenuación**. La atenuación no se ve dentro de los menús: aparece al cerrarlos, aunque el brillo del teléfono esté al máximo.
 - **Compartir el tema**: un código corto (por ejemplo `GV1-MOE0AG-OU`) que copia estilo, modo, paleta (con los colores propios), contraste, tamaño y unidades a otro equipo. Antes de aplicarlo se revisa que esté completo y bien escrito.
 - **Tamaño del número**: Automático, Grande (quita la columna lateral) o Enorme. El número nunca toca la flecha.
