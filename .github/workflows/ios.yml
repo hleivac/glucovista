@@ -1,4 +1,6 @@
 # App de iPhone: pruebas del núcleo y compilación en cada cambio; subida a TestFlight solo a mano.
+# Cada compilación deja además un .ipa sin firma (Actions → la ejecución → Artifacts) para instalar
+# en un iPhone con Sideloadly y un Apple ID gratuito (dura 7 días; ver manual/iphone.md).
 #
 # Para TestFlight (Actions → «iPhone» → Run workflow → testflight: true) hacen falta estos secretos
 # del repositorio (Settings → Secrets and variables → Actions):
@@ -51,6 +53,27 @@ jobs:
           xcodebuild -project GlucoVista.xcodeproj -scheme GlucoVista \
             -destination 'generic/platform=iOS Simulator' -configuration Debug \
             CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Compilar para iPhone sin firma (para instalar con Sideloadly)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project GlucoVista.xcodeproj -scheme GlucoVista \
+            -destination 'generic/platform=iOS' -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/GlucoVista.app"
+          test -d "$APP/PlugIns/GlucoWidget.appex"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qr -y "$RUNNER_TEMP/GlucoVista-sin-firma.ipa" Payload)
+          ls -l "$RUNNER_TEMP/GlucoVista-sin-firma.ipa"
+      - name: Guardar el .ipa sin firma
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlucoVista-sin-firma
+          path: ${{ runner.temp }}/GlucoVista-sin-firma.ipa
+          retention-days: 7
+          if-no-files-found: error
 
   testflight:
     needs: compilar

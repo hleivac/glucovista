@@ -27,6 +27,22 @@ La pantalla no se apaga mientras GlucoVista está abierta, igual que en Android.
   copias de iCloud.
 - La interfaz no puede abrir páginas de internet: los enlaces se abren en Safari.
 
+## Probar sin cuenta de Apple Developer (Sideloadly)
+
+Para probar en un iPhone propio antes de tener la cuenta:
+
+1. En GitHub → Actions → **iPhone**, abrir la última ejecución y descargar **GlucoVista-sin-firma**
+   (un .zip con `GlucoVista-sin-firma.ipa`; se guarda 7 días).
+2. Instalar **Sideloadly** (<https://sideloadly.io>) e iTunes de la web de Apple (no de la Microsoft Store).
+3. Conectar el iPhone por cable, aceptar «Confiar en este computador», arrastrar el .ipa a Sideloadly,
+   escribir un Apple ID y presionar Start.
+4. En el iPhone: Ajustes → Privacidad y seguridad → **Modo de desarrollador** (activar y reiniciar), y
+   Ajustes → General → VPN y gestión de dispositivos → confiar en el Apple ID.
+
+Con un Apple ID gratuito la app deja de abrir a los **7 días** (se vuelve a instalar igual) y el widget
+probablemente no muestre la glucosa: Apple no deja que una cuenta gratuita comparta datos entre la app
+y el widget. La app sí funciona.
+
 ## Cómo llegar a TestFlight (una sola vez)
 
 1. **Cuenta de Apple Developer** (unos 99 USD al año) en <https://developer.apple.com/programs/>.
