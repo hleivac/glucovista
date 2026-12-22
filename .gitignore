@@ -17,3 +17,8 @@ docs/
 
 # APK y archivos de publicación (van en GitHub Releases, no en git)
 builds/
+
+# iPhone: proyecto generado por XcodeGen y compilaciones locales
+ios/GlucoVista.xcodeproj/
+ios/GlucoCore/.build/
+ios/GlucoCore/.swiftpm/

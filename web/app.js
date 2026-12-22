@@ -209,7 +209,7 @@
   function txtValor(mg) { return GVL.textoValor(mg, unidad()); }
   function esOscuroAhora() {
     var a = ap(), d = new Date();
-    return GVL.esOscuro(a.appearanceMode, E.plat.sdk || 0, E.sistemaOscuro, d.getHours() * 60 + d.getMinutes(), a.lightFrom, a.lightTo);
+    return GVL.esOscuro(a.appearanceMode, sdkTema(), E.sistemaOscuro, d.getHours() * 60 + d.getMinutes(), a.lightFrom, a.lightTo);
   }
   function codigoPaleta(a) {
     if (a.palette === 'personalizada') return 'X';
@@ -1394,6 +1394,7 @@
     texto('escSub', esc0 ? esc0[1] : '');
     $('itemSalir').hidden = !E.plat.canExit;
     $('itemAct').hidden = E.plat.platform !== 'android';
+    $('itemAlertas').hidden = E.plat.alerts === false;     // iPhone: todavía sin alertas propias
     texto('actuSub', textoActMenu());
     var r = E.lectura;
     texto('actSub', r && r.fetchedAt ? 'Última consulta: ' + horaTxt(new Date(r.fetchedAt * 1000)) : 'Pedir una lectura nueva');
@@ -1495,6 +1496,9 @@
     return 'Se abre sola al terminar de encender el equipo';
   }
 
+  /** Versión para decidir si el modo automático sigue al sistema: el iPhone siempre lo informa. */
+  function sdkTema() { return E.plat.platform === 'ios' ? 29 : (E.plat.sdk || 0); }
+
   function abrirAjustes() {
     var c = cfg();
     E.plat = datos.plataforma() || {};
@@ -1515,6 +1519,7 @@
     ponerSwitch($('ajBoot'), !!c.openOnBoot);
 
     $('ajBoot').hidden = E.plat.platform !== 'android';
+    $('ajAlertas').hidden = E.plat.alerts === false;
     texto('ajBootSub', textoArranque());
     ponerSwitch($('ajNocheSw'), c.nightMode === 'on' || c.nightMode === 'auto');
     elegirNoche(c.nightMode === 'on' ? 'on' : 'auto');
@@ -2196,6 +2201,7 @@
   function abrirAlertas() {
     var c = cfg(), al = c.alerts || {}, h = '';
     E.plat = datos.plataforma() || {};
+    if (E.plat.alerts === false) return; // iPhone: no hay alertas con sonido
     var sonidos = E.plat.ringtonePicker ? SONIDOS : SONIDOS.slice(0, 5);
     for (var i = 0; i < TIPOS_ALERTA.length; i++) {
       var t = TIPOS_ALERTA[i], a = al[t[0]] || {};
@@ -2265,6 +2271,7 @@
   // ---------------------------------------------------------------------------
   function abrirApariencia() {
     E.plat = datos.plataforma() || {};
+    $('apVentana').hidden = E.plat.floating === false;    // iPhone: no hay ventana flotante
     E.apPrev = ap();
     E.apExtra = null;
     E.estadoPrev = E.tema && (NOMBRES_CORTOS[E.tema] || E.tema === 'viejo') ? E.tema : 'ok';
@@ -2295,7 +2302,8 @@
     marcarSegmento($('segPrev'), 'data-prev', E.estadoPrev);
     ponerSwitch($('apContraste'), !!p.highContrast);
     $('apAuto').hidden = p.appearanceMode !== 'auto';
-    texto('apAutoTxt', (E.plat.sdk || 0) >= 29 ?
+    texto('apAutoTxt', E.plat.platform === 'ios' ?
+      'Sigue el modo oscuro del iPhone. Estas horas se usan solo si el sistema no lo informa.' : sdkTema() >= 29 ?
       'Este equipo (Android 10 o superior) sigue el modo oscuro del sistema. Estas horas se usan solo si el sistema no lo informa.' :
       'Este equipo no informa el modo del sistema: se usa el modo claro entre estas horas.');
     if (p.palette !== 'personalizada') $('apPers').innerHTML = '';

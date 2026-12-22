@@ -49,7 +49,7 @@
   // -------------------------------------------------------------------------
   // Implementación 1: puente nativo de la app Android (window.GlucoVistaAndroid)
   // -------------------------------------------------------------------------
-  function crearNativa(puente) {
+  function crearNativa(puente, tipo) {
     var pendientes = {};
     var siguiente = 1;
 
@@ -83,7 +83,7 @@
     }
 
     return {
-      tipo: 'android',
+      tipo: tipo || 'android',
       disponible: true,
       plataforma: function () { return json(puente.getPlatform(), {}); },
       leerConfig: function () { return json(puente.getConfig(), {}); },
@@ -197,5 +197,33 @@
     };
   }
 
-  global.datos = global.GlucoVistaAndroid ? crearNativa(global.GlucoVistaAndroid) : crearHttpPendiente();
+  // -------------------------------------------------------------------------
+  // Implementación 3: app de iPhone (WKWebView). La app define window.GlucoVistaIOS antes de cargar
+  // la página. WKWebView no tiene llamadas síncronas: cada método va como prompt("gv:{...}") y la
+  // app responde al instante (WKUIDelegate). Las consultas de red responden después por
+  // GVNativo.resolver, igual que en Android, así que se reusa crearNativa con este puente.
+  // -------------------------------------------------------------------------
+  var METODOS_IOS = ['getPlatform', 'getConfig', 'saveConfig', 'forgetAccount', 'testConfig', 'requestReading',
+    'uiGet', 'uiSet', 'enterMiniMode', 'openOverlaySettings', 'setNotification', 'finishFirstUse',
+    'openNotificationSettings', 'checkUpdate', 'getUpdateState', 'downloadUpdate', 'cancelUpdate', 'installUpdate',
+    'openInstallSettings', 'previewFloating', 'stopFloatingPreview', 'exitApp', 'getAlertState', 'snoozeAlerts',
+    'resumeAlerts', 'acknowledgeAlerts', 'testAlertSound', 'stopAlertSound', 'pickSystemSound', 'getHistory',
+    'getFamily', 'listFamily', 'addFamily', 'removeFamily', 'chooseFamily', 'getHistoryState', 'setHistoryEnabled',
+    'clearHistory'];
+  function puenteIos() {
+    var p = {};
+    function metodo(nombre) {
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        var r = global.prompt('gv:' + JSON.stringify({ m: nombre, a: args }));
+        return r === undefined ? null : r;
+      };
+    }
+    for (var i = 0; i < METODOS_IOS.length; i++) p[METODOS_IOS[i]] = metodo(METODOS_IOS[i]);
+    return p;
+  }
+
+  global.datos = global.GlucoVistaAndroid ? crearNativa(global.GlucoVistaAndroid)
+    : global.GlucoVistaIOS ? crearNativa(puenteIos(), 'ios')
+    : crearHttpPendiente();
 })(window);

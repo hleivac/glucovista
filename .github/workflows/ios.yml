@@ -1,0 +1,107 @@
+# App de iPhone: pruebas del núcleo y compilación en cada cambio; subida a TestFlight solo a mano.
+#
+# Para TestFlight (Actions → «iPhone» → Run workflow → testflight: true) hacen falta estos secretos
+# del repositorio (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID         equipo de la cuenta de Apple Developer (10 caracteres)
+#   ASC_KEY_ID            id de la clave de App Store Connect (Users and Access → Integrations → Keys)
+#   ASC_ISSUER_ID         issuer id de esas claves
+#   ASC_KEY_P8_BASE64     el archivo AuthKey_XXXX.p8 en base64 (base64 -i AuthKey_XXXX.p8)
+name: iPhone
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "web/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "web/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Subir a TestFlight"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pruebas del núcleo (GlucoCore)
+        working-directory: ios/GlucoCore
+        run: swift test
+      - name: Generar el proyecto de Xcode
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Compilar para el simulador (sin firma)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project GlucoVista.xcodeproj -scheme GlucoVista \
+            -destination 'generic/platform=iOS Simulator' -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+
+  testflight:
+    needs: compilar
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Clave de App Store Connect
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/asc/clave.p8"
+          chmod 600 "$RUNNER_TEMP/asc/clave.p8"
+      - name: Generar el proyecto con el equipo
+        working-directory: ios
+        env:
+          GV_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Archivar y subir a TestFlight
+        working-directory: ios
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc/clave.p8"
+                -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -project GlucoVista.xcodeproj -scheme GlucoVista -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/GlucoVista.xcarchive" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" "${AUTH[@]}" archive | tail -40
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/GlucoVista.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}" | tail -40
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

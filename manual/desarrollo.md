@@ -68,9 +68,9 @@ tools/     publicar-release.sh (publicación en GitHub Releases)
 CHANGELOG.md  notas de cada versión (las muestra la app al ofrecer la actualización)
 ```
 
-## iPhone (próximamente)
+## iPhone
 
-La versión para navegador e iPhone (app web «Agregar a pantalla de inicio») está en preparación: necesita un servidor intermediario, porque el navegador no puede consultar LibreLinkUp directamente, y su tecnología todavía se está definiendo. La interfaz ya está lista para eso: todo el acceso a datos pasa por un único módulo (`web/datos.js`) con un espacio reservado para la implementación HTTP, con el mismo formato de datos que usa la app Android. Por ahora, si abres `web/index.html` en un navegador verás el aviso «Versión web: próximamente».
+La app de iPhone está en `ios/`: la misma interfaz (`web/`) dentro de un WKWebView y un núcleo en Swift con las mismas reglas que el código Android. `web/datos.js` elige el puente de iPhone cuando la app define `window.GlucoVistaIOS`. Ver [iPhone](iphone.md) para compilar, probar y publicar en TestFlight.
 
 ## Apple TV
 

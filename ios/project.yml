@@ -1,0 +1,69 @@
+# Proyecto de Xcode de GlucoVista para iPhone, generado con XcodeGen:
+#   cd ios && xcodegen generate
+# La compilación de GitHub (.github/workflows/ios.yml) lo hace sola.
+# Identificadores: si Apple no acepta com.glucovista.app (ya usado por otra cuenta), cambiarlo aquí
+# (GV_BUNDLE) y en el grupo de la app; nada más del código depende de ellos.
+name: GlucoVista
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: es
+settings:
+  base:
+    MARKETING_VERSION: "2.5.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: "${GV_TEAM}"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    GV_BUNDLE: com.glucovista.app
+    GV_APP_GROUP: group.com.glucovista.app
+packages:
+  GlucoCore:
+    path: GlucoCore
+targets:
+  GlucoVista:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      - package: GlucoCore
+      - target: GlucoWidget
+    preBuildScripts:
+      - name: Copiar la interfaz (web/)
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/web"
+          mkdir -p "$DEST"
+          for f in index.html app.css temas.css disenos.css logica.js app.js datos.js icon.svg; do
+            cp "$SRCROOT/../web/$f" "$DEST/$f"
+          done
+          cp "$SRCROOT/../LICENSE" "$DEST/LICENSE.txt"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(GV_BUNDLE)
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/GlucoVista.entitlements
+  GlucoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared
+    dependencies:
+      - package: GlucoCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(GV_BUNDLE).widget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Widget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Widget/GlucoWidget.entitlements
+        SKIP_INSTALL: YES
