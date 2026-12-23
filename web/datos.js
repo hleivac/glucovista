@@ -150,7 +150,7 @@
       tipo: 'http',
       disponible: false,
       plataforma: function () {
-        return { platform: 'web', version: '2.5.1', isTv: false, pip: false, miniMode: 'ninguno',
+        return { platform: 'web', version: '2.6.0', isTv: false, pip: false, miniMode: 'ninguno',
           overlayPermission: false, notifSupported: false, notifEnabled: false, canExit: false, inPip: false };
       },
       leerConfig: function () { return { configured: false }; },

@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2.5.1';
+  var VERSION = '2.6.0';
   var GVL = window.GVLogica;
   var SONDEO_MS = 60000;
   var QUEMADO_CADA_MIN = 3;
@@ -52,7 +52,7 @@
     ['b', 'Baja', 'Glucosa bajo el límite de baja.'],
     ['a', 'Alta', 'Glucosa sobre el límite de alta.'],
     ['ua', 'Urgente alta', 'Glucosa en o sobre el límite de urgente alta.'],
-    ['sindatos', 'Sin datos', 'No llegan lecturas durante un rato.'],
+    ['sindatos', 'Sin datos', 'No llegan lecturas durante un rato (red, sensor o servicio caído). Activada por defecto: conviene dejarla encendida.'],
     ['caida', 'Caída rápida', 'La tendencia es «bajando» o «bajando muy rápido».']
   ];
   var SONIDOS = [['insistente', 'Insistente'], ['suave', 'Suave'], ['campana', 'Campana'], ['caida', 'Descendente'], ['aviso', 'Aviso corto'], ['sistema', 'Sonido del sistema']];
@@ -209,7 +209,7 @@
   function txtValor(mg) { return GVL.textoValor(mg, unidad()); }
   function esOscuroAhora() {
     var a = ap(), d = new Date();
-    return GVL.esOscuro(a.appearanceMode, E.plat.sdk || 0, E.sistemaOscuro, d.getHours() * 60 + d.getMinutes(), a.lightFrom, a.lightTo);
+    return GVL.esOscuro(a.appearanceMode, sdkTema(), E.sistemaOscuro, d.getHours() * 60 + d.getMinutes(), a.lightFrom, a.lightTo);
   }
   function codigoPaleta(a) {
     if (a.palette === 'personalizada') return 'X';
@@ -295,6 +295,11 @@
     if (DISENOS[a.style] && !ac) c.push('d-' + a.style);
     if (E.puntero) c.push('puntero');
     if (E.conTiles) c.push('con-tiles');
+    var pl = E.plat || {}, conf = !!cfg().configured;
+    if (conf) c.push('configurado');
+    if (pl.isTv !== true) c.push('tactil');                            // teléfono: gestos y lámpara
+    else if (conf && !compacto) c.push('con-pestanas');               // TV: pestañas abajo
+    else if ($('pestanas') && !$('pestanas').hidden) cerrarPestanas();
     var nueva = c.join(' ');
     if (cuerpo.className !== nueva) {
       var antes = cuerpo.className.match(/\bd-\w+/), despues = nueva.match(/\bd-\w+/);
@@ -584,6 +589,7 @@
     texto('avisoViejoTxt', aviso);
 
     texto('paciente', c.patientName || (r && r.patient) || 'GlucoVista');
+    pintarAvatarPrincipal(c.patientName || (r && r.patient) || '');
     var src = (r && r.source) || c.source || '';
     var chip = $('fuente');
     chip.textContent = src === 'demo' ? 'DEMO · datos simulados' : (FUENTES[src] || '');
@@ -839,7 +845,8 @@
     } else {
       $('capa').hidden = true;
       veloSaliente();
-      enfocar($('btnMenu'));
+      if (prev && prev.getAttribute && prev.getAttribute('data-pest') && !$('pestanas').hidden && prev.offsetParent) { enfocar(prev); plazoPestanas(); }
+      else enfocar($('btnMenu'));
     }
   }
 
@@ -992,7 +999,7 @@
     if (bombaOk && typeof r.pumpBattery === 'number') { b.push('batería ' + Math.round(r.pumpBattery) + ' %'); avisoB = avisoB || r.pumpBattery <= 20; }
     var cb = $('chipBomba');
     cb.textContent = b.length ? (b.length === 1 && b[0].charAt(0) === 'b' ? 'Bomba: ' : '') + b.join(' · ') : '';
-    cb.className = 'chip chip-tonal chip-dato' + (avisoB ? ' chip-aviso' : '');
+    cb.className = 'chip chip-tonal chip-dato chip-toca' + (avisoB ? ' chip-aviso' : '');
     var cs = $('chipSensor'), txt = '', avisoS = false;
     if (r && typeof r.sensorStart === 'number' && t >= r.sensorStart) {
       var dia = Math.floor((t - r.sensorStart) / 86400) + 1;
@@ -1000,7 +1007,7 @@
       txt = 'Sensor día ' + dia + (avisoS ? ' · cambio pronto' : '');
     }
     cs.textContent = txt;
-    cs.className = 'chip chip-tonal chip-dato' + (avisoS ? ' chip-aviso' : '');
+    cs.className = 'chip chip-tonal chip-dato chip-toca' + (avisoS ? ' chip-aviso' : '');
     // Brisa: los mismos datos como tarjetas (una tarjeta sin dato no se muestra)
     tarjetaDato('tIob', $('chipIob').textContent ? numCorto(r.iob, Math.abs(r.iob) >= 10 ? 1 : 2) : '', ' U', '', false);
     tarjetaDato('tCob', $('chipCob').textContent ? String(Math.round(r.cob)) : '', ' g', '', false);
@@ -1016,7 +1023,7 @@
     texto(id + 'V', valor);
     texto(id + 'U', valor ? unidad : '');
     if ($(id + 'S')) texto(id + 'S', sub);
-    $(id).className = 'tile' + (valor ? '' : ' tile-vacia') + (aviso ? ' tile-aviso' : '');
+    $(id).className = 'tile' + (id === 'tSensor' || id === 'tBomba' ? ' chip-toca' : '') + (valor ? '' : ' tile-vacia') + (aviso ? ' tile-aviso' : '');
   }
 
   /** Fundido cruzado del número: el anterior se va (achicándose y, donde se puede, desenfocado) y el nuevo llega ampliado. */
@@ -1209,23 +1216,24 @@
   // Novedades: una vez al abrir la app actualizada (y desde Acerca de)
   // ---------------------------------------------------------------------------
   /** Lo que cambió, en palabras de quien la usa. Al subir de versión, reescribir esta lista. */
-  var NOVEDADES = [
-    ['i-sol', 'Nuevas vistas en el menú', 'Resumen del día, Cómo fue la noche, Sensor y bomba, Familia y Modo velador.'],
-    ['i-reloj', 'Historial guardado (viene apagado)', 'Si lo enciendes en el menú, las lecturas de las últimas 50 horas se guardan cifradas solo en este equipo, para ver días y noches completos.'],
-    ['i-personas', 'Familia', 'Todas las personas que sigue tu cuenta de LibreLinkUp y hasta 4 más con su propio Nightscout, cada una del color de su rango.'],
-    ['i-paleta', 'Todo sigue tu estilo', 'El menú, Ajustes y las vistas toman el estilo elegido en Apariencia. Nuevo estilo Brisa noche: si no habías cambiado la apariencia, ya lo tienes; puedes volver a Material en Apariencia.'],
-    ['i-sensor', 'Más datos bajo el número', 'La variación en 5 minutos, el día del sensor y, con Nightscout, IOB, COB, reservorio y batería de la bomba.'],
-    ['i-mini', 'Widgets en el teléfono', 'Glucosa (2×2) y Glucosa con gráfico (4×2) para la pantalla de inicio.']
+  var NOVEDADES = [   // [ícono, título, texto, solo si…]  ('alertas': donde hay alertas con sonido)
+    ['i-sol', 'Desliza para moverte', 'En el teléfono: a la derecha, cómo fue la noche; a la izquierda, el resumen del día; hacia arriba, Familia; y hacia abajo, actualizar.'],
+    ['i-avatar', 'Imagen de perfil', 'Un dibujo (hay 20, para todas las edades) o las iniciales antes del nombre y en Familia. Menú → Imagen de perfil.'],
+    ['i-lampara', 'Lámpara y sensor a un toque', 'La lámpara junto al menú abre el modo velador y tocar los días del sensor abre «Sensor y bomba».'],
+    ['i-pantalla', 'Pestañas en la TV', 'Con ▼ en el control aparecen abajo: Ahora, Resumen, Noche, Sensor, Familia, Velador y Menú.'],
+    ['i-campana', 'Alerta «Sin datos»', 'Avisa si dejan de llegar lecturas (red, sensor o servicio caído). Viene encendida en instalaciones nuevas; si actualizaste, puedes encenderla en Menú → Alertas.', 'alertas']
   ];
   function abrirNovedades() {
     var h = '';
     for (var i = 0; i < NOVEDADES.length; i++) {
       var n = NOVEDADES[i];
+      if (n[3] === 'alertas' && E.plat.alerts === false) continue;
       h += '<li><svg class="nov-ico" aria-hidden="true"><use xlink:href="#' + n[0] + '"/></svg><span><b>' + esc(n[1]) + '</b><span class="tenue">' + esc(n[2]) + '</span></span></li>';
     }
     $('novLista').innerHTML = h;
     texto('tNovedades', 'Lo nuevo en la ' + VERSION);
     datos.guardarPrefLocal('novedadesVistas', VERSION);
+    datos.guardarPrefLocal('pistaGestos', '1');   // la lista ya explica los gestos
     abrir('dlgNovedades');
     $('dlgNovedades').scrollTop = 0;   // el foco va al botón de abajo: que se lea desde el título
   }
@@ -1237,6 +1245,7 @@
 
   function abrirAviso() {
     $('btnAvisoSalir').hidden = !E.plat.canExit;
+    $('avisoSinDatos').hidden = E.plat.alerts === false;   // iPhone: sin alertas con sonido
     abrir('dlgAviso', $('btnAceptar'));
   }
 
@@ -1394,6 +1403,7 @@
     texto('escSub', esc0 ? esc0[1] : '');
     $('itemSalir').hidden = !E.plat.canExit;
     $('itemAct').hidden = E.plat.platform !== 'android';
+    $('itemAlertas').hidden = E.plat.alerts === false;     // iPhone: todavía sin alertas propias
     texto('actuSub', textoActMenu());
     var r = E.lectura;
     texto('actSub', r && r.fetchedAt ? 'Última consulta: ' + horaTxt(new Date(r.fetchedAt * 1000)) : 'Pedir una lectura nueva');
@@ -1429,6 +1439,7 @@
     else if (a === 'noche') abrirNoche();
     else if (a === 'sensor') abrirSensor();
     else if (a === 'familia') abrirFamilia();
+    else if (a === 'avatar') abrirAvatar();
     else if (a === 'velador') entrarVelador();
     else if (a === 'salir') datos.salir();
   }
@@ -1495,6 +1506,9 @@
     return 'Se abre sola al terminar de encender el equipo';
   }
 
+  /** Versión para decidir si el modo automático sigue al sistema: el iPhone siempre lo informa. */
+  function sdkTema() { return E.plat.platform === 'ios' ? 29 : (E.plat.sdk || 0); }
+
   function abrirAjustes() {
     var c = cfg();
     E.plat = datos.plataforma() || {};
@@ -1515,6 +1529,7 @@
     ponerSwitch($('ajBoot'), !!c.openOnBoot);
 
     $('ajBoot').hidden = E.plat.platform !== 'android';
+    $('ajAlertas').hidden = E.plat.alerts === false;
     texto('ajBootSub', textoArranque());
     ponerSwitch($('ajNocheSw'), c.nightMode === 'on' || c.nightMode === 'auto');
     elegirNoche(c.nightMode === 'on' ? 'on' : 'auto');
@@ -2036,7 +2051,8 @@
     if (!datos.familia) { $('famLista').innerHTML = '<div class="v-vacio"><p>No disponible en esta versión.</p></div>'; return; }
     datos.familia(function (res) {
       if (arriba() !== 'dlgFamilia' && arriba() !== 'dlgFamAgregar') return;
-      pintarFamilia(res || {});
+      E.famUltimo = res || {};
+      pintarFamilia(E.famUltimo);
       E.famT = setTimeout(function () { if (arriba() === 'dlgFamilia') leerFamilia(); }, 60000);
     });
   }
@@ -2070,7 +2086,7 @@
         '<button type="button" class="f-btn"' + (elegible ? ' data-fam="' + esc(p.id) + '"' : ' data-fam-cerrar="1"') +
           ' aria-label="' + esc((p.patient || 'Sin nombre') + ', ' + (p.mgdl != null ? txtValor(p.mgdl) : 'sin dato') + ', ' + sub.join(', ') + (elegible ? '. Tocar para verla en la pantalla principal' : '')) + '">' +
           '<span class="f-in">' +
-          '<span class="f-txts"><span class="f-cab"><span class="f-nombre fam-nombre">' + esc(p.patient || 'Sin nombre') + '</span><span class="f-fuente">' + esc(cab) + cabV + '</span></span></span>' +
+          '<span class="f-txts"><span class="f-cab"><span class="f-quien">' + htmlAvatar(p.patient || '', 'f-av', col) + '<span class="f-nombre fam-nombre">' + esc(p.patient || 'Sin nombre') + '</span></span><span class="f-fuente">' + esc(cab) + cabV + '</span></span></span>' +
           '<span class="f-medio"><span class="f-valor' + (viejo && p.mgdl != null ? ' f-valor-tachado' : '') + '" style="color:' + col + '">' + (p.mgdl != null ? txtValor(p.mgdl) : '---') + '</span>' +
             (!viejo && p.trend != null ? '<span class="f-flecha" style="color:' + col + '">' + svgFlecha(p.trend) + '</span>' : '') +
             '<span class="f-spark">' + svgSpark(p.history, p.time || t, 2, col, 3) + '</span></span>' +
@@ -2080,6 +2096,8 @@
         '</article>';
     }
     if (!ps.length) h = '<div class="v-vacio"><p>' + esc(res.error || 'Todavía no hay personas.') + '</p></div>';
+    E.famNombres = [];
+    for (i = 0; i < ps.length; i++) if (ps[i].patient) E.famNombres.push(String(ps[i].patient));
     $('famLista').innerHTML = h;
     var ay = res.aviso ? res.aviso + ' ' : '';
     ay += 'Cada tarjeta lleva el color de su rango y un dato viejo se ve tachado.';
@@ -2191,11 +2209,346 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Imagen de perfil (avatar)
+  // Un dibujo propio (símbolos #av-… de index.html) o las iniciales, por persona. Se guarda solo en
+  // este equipo (preferencia local «avatares»), con la clave de un resumen del nombre: el archivo no
+  // lista los nombres de la familia. Sin imagen elegida: la pantalla principal no cambia y Familia
+  // muestra las iniciales.
+  // ---------------------------------------------------------------------------
+  var AVATARES = [
+    ['pino', 'Pino'], ['montana', 'Montaña'], ['ola', 'Ola'], ['hoja', 'Hoja'], ['cactus', 'Cactus'],
+    ['atardecer', 'Atardecer'], ['brujula', 'Brújula'], ['planeta', 'Planeta'], ['cafe', 'Café'], ['libro', 'Libro'],
+    ['gota', 'Gota'], ['zorro', 'Zorro'], ['gato', 'Gato'], ['oso', 'Oso'], ['buho', 'Búho'],
+    ['cohete', 'Cohete'], ['dino', 'Dinosaurio'], ['ballena', 'Ballena'], ['sol', 'Sol'], ['luna', 'Luna']
+  ];
+  var GRUPOS_AVATAR = [['Para todas las edades', 0, 10], ['Animales y personajes', 10, 20]];
+  var COLORES_INI = ['#2F6FDE', '#8A4FD1', '#C2185B', '#B85C00', '#00796B', '#5D6B7A', '#1E7D32', '#AD1457'];
+  var MAX_AVATARES = 40;
+
+  function idAvatarValido(v) {
+    if (v === 'ini') return true;
+    for (var i = 0; i < AVATARES.length; i++) if (AVATARES[i][0] === v) return true;
+    return false;
+  }
+  /** Resumen corto del nombre (no criptográfico: solo evita guardar los nombres en claro). */
+  function claveAvatar(nombre) {
+    var s = String(nombre || '').replace(/^\s+|\s+$/g, '').toLowerCase(), h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return 'p' + h.toString(36);
+  }
+  function leerAvatares() {
+    var m = null;
+    try { m = JSON.parse(datos.prefLocal('avatares') || '{}'); } catch (e) { m = null; }
+    var out = {};
+    if (!m || typeof m !== 'object' || m instanceof Array) return out;
+    for (var k in m) {
+      if (Object.prototype.hasOwnProperty.call(m, k) && /^p[0-9a-z]{1,8}$/.test(k) && typeof m[k] === 'string' && idAvatarValido(m[k])) out[k] = m[k];
+    }
+    return out;
+  }
+  function avatarDe(nombre) { return leerAvatares()[claveAvatar(nombre)] || ''; }
+  function guardarAvatar(nombre, valor) {
+    var m = leerAvatares(), k = claveAvatar(nombre), n = 0, j;
+    delete m[k];
+    for (j in m) if (Object.prototype.hasOwnProperty.call(m, j)) n++;
+    if (valor && idAvatarValido(valor) && n < MAX_AVATARES) m[k] = valor;
+    datos.guardarPrefLocal('avatares', JSON.stringify(m));
+  }
+  function inicialesDe(nombre) {
+    var p = String(nombre || '').replace(/^\s+|\s+$/g, '').split(/\s+/), s = '';
+    for (var i = 0; i < p.length && s.length < 2; i++) if (p[i]) s += p[i].charAt(0).toUpperCase();
+    return s || '?';
+  }
+  function colorIniciales(nombre) {
+    var k = claveAvatar(nombre), h = 0;
+    for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+    return COLORES_INI[h % COLORES_INI.length];
+  }
+  /** HTML del avatar: el dibujo elegido o las iniciales. anillo: color opcional del borde. */
+  function htmlAvatar(nombre, clases, anillo, valor) {
+    var v = valor == null ? avatarDe(nombre) : valor;
+    var st = anillo ? 'box-shadow:0 0 0 .16rem ' + anillo + ';' : '';
+    if (v && v !== 'ini') {
+      return '<span class="avatar ' + (clases || '') + '" style="' + st + '" aria-hidden="true"><svg viewBox="0 0 100 100"><use xlink:href="#av-' + v + '"/></svg></span>';
+    }
+    return '<span class="avatar avatar-ini ' + (clases || '') + '" style="' + st + 'background-color:' + colorIniciales(nombre) + '" aria-hidden="true">' + esc(inicialesDe(nombre)) + '</span>';
+  }
+  function pintarAvatarPrincipal(nombre) {
+    var v = avatarDe(nombre), b = $('btnAvatar'), clave = v ? v + '|' + nombre : '';
+    if (b._clave === clave) return;
+    b._clave = clave;
+    b.hidden = !v;
+    $('avatarPrin').outerHTML = v ? htmlAvatar(nombre, '', null, v).replace('<span class="avatar', '<span id="avatarPrin" class="avatar') : '<span class="avatar" id="avatarPrin"></span>';
+  }
+  function nombrePrincipal() { return cfg().patientName || (E.lectura && E.lectura.patient) || ''; }
+
+  function abrirAvatar(nombre) {
+    var prin = nombrePrincipal();
+    E.avPersona = nombre != null ? String(nombre) : prin;
+    var ps = [], vistos = {}, l = [prin].concat(E.famNombres || []);
+    for (var i = 0; i < l.length; i++) {
+      var k = claveAvatar(l[i]);
+      if (!l[i] || vistos[k] || ps.length >= 6) continue;
+      vistos[k] = 1;
+      ps.push(l[i]);
+    }
+    E.avPersonas = ps;
+    pintarSelectorAvatar();
+    abrir('dlgAvatar', document.querySelector('#avGrid .av-op.on:not([data-av=""])') || document.querySelector('#avGrid .av-op'));
+  }
+  function pintarSelectorAvatar() {
+    var actual = avatarDe(E.avPersona), nom = E.avPersona, h = '', i, g;
+    texto('tAvatar', nom ? 'Imagen de ' + nom : 'Imagen de perfil');
+    var ps = E.avPersonas || [], hp = '';
+    for (i = 0; i < ps.length; i++) {
+      var on = claveAvatar(ps[i]) === claveAvatar(nom);
+      hp += '<button type="button" class="seg' + (on ? ' on' : '') + '" data-avp="' + i + '" aria-pressed="' + on + '">' + esc(ps[i]) + '</button>';
+    }
+    $('avPersonas').innerHTML = hp;
+    $('avPersonas').hidden = ps.length < 2;
+    function op(v, etiqueta, contenido) {
+      var on = v === actual;
+      return '<button type="button" class="av-op' + (on ? ' on' : '') + '" data-av="' + v + '" aria-pressed="' + on + '" aria-label="' + esc(etiqueta) + '">' +
+        contenido + '<span class="av-et">' + esc(etiqueta) + '</span></button>';
+    }
+    for (g = 0; g < GRUPOS_AVATAR.length; g++) {
+      h += '<p class="av-grupo">' + GRUPOS_AVATAR[g][0] + '</p><div class="av-fila">';
+      for (i = GRUPOS_AVATAR[g][1]; i < GRUPOS_AVATAR[g][2]; i++) h += op(AVATARES[i][0], AVATARES[i][1], htmlAvatar(nom, '', null, AVATARES[i][0]));
+      h += '</div>';
+    }
+    h += '<p class="av-grupo">Otras opciones</p><div class="av-fila">' +
+      op('ini', 'Iniciales', htmlAvatar(nom, '', null, 'ini')) +
+      op('', 'Ninguna', '<span class="avatar avatar-nada" aria-hidden="true"></span>') + '</div>';
+    $('avGrid').innerHTML = h;
+  }
+  function clickAvatar(e) {
+    var p = ancestro(e.target, 'data-avp');
+    if (p) {
+      E.avPersona = (E.avPersonas || [])[parseInt(p.getAttribute('data-avp'), 10)] || E.avPersona;
+      pintarSelectorAvatar();
+      enfocar(document.querySelector('#avPersonas [data-avp="' + p.getAttribute('data-avp') + '"]'));
+      return;
+    }
+    var b = ancestro(e.target, 'data-av');
+    if (!b) return;
+    var v = b.getAttribute('data-av');
+    guardarAvatar(E.avPersona, v);
+    var desdeFam = E.pila.indexOf('dlgFamilia') >= 0;
+    if (desdeFam) cerrar(); else cerrarTodo();   // desde Familia vuelve a Familia; desde el menú, a la pantalla
+    toast(v ? 'Imagen guardada' : 'Sin imagen');
+    render();
+    if (desdeFam && E.famUltimo) pintarFamilia(E.famUltimo);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Navegación sin menú (2.6)
+  // Teléfono: deslizar a la derecha trae «Cómo fue la noche», a la izquierda el resumen del día y
+  // hacia arriba la familia; el gesto contrario las cierra. Hacia abajo pide una lectura nueva. La pantalla sigue al dedo y se confirma al
+  // soltar pasado un umbral (o con un gesto rápido). Se ignoran los 24 px de cada borde (gestos del
+  // sistema). TV: barra de pestañas abajo, que el control abre con ▼.
+  // ---------------------------------------------------------------------------
+  var GESTOS = {   // dirección del dedo -> vista que entra
+    der: { abre: abrirNoche, dlg: 'dlgNoche', txt: 'Cómo fue la noche', ico: 'i-luna' },
+    izq: { abre: abrirDia, dlg: 'dlgDia', txt: 'Resumen del día', ico: 'i-sol' },
+    arr: { abre: abrirFamilia, dlg: 'dlgFamilia', txt: 'Familia', ico: 'i-personas' },
+    aba: { abre: actualizarGesto, txt: 'Actualizar ahora', ico: 'i-actualizar' }
+  };
+  var GESTO_CIERRA = { dlgNoche: 'izq', dlgDia: 'der', dlgFamilia: 'aba' };
+  var BORDE_INFERIOR = 40;   // barra de gestos del sistema abajo
+  var BORDE_GESTO = 24;
+  var G = null;   // gesto en curso
+
+  function gestoInicio(e) {
+    if (G && G.dir) gestoSoltar(true);   // un segundo dedo: el gesto en curso vuelve a su lugar
+    G = null;
+    if ((E.plat || {}).isTv === true || E.velador || !e.touches || e.touches.length !== 1 || cuerpo.className.indexOf('compacto') >= 0) return;
+    var top = arriba();
+    if (top ? !GESTO_CIERRA[top] : !cfg().configured) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    for (var n = e.target; n && n !== document.body; n = n.parentNode) {   // algo que se desplaza de lado manda
+      if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;
+    }
+    var t = e.touches[0];
+    G = { x0: t.clientX, y0: t.clientY, top: top, dir: null, dist: 0, v: 0, w: window.innerWidth, h: window.innerHeight };
+  }
+  function limiteGesto(g) {
+    return g.dir === 'der' || g.dir === 'izq' ? Math.min(g.w * 0.28, 150) : Math.min(g.h * 0.16, 150);
+  }
+  function gestoMover(e) {
+    if (!G) return;
+    if (!e.touches || e.touches.length !== 1) { gestoSoltar(true); return; }
+    var t = e.touches[0], dx = t.clientX - G.x0, dy = t.clientY - G.y0;
+    if (!G.dir) {
+      var ax = Math.abs(dx), ay = Math.abs(dy);
+      if (ax < 10 && ay < 10) return;
+      var d = ax > ay * 1.2 ? (dx > 0 ? 'der' : 'izq') : ay > ax * 1.2 ? (dy > 0 ? 'aba' : 'arr') : null;
+      if ((d === 'der' || d === 'izq') && (G.x0 < BORDE_GESTO || G.x0 > G.w - BORDE_GESTO)) d = null;
+      if (G.top) {
+        var c = $(G.top);
+        if (d !== GESTO_CIERRA[G.top]) d = null;
+        else if (d === 'aba' && c.scrollTop > 2) d = null;   // primero vuelve al inicio de la lista
+      } else if (!GESTOS[d] || (d === 'aba' && G.y0 < 40) || (d === 'arr' && G.y0 > G.h - BORDE_INFERIOR)) d = null;   // barras del sistema
+      if (!d) { G = null; return; }
+      G.dir = d;
+      G.el = G.top ? $(G.top) : document.querySelector('#vista .contenido');
+      clearTimeout(G.el._movT);
+      clearTimeout(G.el._gestoT);
+      ponerTransicion(G.el, 0);
+      G.tp = Date.now();
+      if (!G.top) mostrarPista(d);
+    }
+    e.preventDefault();
+    var dist = Math.max(0, G.dir === 'der' ? dx : G.dir === 'izq' ? -dx : G.dir === 'aba' ? dy : -dy);
+    var ahoraMs = Date.now(), dt = ahoraMs - G.tp;
+    if (dt > 0) G.v = G.v * 0.4 + ((dist - G.dist) / dt) * 0.6;
+    G.tp = ahoraMs;
+    G.dist = dist;
+    var p = Math.min(1, dist / limiteGesto(G)), signo = G.dir === 'der' || G.dir === 'aba' ? 1 : -1;
+    var eje = G.dir === 'der' || G.dir === 'izq' ? 'X' : 'Y';
+    if (G.top) {   // la vista abierta sigue al dedo hasta salir
+      ponerTransform(G.el, 'translate' + eje + '(' + (signo * dist).toFixed(1) + 'px)');
+    } else {       // la pantalla principal cede un poco y en el borde asoma a dónde lleva
+      ponerTransform(G.el, 'translate' + eje + '(' + (signo * Math.min(dist, G.w) * 0.3).toFixed(1) + 'px)');
+      G.el.style.opacity = String(1 - p * 0.35);
+      moverPista(G, p);
+    }
+  }
+  function gestoSoltar(cancelar) {
+    var g = G;
+    G = null;
+    if (!g || !g.dir) return;
+    var ok = !cancelar && (g.dist >= limiteGesto(g) || (g.v > 0.45 && g.dist > 40));
+    if (g.top) {
+      if (ok) sacarVista(g); else volverGesto(g.el);
+      return;
+    }
+    ocultarPista();
+    volverGesto(g.el);
+    if (ok) { E.gestoFin = Date.now(); if (GESTOS[g.dir].dlg) entrarVista(g); else GESTOS[g.dir].abre(); }
+  }
+  /** Deslizar hacia abajo en la pantalla principal: pide una lectura nueva, como «Actualizar ahora». */
+  function actualizarGesto() { toast('Actualizando…', 1500); pedir(true); }
+  function volverGesto(el) {
+    if (sinMovimiento()) { ponerTransicion(el, 0); ponerTransform(el, ''); el.style.opacity = ''; return; }
+    ponerTransicion(el, 220);
+    ponerTransform(el, '');
+    el.style.opacity = '';
+    clearTimeout(el._gestoT);
+    el._gestoT = setTimeout(function () { ponerTransicion(el, 0); }, 280);
+  }
+  /** Abre la vista del gesto entrando desde el borde por el que asomaba. */
+  function entrarVista(g) {
+    var info = GESTOS[g.dir];
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    info.abre();
+    var d = $(info.dlg);
+    if (arriba() !== info.dlg || sinMovimiento()) return;
+    d.style.webkitAnimation = d.style.animation = 'none';
+    clearTimeout(d._movT);
+    ponerTransicion(d, 0);
+    var queda = Math.round((g.dir === 'arr' ? g.h : g.w) * 0.82);
+    ponerTransform(d, g.dir === 'arr' ? 'translateY(' + queda + 'px)' : 'translateX(' + (g.dir === 'der' ? -queda : queda) + 'px)');
+    void d.offsetWidth;
+    ponerTransicion(d, MOV_MS);
+    ponerTransform(d, '');
+    d._movT = setTimeout(function () { ponerTransicion(d, 0); }, MOV_MS + 60);
+  }
+  /** Cierra la vista deslizándola fuera de la pantalla en la dirección del dedo. */
+  function sacarVista(g) {
+    var d = g.el, id = g.top;
+    var fin = g.dir === 'izq' ? 'translateX(-' + g.w + 'px)' : g.dir === 'der' ? 'translateX(' + g.w + 'px)' : 'translateY(' + g.h + 'px)';
+    function listo() {
+      clearTimeout(d._gestoT);
+      if (arriba() === id) { d.hidden = true; cerrar(); }   // oculta antes: sin la copia que se desvanece al centro
+      ponerTransicion(d, 0);
+      ponerTransform(d, '');
+    }
+    clearTimeout(d._movT);
+    if (sinMovimiento()) { listo(); return; }
+    ponerTransicion(d, 200);
+    ponerTransform(d, fin);
+    clearTimeout(d._gestoT);
+    d._gestoT = setTimeout(listo, 210);
+  }
+  function mostrarPista(dir) {
+    var info = GESTOS[dir], el = $('gestoPista');
+    $('gestoIco').setAttributeNS('http://www.w3.org/1999/xlink', 'href', '#' + info.ico);
+    texto('gestoTxt', info.txt);
+    el.className = 'chip chip-tonal gesto-pista desde-' + (dir === 'der' ? 'izq' : dir === 'izq' ? 'der' : dir === 'aba' ? 'arr' : 'aba');
+    el.style.opacity = '0';
+    el.hidden = false;
+    el._ancho = el.offsetWidth;
+    el._alto = el.offsetHeight;
+  }
+  function moverPista(g, p) {
+    var el = $('gestoPista'), t;
+    if (g.dir === 'aba') t = 'translate(-50%,' + (-el._alto + p * (el._alto + 28)).toFixed(1) + 'px)';
+    else if (g.dir === 'arr') t = 'translate(-50%,' + (el._alto - p * (el._alto + 28)).toFixed(1) + 'px)';
+    else {
+      var x = -el._ancho + p * (el._ancho + 14);
+      t = 'translateX(' + (g.dir === 'der' ? x : -x).toFixed(1) + 'px)';
+    }
+    ponerTransform(el, t);
+    el.style.opacity = String(Math.min(1, p * 1.6));
+    clase(el, 'listo', p >= 1);
+  }
+  function ocultarPista() { var el = $('gestoPista'); el.hidden = true; ponerTransform(el, ''); }
+
+  /** Primera vez en el teléfono: un aviso corto de los gestos nuevos. */
+  function avisarGestos() {
+    if ((E.plat || {}).isTv === true || !cfg().configured || arriba() || E.velador || datos.prefLocal('pistaGestos')) return;
+    if (cuerpo.className.indexOf('compacto') >= 0) return;
+    datos.guardarPrefLocal('pistaGestos', '1');
+    toast('Nuevo: desliza a la derecha para ver la noche, a la izquierda el resumen del día, hacia arriba la familia y hacia abajo para actualizar.', 7000);
+  }
+
+  // ---- TV: pestañas
+  function abrirPestanas(foco) {
+    if (cuerpo.className.indexOf('con-pestanas') < 0 || arriba() || E.velador) return false;
+    $('pestanas').hidden = false;
+    clase($('pestReposo'), 'oculta', true);
+    enfocar(foco || document.querySelector('#pestanas [data-pest="ahora"]'));
+    plazoPestanas();
+    return true;
+  }
+  function cerrarPestanas() {
+    clearTimeout(E.pestT);
+    var p = $('pestanas');
+    if (p.hidden) return false;
+    var dentro = p.contains(document.activeElement);
+    p.hidden = true;
+    clase($('pestReposo'), 'oculta', false);
+    if (dentro && document.activeElement.blur) document.activeElement.blur();
+    return true;
+  }
+  /** Sin tocar el control por un rato, la barra vuelve a reposo. */
+  function plazoPestanas() {
+    clearTimeout(E.pestT);
+    E.pestT = setTimeout(function () { if (!arriba()) cerrarPestanas(); }, 10000);
+  }
+  function moverPestana(paso) {
+    var l = document.querySelectorAll('#pestanas .pest'), i;
+    for (i = 0; i < l.length; i++) if (l[i] === document.activeElement) break;
+    i = Math.max(0, Math.min(l.length - 1, (i >= l.length ? 0 : i + paso)));
+    enfocar(l[i]);
+  }
+  function elegirPestana(p) {
+    clearTimeout(E.pestT);
+    if (p === 'ahora') { cerrarPestanas(); return; }
+    if (p === 'velador' || p === 'menu') { cerrarPestanas(); if (p === 'velador') entrarVelador(); else abrirMenu(); return; }
+    var origen = document.activeElement;
+    if (p === 'dia') abrirDia(); else if (p === 'noche') abrirNoche(); else if (p === 'sensor') abrirSensor(); else if (p === 'familia') abrirFamilia();
+    if (!arriba()) enfocar(origen);
+  }
+
+  // ---------------------------------------------------------------------------
   // Alertas (ajustes)
   // ---------------------------------------------------------------------------
   function abrirAlertas() {
     var c = cfg(), al = c.alerts || {}, h = '';
     E.plat = datos.plataforma() || {};
+    if (E.plat.alerts === false) return; // iPhone: no hay alertas con sonido
     var sonidos = E.plat.ringtonePicker ? SONIDOS : SONIDOS.slice(0, 5);
     for (var i = 0; i < TIPOS_ALERTA.length; i++) {
       var t = TIPOS_ALERTA[i], a = al[t[0]] || {};
@@ -2265,6 +2618,7 @@
   // ---------------------------------------------------------------------------
   function abrirApariencia() {
     E.plat = datos.plataforma() || {};
+    $('apVentana').hidden = E.plat.floating === false;    // iPhone: no hay ventana flotante
     E.apPrev = ap();
     E.apExtra = null;
     E.estadoPrev = E.tema && (NOMBRES_CORTOS[E.tema] || E.tema === 'viejo') ? E.tema : 'ok';
@@ -2295,7 +2649,8 @@
     marcarSegmento($('segPrev'), 'data-prev', E.estadoPrev);
     ponerSwitch($('apContraste'), !!p.highContrast);
     $('apAuto').hidden = p.appearanceMode !== 'auto';
-    texto('apAutoTxt', (E.plat.sdk || 0) >= 29 ?
+    texto('apAutoTxt', E.plat.platform === 'ios' ?
+      'Sigue el modo oscuro del iPhone. Estas horas se usan solo si el sistema no lo informa.' : sdkTema() >= 29 ?
       'Este equipo (Android 10 o superior) sigue el modo oscuro del sistema. Estas horas se usan solo si el sistema no lo informa.' :
       'Este equipo no informa el modo del sistema: se usa el modo claro entre estas horas.');
     if (p.palette !== 'personalizada') $('apPers').innerHTML = '';
@@ -2529,6 +2884,7 @@
   window.GV = {
     back: function () {
       if (E.velador && cuerpo.className.indexOf('compacto') < 0) { salirVelador(); return true; }
+      if (!arriba() && cerrarPestanas()) return true;
       var top = arriba();
       if (!top || cuerpo.className.indexOf('compacto') >= 0) return false;
       if (top === 'dlgAviso' || top === 'dlgSinWeb') return false;
@@ -2605,7 +2961,33 @@
       var b = ancestro(e.target, 'data-sh');
       if (b) elegirHoras(parseInt(b.getAttribute('data-sh'), 10));
     });
-    on($('vista'), 'click', function () { if (!arriba()) abrirMenu(); });
+    on($('vista'), 'click', function () { if (!arriba() && !(E.gestoFin && Date.now() - E.gestoFin < 500)) abrirMenu(); });
+    // Navegación sin menú: gestos (teléfono), lámpara, chips del sensor y la bomba, pestañas (TV)
+    var zonasGesto = [$('vista'), $('capa')];
+    for (var zg = 0; zg < zonasGesto.length; zg++) {
+      on(zonasGesto[zg], 'touchstart', gestoInicio);
+      on(zonasGesto[zg], 'touchmove', gestoMover);
+      on(zonasGesto[zg], 'touchend', function () { gestoSoltar(false); });
+      on(zonasGesto[zg], 'touchcancel', function () { gestoSoltar(true); });
+    }
+    on($('btnVelador'), 'click', function (e) { e.stopPropagation(); entrarVelador(); });
+    on($('btnAvatar'), 'click', function (e) { e.stopPropagation(); if (!arriba()) abrirAvatar(); });
+    on($('dlgAvatar'), 'click', clickAvatar);
+    on($('btnFamImagenes'), 'click', function () { abrirAvatar(); });
+    function chipSensor(e) { if (arriba()) return; e.stopPropagation(); abrirSensor(); }
+    on($('chipSensor'), 'click', chipSensor);
+    on($('chipBomba'), 'click', chipSensor);
+    on($('tSensor'), 'click', chipSensor);   // Brisa: el sensor y la bomba van en tarjetas
+    on($('tBomba'), 'click', chipSensor);
+    on($('pestanas'), 'click', function (e) {
+      e.stopPropagation();
+      var b = ancestro(e.target, 'data-pest');
+      if (b) elegirPestana(b.getAttribute('data-pest'));
+    });
+    $('pestanas').addEventListener('focus', function (e) {
+      var l = document.querySelectorAll('#pestanas .pest');
+      for (var i = 0; i < l.length; i++) clase(l[i], 'on', l[i] === e.target);
+    }, true);
     on($('btnAceptar'), 'click', function () {
       datos.guardarPrefLocal('avisoAceptado', VERSION);
       datos.guardarPrefLocal('novedadesVistas', VERSION);   // instalación nueva: todo es nuevo, no hace falta la lista
@@ -2826,6 +3208,23 @@
       if (kc === 13 || kc === 23) { e.preventDefault(); guardarPrueba(); return; }
       if (kc === 27 || kc === 4 || kc === 8) { e.preventDefault(); datos.terminarPruebaVentana(); finPruebaVentana(); return; }
     }
+    if (dir && !arriba() && cuerpo.className.indexOf('con-pestanas') >= 0) {   // TV: pestañas
+      var pest = $('pestanas'), enPest = !pest.hidden && pest.contains(document.activeElement);
+      if (enPest) {
+        e.preventDefault();
+        if (dir === 'arr') cerrarPestanas();
+        else { if (dir !== 'aba') moverPestana(dir === 'der' ? 1 : -1); plazoPestanas(); }
+        return;
+      }
+      if (dir === 'aba' && $('alerta').hidden) {   // con una alerta en pantalla, el foco no se va de ella
+        e.preventDefault();
+        var antes = document.activeElement;
+        // ▼ abre las pestañas, salvo que haya algo que pulsar más abajo (p. ej. los botones de una alerta)
+        if (enfocables($('vista')).indexOf(antes) >= 0) { moverFoco('aba'); if (document.activeElement !== antes) return; }
+        abrirPestanas();
+        return;
+      }
+    }
     if (dir) {
       if (usaHorizontal && (dir === 'izq' || dir === 'der')) return;
       e.preventDefault();
@@ -2859,6 +3258,7 @@
   // Inicio
   // ---------------------------------------------------------------------------
   function empezar() {
+    setTimeout(avisarGestos, 2500);
     render();
     pedir(false);
     programarSondeo();

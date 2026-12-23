@@ -12,8 +12,8 @@
 | [Desarrollo](desarrollo.md) | Compatibilidad, compilar, pruebas, estructura del código y planes para iPhone |
 
 <p>
-  <img src="img/alerta.png" width="420" alt="Alerta activa">
-  <img src="img/claro.png" width="420" alt="Tema claro">
+  <img src="img/alerta.png" width="420" alt="Alerta de urgente baja con el estilo Brisa noche">
+  <img src="img/alta.png" width="420" alt="Glucosa alta con el estilo Brisa noche">
 </p>
 
 [← Volver al README](../README.md)

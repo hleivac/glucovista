@@ -198,6 +198,15 @@ final class AjustesTests: XCTestCase {
         XCTAssertEqual(Settings.load(kv).staleMin, 5, "lo guardado se respeta")
     }
 
+    func testAlertaSinDatosPorDefecto() {
+        XCTAssertTrue(Settings.load(MemoriaKV()).alertOn[4], "instalación nueva: sin datos encendida")
+        let previa = MemoriaKV(); previa.put("source", "llu")
+        let p = Settings.load(previa)
+        XCTAssertTrue(p.alertOn[0]); XCTAssertFalse(p.alertOn[4], "instalación previa sin la clave: no se enciende")
+        let apag = MemoriaKV(); apag.put("alert.sindatos.on", "0")
+        XCTAssertFalse(Settings.load(apag).alertOn[4], "apagada a mano: se respeta")
+    }
+
     func testHash() {
         XCTAssertEqual(Hash.sha256Hex(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
         XCTAssertEqual(Hash.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")

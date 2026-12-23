@@ -69,7 +69,11 @@ public final class Settings {
     public int floatOpacity = VentanaFlotante.OPACIDAD_DEF;
     // Alertas (índices: AlertEngine.UB, B, A, UA, SIN, CAIDA)
     public static final List<String> SOUNDS = Arrays.asList("insistente", "suave", "campana", "caida", "aviso", "sistema");
-    public final boolean[] alertOn = {true, false, false, false, false, false};
+    /** Instalación nueva: urgente baja y sin datos (desde la 2.6). */
+    public final boolean[] alertOn = {true, false, false, false, true, false};
+    /** Lo que traían de fábrica las versiones anteriores: una instalación que ya guardó ajustes
+     *  sin la clave de una alerta la conserva así (no se le enciende nada que no eligió). */
+    static final boolean[] ALERT_ON_ANTES = {true, false, false, false, false, false};
     public final String[] alertSound = {"insistente", "suave", "suave", "insistente", "campana", "caida"};
     public final int[] alertRepeat = {5, 30, 30, 30, 30, 30};
     public int alertNoDataMin = 20, alertVolume = 80;
@@ -121,9 +125,11 @@ public final class Settings {
         s.floatDy = VentanaFlotante.desplazamiento(intOf(kv.get("floatDy", null), VentanaFlotante.DESPL_AUTO));
         s.floatOpacity = VentanaFlotante.opacidad(intOf(kv.get("floatOpacity", null), VentanaFlotante.OPACIDAD_DEF));
         s.units = oneOf(kv.get("units", null), UNITS, "mgdl");
+        boolean previa = kv.get("source", null) != null;
         for (int i = 0; i < 6; i++) {
             String t = AlertEngine.TIPOS[i];
-            s.alertOn[i] = "1".equals(kv.get("alert." + t + ".on", s.alertOn[i] ? "1" : "0"));
+            boolean def = previa ? ALERT_ON_ANTES[i] : s.alertOn[i];
+            s.alertOn[i] = "1".equals(kv.get("alert." + t + ".on", def ? "1" : "0"));
             s.alertSound[i] = oneOf(kv.get("alert." + t + ".sound", null), SOUNDS, s.alertSound[i]);
             s.alertRepeat[i] = Math.max(5, Math.min(240, intOf(kv.get("alert." + t + ".repeat", null), s.alertRepeat[i])));
         }

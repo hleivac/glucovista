@@ -17,6 +17,9 @@
 | Pruebas de temas | `node tests/temas/probar.js` | contraste de todas las combinaciones (AA; AAA con alto contraste), código de tema, unidades y modo automático |
 | Pruebas del cliente de datos | `android/tests/run.sh` | Java en el host contra respuestas JSON de ejemplo: lecturas, cifrado de credenciales, alertas y regresión de la revisión de seguridad (`reg*`) |
 | Pruebas de la interfaz | `python3 tests/ui/capturas.py` | Chrome headless + Playwright con un puente simulado; guarda capturas (incluye lectura inválida, intento de XSS con la CSP activa, aviso de `http://` y «Olvidar cuenta») |
+| Navegación sin menú | `python3 tests/ui/navegacion.py` | gestos del teléfono (deslizar, bordes, gesto corto, deslizar hacia abajo para actualizar), lámpara, toque en el sensor y pestañas de la TV con el control |
+| Imagen de perfil | `python3 tests/ui/avatares.py` | elegir, cambiar y quitar el avatar, iniciales en Familia, elegir para otra persona, nada de nombres en claro en lo guardado, selector con el control de la TV |
+| Capturas del README | `python3 tests/ui/readme.py` | regenera `manual/img` (salvo las fotos de la ventana flotante en un TV real) con datos DEMO y Brisa noche; usar la fuente Roboto |
 | Firmware ESP32 | `esp32/build.sh` | arduino-cli + núcleo ESP32 2.0.17; genera los dos `.bin` |
 | Pruebas del firmware | `esp32/tests/extraer_y_probar.sh` | funciones puras del firmware con g++ en el host: fechas, antigüedad, validaciones del portal, red local, Nightscout y flechas |
 

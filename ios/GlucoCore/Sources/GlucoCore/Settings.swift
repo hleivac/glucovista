@@ -45,7 +45,10 @@ public final class Settings {
     public var floatPosSet = false
     public var floatDx = -1, floatDy = -1
     public var floatOpacity = 72
-    public var alertOn = [true, false, false, false, false, false]
+    /// Instalación nueva: urgente baja y sin datos (desde la 2.6).
+    public var alertOn = [true, false, false, false, true, false]
+    /// Lo que traían de fábrica las versiones anteriores (ver Settings.java).
+    static let ALERT_ON_ANTES = [true, false, false, false, false, false]
     public var alertSound = ["insistente", "suave", "suave", "insistente", "campana", "caida"]
     public var alertRepeat = [5, 30, 30, 30, 30, 30]
     public var alertNoDataMin = 20, alertVolume = 80
@@ -95,9 +98,11 @@ public final class Settings {
         s.floatDy = despl(intOf(kv.get("floatDy"), DESPL_AUTO))
         s.floatOpacity = max(OPACIDAD_MIN, min(OPACIDAD_MAX, intOf(kv.get("floatOpacity"), OPACIDAD_DEF)))
         s.units = oneOf(kv.get("units"), UNITS, "mgdl")
+        let previa = kv.get("source") != nil
         for i in 0..<6 {
             let t = ALERTAS[i]
-            s.alertOn[i] = kv.get("alert.\(t).on", s.alertOn[i] ? "1" : "0") == "1"
+            let def = previa ? ALERT_ON_ANTES[i] : s.alertOn[i]
+            s.alertOn[i] = kv.get("alert.\(t).on", def ? "1" : "0") == "1"
             s.alertSound[i] = oneOf(kv.get("alert.\(t).sound"), SOUNDS, s.alertSound[i])
             s.alertRepeat[i] = max(5, min(240, intOf(kv.get("alert.\(t).repeat"), s.alertRepeat[i])))
         }

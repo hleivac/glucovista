@@ -5,8 +5,8 @@
 <p align="center">Convierte un TV Android, un teléfono viejo o una placa ESP32 en una pantalla de glucosa para la casa.<br>Sin comprar monitores caros.</p>
 
 <p align="center">
-  <img src="manual/img/tv.png" width="620" alt="GlucoVista en un TV">
-  <img src="manual/img/telefono.png" width="170" alt="GlucoVista en un teléfono">
+  <img src="manual/img/tv.png" width="620" alt="GlucoVista en un TV con el estilo Brisa noche: 112 mg/dL estable, en rango, gráfico de las últimas 3 horas, bomba y día del sensor">
+  <img src="manual/img/telefono.png" width="170" alt="GlucoVista en un teléfono con el estilo Brisa noche">
 </p>
 
 Muestra en grande la última lectura del sensor continuo de un familiar (FreeStyle Libre vía **LibreLinkUp**, o **Nightscout**), para verla desde el otro lado de la pieza. Gratis, sin publicidad ni analítica.
@@ -33,13 +33,35 @@ Mientras usas el TV, la ventana flotante deja a la vista la glucosa, la flecha d
 
 <p align="center"><sub>Las demás apps, marcas y fondos pertenecen a sus dueños y no tienen relación con GlucoVista. El inicio del TV no es parte de la app.</sub></p>
 
+## Vistas
+
+Además de la pantalla principal, GlucoVista muestra el resumen del día, cómo fue la noche, cuándo toca cambiar el sensor y la bomba, a toda la familia en una pantalla y un modo velador para el dormitorio.
+
+<p align="center">
+  <img src="manual/img/vista-dia.png" width="160" alt="Resumen del día: 80 % del tiempo en rango, promedio, mínimo y máximo, y el día por horas">
+  <img src="manual/img/vista-noche.png" width="160" alt="Cómo fue la noche: frase de resumen, % en rango, la más baja, el gráfico de la noche y lo que pasó">
+  <img src="manual/img/vista-sensor.png" width="160" alt="Sensor y bomba: día 4 de 14 del sensor, reservorio y batería de la bomba">
+  <img src="manual/img/vista-familia.png" width="160" alt="Familia: una tarjeta por persona, con el dato viejo tachado">
+  <img src="manual/img/vista-velador.png" width="160" alt="Modo velador: fondo negro y el número en un tono cálido y tenue">
+</p>
+
+### Moverse sin pasar por el menú
+
+- **📱 En el teléfono:** desliza **a la derecha** para ver cómo fue la noche, **a la izquierda** para el resumen del día y **hacia arriba** para la familia; el gesto contrario vuelve a la pantalla principal. **Hacia abajo** pide una lectura nueva. La **lámpara** junto al menú abre el modo velador y **tocar los días del sensor** abre «Sensor y bomba».
+- **🙂 Imagen de perfil:** cada persona puede tener un dibujo (20 para elegir, para todas las edades) o sus iniciales, antes del nombre y en Familia. Se elige en **Menú → Imagen de perfil** o tocando la imagen, y se guarda solo en ese equipo.
+- **📺 En el TV:** abajo quedan las pestañas en reposo, tenues. Con el control, **▼** las abre, **◀ ▶** eligen, **OK** abre la vista y **▲** o **Atrás** las ocultan.
+
+<p align="center">
+  <img src="manual/img/tv-pestanas.png" width="620" alt="TV con la barra de pestañas abierta: Ahora, Resumen, Noche (elegida), Sensor, Familia, Velador y Menú">
+</p>
+
 ## Características
 
 - **Lectura a distancia:** número enorme, flecha de tendencia, antigüedad y color por rango.
 - **Nunca muestra un dato viejo como actual:** pasa a «Sin datos recientes», tachado y en gris.
 - **Sigue a la vista con otras apps:** Picture-in-Picture o ventana flotante en TVs sin PiP.
 - **Alertas con sonido** para urgente baja, baja, alta, urgente alta, sin datos y caída rápida.
-- **Resúmenes y más vistas:** resumen del día, cómo fue la noche, sensor y bomba (cuándo toca cambiarlos), familia (varias personas en una pantalla) y modo velador para el dormitorio.
+- **Resúmenes y más vistas:** resumen del día, cómo fue la noche, sensor y bomba (cuándo toca cambiarlos), familia (varias personas en una pantalla) y modo velador para el dormitorio, a un gesto en el teléfono o con las pestañas del control remoto en el TV.
 - **Widgets** de pantalla de inicio en el teléfono, con el número, la flecha y las últimas 3 horas.
 - **Personalizable:** siete estilos (Material You, iPhone, Aurora, Instrumento, Capas, Curva y Brisa), claro u oscuro, alto contraste, paleta para daltonismo, mg/dL o mmol/L.
 - **Hecha para equipos viejos:** Android 5.0 o superior, aunque el WebView nunca se haya actualizado; APK de ~250 KB.
@@ -52,7 +74,8 @@ Mientras usas el TV, la ventana flotante deja a la vista la glucosa, la flecha d
 | TV Android / Google TV | ✅ |
 | Teléfono o tablet Android 5.0+ | ✅ |
 | ESP32 «Cheap Yellow Display» | ✅ |
-| iPhone / navegador | 🕓 Próximamente |
+| iPhone | 🧪 En preparación ([detalles](manual/iphone.md)) |
+| Navegador | 🕓 Próximamente |
 | Apple TV | ❌ No soportado |
 
 ## Instalación fácil

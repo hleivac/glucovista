@@ -79,7 +79,7 @@
       window.__mockLlamadas.push('saveConfig');
       return JSON.stringify({ ok: true, config: publico() });
     },
-    requestReading: function (force, id) { window.__mockLlamadas.push('requestReading'); responder(id, lectura()); },
+    requestReading: function (force, id) { window.__mockLlamadas.push(force ? 'requestReading:forzada' : 'requestReading'); responder(id, lectura()); },
     testConfig: function (j, id) {
       var c = JSON.parse(j);
       if (c.source === 'llu' && c.lluPassword === 'mala') return responder(id, { ok: false, error: 'LibreLinkUp no aceptó el ingreso: revisa el correo y la contraseña de la cuenta seguidora.' });

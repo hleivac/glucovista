@@ -2,6 +2,12 @@
 
 Cada versión publicada lleva estas notas en su release de GitHub y en `glucovista-version.json` (ver `tools/publicar-release.sh`). La sección de cada versión empieza con `## X.Y.Z` y su texto es el que muestra la app al ofrecer la actualización: conviene que sea breve.
 
+## 2.6.0
+- **Moverse sin el menú** en el teléfono: desliza a la derecha para «Cómo fue la noche», a la izquierda para el resumen del día y hacia arriba para Familia (el gesto contrario vuelve); hacia abajo pide una lectura nueva. La **lámpara** junto al menú abre el modo velador y tocar los días del sensor abre «Sensor y bomba».
+- **Pestañas en la TV**: con ▼ en el control aparecen abajo (Ahora, Resumen, Noche, Sensor, Familia, Velador y Menú); ◀ ▶ eligen y OK abre.
+- **Imagen de perfil**: 20 dibujos (para todas las edades y de animales y personajes) o las iniciales, antes del nombre y en Familia, con un anillo del color del rango. Se guarda solo en el equipo.
+- La alerta **«Sin datos»** viene encendida en instalaciones nuevas (a los 20 min). Si actualizas, se mantiene lo que tenías; conviene encenderla en Menú → Alertas.
+
 ## 2.5.1
 - Nuevas vistas en el menú: **Resumen del día** (tiempo en rango, bajas y el gráfico del día), **Cómo fue la noche** (lo que pasó entre la hora de dormir y la mañana), **Sensor y bomba** (cuándo vence el sensor y hasta cuándo alcanza el reservorio), **Familia** (todas las personas que sigue tu cuenta de LibreLinkUp y hasta 4 con su propio Nightscout) y **Modo velador** (pantalla mínima y tenue que se enciende en naranja si baja). Para ver días y noches completos puedes encender **Menú → Historial guardado**: las lecturas (hasta 50 h) quedan cifradas solo en el equipo. Viene apagado.
 - Las vistas son pantallas completas con composición propia en vertical y horizontal: barras por hora del día, curva de la noche con las bajas sombreadas y «Lo que pasó», tarjetas de sensor, reservorio y batería, tarjetas de Familia del color de su rango con minigráfico, y un velador cálido con reloj. Siguen el tema elegido (claro u oscuro, paleta y estilo).

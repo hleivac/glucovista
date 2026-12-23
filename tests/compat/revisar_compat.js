@@ -46,7 +46,7 @@ process.argv.slice(3).forEach(function (archivo) {
       console.log('  FALLA ' + archivo + ':' + linea + ' usa ' + k.value + ' (no existe en Chromium 37)');
       propios++;
     }
-    if (esMiembro && antes2 && antes2.type.label === 'name' && ESTATICOS[antes2.value] && ESTATICOS[antes2.value].indexOf(k.value) >= 0) {
+    if (esMiembro && antes2 && antes2.type.label === 'name' && Object.prototype.hasOwnProperty.call(ESTATICOS, antes2.value) && ESTATICOS[antes2.value].indexOf(k.value) >= 0) {
       console.log('  FALLA ' + archivo + ':' + linea + ' usa ' + antes2.value + '.' + k.value);
       propios++;
     } else if (esMiembro && MIEMBROS.indexOf(k.value) >= 0) {

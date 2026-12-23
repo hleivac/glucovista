@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-/home/claude/tools}
-APK=${1:-../builds/GlucoVista-2.5.1.apk}
+APK=${1:-../builds/GlucoVista-2.6.0.apk}
 # Huella SHA-256 del certificado de la llave privada del dueño (publicada en el README).
 CERT_ESPERADO=9661017c5363eab4b7ac92febdf9e16ffa5ce709f2a3f3ba7dae7a521f1bfa10
 # Llave debug pública incluida en uber-apk-signer: NUNCA debe firmar una versión publicada.
@@ -28,8 +28,8 @@ M="$W/dec/AndroidManifest.xml"
 Y="$W/dec/apktool.yml"
 echo "Manifiesto:"
 tiene "$M" 'package="com.glucovista.app"' "paquete com.glucovista.app"
-tiene "$Y" "versionCode: 29" "versionCode 29"
-tiene "$Y" "versionName: 2.5.1" "versionName 2.5.1"
+tiene "$Y" "versionCode: 30" "versionCode 30"
+tiene "$Y" "versionName: 2.6.0" "versionName 2.6.0"
 # El número que muestra la interfaz (Acerca de) debe ser el mismo de la APK
 V=$(sed -n 's/^VERSION=//p' build.sh)
 tiene "$W/dec/assets/app.js" "var VERSION = '$V';" "Acerca de muestra la versión $V (app.js)"

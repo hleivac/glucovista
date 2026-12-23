@@ -17,7 +17,7 @@ public struct Almacenes {
 /// Puente entre la interfaz (web/datos.js) y el código nativo: mismos métodos y el mismo JSON
 /// que JsBridge.java. Independiente de WebKit para poder probarlo; la app solo lo conecta.
 public final class Puente {
-    public static let VERSION = "2.5.1"
+    public static let VERSION = "2.6.0"
 
     let alm: Almacenes
     public let datos: DataClient

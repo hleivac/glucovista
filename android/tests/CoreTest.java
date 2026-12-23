@@ -1052,6 +1052,7 @@ public class CoreTest {
     // ------------------------------------------------------------------ alertas
     static Settings alertas() {
         Settings s = new Settings();
+        s.source = "ns";
         for (int i = 0; i < 6; i++) s.alertOn[i] = true;
         return s;
     }
@@ -1217,6 +1218,23 @@ public class CoreTest {
         AlertEngine.Estado e3 = new AlertEngine.Estado();
         AlertEngine.evaluar(s, lect(120, 0, t), t, 0, e3);
         eq(-1, AlertEngine.evaluar(s, lect(120, 0, t), t + 30 * 60, 30, e3).principal, "plazo configurable (40)");
+        // sin fuente configurada no suena, y el plazo empieza a contar al configurar
+        Settings sc = alertas();
+        sc.source = "";
+        AlertEngine.Estado e4 = new AlertEngine.Estado();
+        AlertEngine.evaluar(sc, null, t, 0, e4);
+        eq(-1, AlertEngine.evaluar(sc, null, t + 60 * 60, 60, e4).principal, "sin configurar: no suena");
+        sc.source = "llu";
+        eq(-1, AlertEngine.evaluar(sc, null, t + 61 * 60, 61, e4).principal, "recién configurada: todavía no");
+        eq(AlertEngine.SIN, AlertEngine.evaluar(sc, null, t + 81 * 60, 81, e4).sonar, "configurada hace 20 min sin datos: suena");
+        // se borra la configuración y se vuelve a configurar: la lectura buena antigua no cuenta
+        AlertEngine.Estado e5 = new AlertEngine.Estado();
+        Settings sr = alertas();
+        AlertEngine.evaluar(sr, lect(120, 0, t), t, 0, e5);
+        sr.source = "";
+        AlertEngine.evaluar(sr, null, t + 120 * 60, 120, e5);
+        sr.source = "ns";
+        eq(-1, AlertEngine.evaluar(sr, null, t + 121 * 60, 121, e5).principal, "reconfigurada: el plazo empieza de nuevo");
     }
 
     static void alertasCaida() {
@@ -1235,7 +1253,15 @@ public class CoreTest {
 
     static void alertasAjustes() throws Exception {
         Settings s = new Settings();
-        check(s.alertOn[AlertEngine.UB] && !s.alertOn[AlertEngine.B], "por defecto solo urgente baja");
+        check(s.alertOn[AlertEngine.UB] && s.alertOn[AlertEngine.SIN] && !s.alertOn[AlertEngine.B], "por defecto urgente baja y sin datos");
+        check(Settings.load(new KeyValue.Memory()).alertOn[AlertEngine.SIN], "instalación nueva: sin datos encendida");
+        KeyValue prev = new KeyValue.Memory();
+        prev.put("source", "llu");               // guardó ajustes antes de que existieran las alertas
+        Settings ps = Settings.load(prev);
+        check(ps.alertOn[AlertEngine.UB] && !ps.alertOn[AlertEngine.SIN], "instalación previa sin la clave: no se enciende");
+        KeyValue apag = new KeyValue.Memory();
+        apag.put("alert.sindatos.on", "0");
+        check(!Settings.load(apag).alertOn[AlertEngine.SIN], "apagada a mano: se respeta");
         eq(20, s.alertNoDataMin, "sin datos 20 min por defecto");
         eq(5, s.alertRepeat[AlertEngine.UB], "urgente baja repite cada 5 min");
         check(!s.alertScreenOff, "pantalla apagada desactivado por defecto");

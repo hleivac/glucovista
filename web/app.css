@@ -983,3 +983,91 @@ body.ac .pv .v-card, body.ac .pv .v-panel, body.ac .pv .v-tile, body.ac .pv .s-c
   .dialogo.dlg-novedades { max-width: 72rem; }
   .dlg-novedades .nov-lista .tenue { font-size: .9rem; }
 }
+
+/* ===================== Navegación sin menú (2.6) =====================
+   Teléfono: deslizar entre Noche ← Principal → Resumen del día, bajar para Familia, lámpara en la barra.
+   TV: pestañas abajo (en reposo, solo íconos tenues). */
+.btn-velador { display: none; margin-right: .25rem; }
+body.tactil .reloj { margin-right: .5rem; }
+body.tactil .appbar .icon-btn { width: 2.9rem; height: 2.9rem; }
+body.tactil .btn-velador { display: -webkit-flex; display: flex; }
+.chip-toca { cursor: pointer; }
+.pag-puntos { display: none; position: absolute; left: 0; right: 0; bottom: .55vh; text-align: center; pointer-events: none; line-height: 0; }
+body.tactil.configurado .pag-puntos { display: block; }
+.pag-puntos i { display: inline-block; width: 6px; height: 6px; margin: 0 4px; border-radius: 3px; background-color: currentColor; opacity: .28; -webkit-transition: width .2s, opacity .2s; transition: width .2s, opacity .2s; }
+.pag-puntos i.on { width: 18px; opacity: .7; }
+.gesto-pista { position: fixed; z-index: 9; top: 50%; margin: -1.35rem 0 0; opacity: 0; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.gesto-pista.desde-izq { left: 0; }
+.gesto-pista.desde-der { right: 0; }
+.gesto-pista.desde-arr { top: 0; left: 50%; margin: 0; }
+.gesto-pista.desde-aba { top: auto; bottom: 0; left: 50%; margin: 0; }
+.gesto-pista .ico { width: 1.3rem; height: 1.3rem; margin-right: .5rem; }
+.gesto-pista.listo { box-shadow: 0 0 0 2px currentColor, 0 4px 14px rgba(0, 0, 0, .3); }
+
+/* TV: pestañas */
+.pest-reposo, .pestanas { display: none; }
+body.con-pestanas .vista { padding-bottom: 6.4vh; }
+body.con-pestanas .pest-reposo {
+  display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+  position: absolute; left: 0; right: 0; bottom: 1.2vh; height: 4vh; opacity: .38; pointer-events: none;
+  -webkit-transition: opacity .25s; transition: opacity .25s;
+}
+.pest-reposo svg { width: 2.6vh; height: 2.6vh; margin: 0 1.3vh; }
+.pest-flecha { font-size: 1.6vh; margin-left: 1.2vh; }
+body.con-pestanas .pest-reposo.oculta { opacity: 0; }
+html body.con-pestanas .dialogo.pestanas[hidden] { display: none; }
+html body.con-pestanas .dialogo.pestanas {
+  display: -webkit-flex; display: flex; position: absolute; z-index: 5; left: 50%; bottom: 1.2vh;
+  width: auto; max-width: none; max-height: none; overflow: visible; margin: 0; padding: .45rem;
+  border-radius: 999px; -webkit-user-select: none; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  -webkit-animation: pestSube .22s cubic-bezier(.05, .7, .1, 1) both; animation: pestSube .22s cubic-bezier(.05, .7, .1, 1) both;
+}
+@-webkit-keyframes pestSube { from { opacity: 0; -webkit-transform: translate(-50%, 40%); } to { opacity: 1; -webkit-transform: translate(-50%, 0); } }
+@keyframes pestSube { from { opacity: 0; transform: translate(-50%, 40%); } to { opacity: 1; transform: translate(-50%, 0); } }
+html body .pestanas .pest {
+  -webkit-flex: none; flex: none; height: 2.6rem; margin: 0 .1rem; padding: 0 .85rem; border: 0; border-radius: 999px;
+  font-size: .95rem;
+}
+html body:not(.puntero) .pestanas .pest:focus { box-shadow: none; -webkit-transform: none; transform: none; }
+.pest-ico { width: 1.25rem; height: 1.25rem; margin-right: .45rem; -webkit-flex: none; flex: none; }
+@media (prefers-reduced-motion: reduce) {
+  html body.con-pestanas .dialogo.pestanas { -webkit-animation: none; animation: none; }
+  .pag-puntos i, .pest-reposo { -webkit-transition: none; transition: none; }
+}
+
+/* ---- Imagen de perfil (avatar) ---- */
+.avatar {
+  display: inline-block; vertical-align: middle; -webkit-flex: none; flex: none;
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; overflow: hidden;
+}
+.avatar svg { display: block; width: 100%; height: 100%; }
+.avatar-ini { color: #FFFFFF; font-weight: 700; text-align: center; font-size: 1.05rem; line-height: 2.5rem; letter-spacing: .02em; }
+.avatar-nada { border: 2px dashed currentColor; opacity: .5; box-sizing: border-box; }
+.avatar-btn {
+  -webkit-flex: none; flex: none; border: 0; padding: 0; margin: 0 0 0 .3rem; background: none; color: inherit;
+  border-radius: 50%; cursor: pointer; line-height: 0;
+}
+.avatar-btn .avatar { width: 2.3rem; height: 2.3rem; line-height: 2.3rem; }
+body:not(.tactil) .avatar-btn .avatar { width: 2.9rem; height: 2.9rem; line-height: 2.9rem; }
+/* Familia: el avatar va a la izquierda de la tarjeta, con el anillo del color del rango */
+.f-quien { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-width: 0; }
+.f-av { width: 2.1em; height: 2.1em; line-height: 2.1em; margin-right: .55em; font-size: 1em; }
+.f-av.avatar-ini { font-size: .9em; width: 2.35em; height: 2.35em; line-height: 2.35em; }
+/* Selector */
+.av-personas { margin: 0 0 .6rem; }
+.av-personas .seg { margin: 0 .4rem .4rem 0; display: inline-block; width: auto; padding: 0 1rem; height: 2.4rem; border-radius: 1.2rem; }
+.av-grupo { margin: .7rem 0 .3rem; font-size: .9rem; font-weight: 600; opacity: .8; }
+.av-fila { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -.3rem; }
+.av-op {
+  width: 5.2rem; margin: .3rem; padding: .35rem 0 .3rem; border: 0; background: none; color: inherit; font: inherit;
+  border-radius: 1rem; cursor: pointer;
+  display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center;
+}
+.av-op .avatar { width: 3.6rem; height: 3.6rem; line-height: 3.6rem; font-size: 1.4rem; }
+.av-op.on .avatar { box-shadow: 0 0 0 .2rem currentColor; }
+.av-et { margin-top: .35rem; font-size: .8rem; opacity: .85; white-space: nowrap; }
+.av-op.on .av-et { font-weight: 700; opacity: 1; }
+.av-nota { margin: .8rem 0 0; }
+body:not(.tactil) .av-op { width: 4.75rem; margin: .25rem .2rem; }
+body:not(.tactil) .av-op .avatar { width: 3.4rem; height: 3.4rem; line-height: 3.4rem; }
+#btnFamImagenes { margin-right: .5rem; }

@@ -859,6 +859,7 @@ def main():
             verificar(pg.evaluate("document.activeElement.id") != "chipAct", "el aviso no debe robar el foco")
             foto(pg, nombre + "-aviso", revisar=False)
             if disp is TV:
+                pg.keyboard.press("ArrowUp"); pg.wait_for_timeout(80)   # ▲ lleva al menú (▼ abre las pestañas)
                 for _ in range(6):
                     if pg.evaluate("document.activeElement.id") == "chipAct": break
                     pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(80)
@@ -1032,7 +1033,7 @@ def main():
 
         # Control remoto en la pantalla principal (Brisa): llegar a las horas del gráfico y recorrerlas
         ctx, pg = pagina(nav, TV, {"config": dict(NSC, style="brisa"), "ui": ACEPTADO}, "remoto-horas")
-        pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(120)
+        pg.keyboard.press("ArrowUp"); pg.wait_for_timeout(120)     # ▲ lleva al menú (▼ abre las pestañas)
         pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(120)
         h1 = pg.evaluate("document.activeElement.getAttribute('data-sh')")
         pg.keyboard.press("ArrowLeft"); pg.wait_for_timeout(120)

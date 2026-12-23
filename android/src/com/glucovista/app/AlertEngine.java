@@ -104,9 +104,12 @@ public final class AlertEngine {
         boolean fresca = r != null && r.isFresh(ahora, s.staleMin) && Reading.mgdlValido(r.mgdl);
         if (fresca) e.ultimaFresca = Math.max(e.ultimaFresca, Math.min(r.time, ahora));
 
-        // Sin datos: desde la última lectura vigente (o desde que se empezó a vigilar)
+        // Sin datos: desde la última lectura vigente (o desde que se empezó a vigilar).
+        // Sin fuente configurada no hay nada que vigilar: la cuenta empieza al configurar.
+        boolean vigila = Settings.SOURCES.contains(s.source);
+        if (!vigila) { e.inicio = ahora; e.ultimaFresca = 0; }
         long ref = e.ultimaFresca > 0 ? e.ultimaFresca : e.inicio;
-        poner(e, SIN, s.alertOn[SIN] && !fresca && ahora - ref >= s.alertNoDataMin * 60L, ahora);
+        poner(e, SIN, vigila && s.alertOn[SIN] && !fresca && ahora - ref >= s.alertNoDataMin * 60L, ahora);
 
         if (fresca) {
             int v = r.mgdl;
